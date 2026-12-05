@@ -1,0 +1,98 @@
+{
+  "ts": "2026-11-11T14:49:23.711Z",
+  "checks": [
+    {
+      "name": "端口 8790 绑定本机",
+      "ok": true,
+      "detail": "127.0.0.1:8790"
+    },
+    {
+      "name": "端口 8791 绑定本机",
+      "ok": true,
+      "detail": "127.0.0.1:8791"
+    },
+    {
+      "name": "端口 8792 绑定本机",
+      "ok": true,
+      "detail": "127.0.0.1:8792"
+    },
+    {
+      "name": "端口 6185 绑定本机",
+      "ok": true,
+      "detail": "127.0.0.1:6185"
+    },
+    {
+      "name": "端口 6199 绑定本机",
+      "ok": true,
+      "detail": "127.0.0.1:6199"
+    },
+    {
+      "name": "端口 6099 绑定本机",
+      "ok": false,
+      "detail": "0.0.0.0:6099"
+    },
+    {
+      "name": "nodeIntegration:false",
+      "ok": true,
+      "detail": "出现 0 次 true"
+    },
+    {
+      "name": "contextIsolation:true",
+      "ok": true,
+      "detail": "主窗+气泡窗"
+    },
+    {
+      "name": "sandbox:true",
+      "ok": true,
+      "detail": "主窗+气泡窗"
+    },
+    {
+      "name": "无调试端口",
+      "ok": true,
+      "detail": "未发现 CDP 开关"
+    },
+    {
+      "name": "shell/ui/index.html 有 CSP",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "shell/ui/index.html 禁 connect-src",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "shell/bubble.html 有 CSP",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "shell/bubble.html 禁 connect-src",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "源码无 sk-* / Bearer 长串",
+      "ok": true,
+      "detail": "clean"
+    },
+    {
+      "name": ".gitignore 含 private/",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": ".gitignore 含 data/",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "诊断脱敏 sk-",
+      "ok": true,
+      "detail": "已替换为 sk-***"
+    }
+  ],
+  "findings": [
+    "端口 6099 绑定本机: 0.0.0.0:6099"
+  ]
+}

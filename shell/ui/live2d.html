@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>灵溪 · Live2D</title>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+    body { -webkit-user-select: none; user-select: none; }
+    #stage { position: absolute; inset: 0; }
+    #stage canvas { display: block; }
+    #tip {
+      position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
+      color: #fff; font: 12px/1.4 system-ui, sans-serif; text-shadow: 0 1px 3px #000;
+      background: rgba(0,0,0,.35); border-radius: 10px; padding: 3px 10px;
+      opacity: 0; transition: opacity .4s; pointer-events: none; white-space: nowrap;
+    }
+    #tip.show { opacity: 1; }
+    #close {
+      position: absolute; right: 6px; top: 6px; width: 22px; height: 22px;
+      border: 0; border-radius: 50%; background: rgba(0,0,0,.35); color: #fff;
+      font: 14px/22px system-ui, sans-serif; text-align: center; cursor: default;
+      opacity: 0; transition: opacity .2s;
+    }
+    body:hover #close, body:hover #tip { opacity: .75; }
+    #close:hover { background: rgba(0,0,0,.6); }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="tip">拖动移动 · 点一下有反应 · 滚轮缩放</div>
+  <button id="close" title="收起角色">×</button>
+
+  <script src="vendor/pixi.min.js"></script>
+  <script src="vendor/live2dcubismcore.min.js"></script>
+  <script src="vendor/cubism4.min.js"></script>
+  <script src="live2d.js"></script>
+</body>
+</html>

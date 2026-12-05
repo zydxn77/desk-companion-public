@@ -1,0 +1,48 @@
+{
+  "ts": "2026-11-11T16:08:47.567Z",
+  "cases": [
+    {
+      "case": "test:gate1",
+      "ok": true,
+      "passed": 3,
+      "total": 3,
+      "exit": 0
+    },
+    {
+      "case": "test:tools",
+      "ok": true,
+      "passed": 7,
+      "total": 7,
+      "exit": 0
+    },
+    {
+      "case": "test:audit",
+      "ok": true,
+      "passed": 4,
+      "total": 4,
+      "exit": 0
+    },
+    {
+      "case": "test:v2",
+      "ok": true,
+      "passed": 4,
+      "total": 4,
+      "exit": 0
+    },
+    {
+      "case": "test:crash",
+      "ok": true,
+      "passed": 3,
+      "total": 3,
+      "exit": 0
+    },
+    {
+      "case": "test:qq",
+      "ok": true,
+      "passed": 6,
+      "total": 6,
+      "exit": 0
+    }
+  ],
+  "ok": true
+}

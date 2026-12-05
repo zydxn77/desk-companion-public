@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>划词</title>
+<link rel="stylesheet" href="float-theme.css">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;background:transparent;font:13px "Microsoft YaHei",sans-serif;user-select:none}
+  #bar{display:inline-flex;align-items:center;gap:6px;background:var(--float-bg);border:1px solid var(--float-line);border-radius:9px;padding:5px 6px;box-shadow:var(--float-shadow)}
+  #txt{max-width:150px;min-width:0;flex:0 1 auto;color:var(--float-ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+  button{flex:0 0 auto;background:var(--float-field);color:var(--float-ink);border:1px solid var(--float-line);border-radius:6px;padding:4px 10px;cursor:default;font:inherit}
+  button:hover{border-color:var(--float-accent)}
+  button.pri{background:var(--float-primary);border-color:var(--float-primary-line);color:var(--float-primary-ink)}
+  #x{background:transparent;border-color:transparent;color:var(--float-ink-faint);padding:4px 6px}
+</style>
+</head>
+<body>
+<div id="bar">
+  <span id="txt"></span>
+  <button id="search">搜索</button>
+  <button id="translate">翻译</button>
+  <button class="pri" id="send">发给灵溪</button>
+  <button id="x">×</button>
+</div>
+<script>
+const q = new URLSearchParams(location.search);
+// 悬浮工具条按当前主题上色；换肤时主进程也会广播，开着不掉色。
+const FLOAT_THEMES = ['cyber', 'mist', 'mint', 'slate', 'blush'];
+function applyFloatTheme(t) {
+  document.documentElement.dataset.theme = FLOAT_THEMES.includes(t) ? t : 'cyber';
+}
+applyFloatTheme(q.get('theme'));
+window.selToolApi?.onTheme?.(applyFloatTheme);
+const text = q.get('text') ?? '';
+const txt = document.getElementById('txt');
+txt.textContent = text.length > 40 ? text.slice(0, 40) + '…' : text;
+txt.title = text;
+const act = (k) => window.selToolApi?.act(k);
+document.getElementById('search').onclick = () => act('search');
+document.getElementById('translate').onclick = () => act('translate');
+document.getElementById('send').onclick = () => act('send');
+document.getElementById('x').onclick = () => window.selToolApi?.close();
+addEventListener('keydown', (e) => { if (e.key === 'Escape') window.selToolApi?.close(); });
+
+// 2026-11-20：3 秒内没点就自己关。
+// 鼠标靠过来时再续 3 秒（正在瞄准时别把条子抽走），一旦按下就停表。
+let hideTimer = setTimeout(() => window.selToolApi?.close(), 3000);
+const arm = (ms) => { clearTimeout(hideTimer); hideTimer = setTimeout(() => window.selToolApi?.close(), ms); };
+document.getElementById('bar').addEventListener('pointerenter', () => arm(3000));
+document.getElementById('bar').addEventListener('pointerdown', () => clearTimeout(hideTimer));
+</script>
+</body>
+</html>

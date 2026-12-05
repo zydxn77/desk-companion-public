@@ -1,0 +1,14 @@
+{
+  "all": [],
+  "image": {
+    "enabled": false,
+    "dir": "",
+    "threshold": 0.86,
+    "interval": 1.5,
+    "cooldown": 5,
+    "speech": "发现目标：{name}",
+    "sound": "",
+    "capture": "window",
+    "window_title": ""
+  }
+}

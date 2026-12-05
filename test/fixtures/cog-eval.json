@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "note": "关键词检索评估集：20 条自然问句 → 应命中的 claim id。只读，不改图谱；期望 id 必须是 data/cognition/graph.jsonl 里 status=accepted 的 claim。带 paraphrase 的条目要求靠同义词/泛化命中，不是照抄 claim 用词。",
+  "cases": [
+    { "query": "反腐为什么能持续十四年", "expectIds": ["c-cf-1"] },
+    { "query": "反腐一共处理了多少人", "expectIds": ["c-cf-3"] },
+    { "query": "监察委员会是哪一年组建的", "expectIds": ["c-cf-4"] },
+    { "query": "AI 让权力监督变容易了吗", "expectIds": ["c-cf-2"] },
+    { "query": "离岸信托里的钱怎么缴税", "expectIds": ["c-trust-1"] },
+    { "query": "为什么富人交的税反而少", "expectIds": ["c-trust-2"], "paraphrase": true },
+    { "query": "境外信托的收益每年要申报吗", "expectIds": ["c-trust-3"] },
+    { "query": "移民那天要做税收清算吗", "expectIds": ["c-trust-4"] },
+    { "query": "她怎么看分蛋糕", "expectIds": ["c-flex-1"], "paraphrase": true },
+    { "query": "灵活就业算福利还是风险", "expectIds": ["c-flex-1", "c-flex-2"] },
+    { "query": "零工经济到底算不算出路", "expectIds": ["c-flex-1", "c-flex-3"], "paraphrase": true },
+    { "query": "把思考交给 AI 有什么代价", "expectIds": ["c-ai-1"] },
+    { "query": "PISA 分数和用 AI 有直接关系吗", "expectIds": ["c-ai-2"] },
+    { "query": "打工人为什么不交社保", "expectIds": ["c-ss-1"], "paraphrase": true },
+    { "query": "每月 600 元对低收入者算重吗", "expectIds": ["c-ss-2", "c-ss-4"] },
+    { "query": "法国福利好为什么还动荡", "expectIds": ["c-fr-1"] },
+    { "query": "法国福利支出占 GDP 多少", "expectIds": ["c-fr-3"] },
+    { "query": "她怎么看普通人被裁员", "expectIds": ["c-fr-4"], "paraphrase": true },
+    { "query": "两万亿美元估值撑得住吗", "expectIds": ["c-an-1"] },
+    { "query": "这七期视频的主线是什么", "expectIds": ["c-lx-1"] }
+  ]
+}

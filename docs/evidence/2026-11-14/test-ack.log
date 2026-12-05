@@ -1,0 +1,6 @@
+✅ ack 命中：onAck 解除等待并带原消息
+✅ ack 超时：没有 ack 时返回 null（这就是 1.15 的判据）
+✅ 无关 rid 的 ack 不影响等待
+✅ 断线：rejectAll 把等待全部解除为 null
+
+4/4 通过

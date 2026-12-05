@@ -1,0 +1,71 @@
+{
+  "ts": "2026-11-29T05:56:21.683Z",
+  "cases": [
+    {
+      "name": "ack 超时：壳收到 acked:false",
+      "ok": false,
+      "detail": "日志里没有 acked:false"
+    },
+    {
+      "name": "ack 超时：界面提示「中枢没响应（5 秒没确认）」",
+      "ok": false,
+      "detail": "日志里没有界面提示"
+    },
+    {
+      "name": "ack 正常：壳收到 acked:true",
+      "ok": false,
+      "detail": "日志里没有 acked:true"
+    },
+    {
+      "name": "ack 正常：不该报「中枢没响应」",
+      "ok": true,
+      "detail": "正常回 ack 却报了无响应"
+    },
+    {
+      "name": "bye 超时：中枢没确认（ack=false）",
+      "ok": false,
+      "detail": "日志里没有 ack=false"
+    },
+    {
+      "name": "bye 超时：走了强制回收",
+      "ok": false,
+      "detail": "日志里没有强制回收"
+    },
+    {
+      "name": "bye 超时：总耗时不超过 6+3+3 秒",
+      "ok": true,
+      "detail": "实际 0.175s"
+    },
+    {
+      "name": "正常退出：中枢 ack=true",
+      "ok": false,
+      "detail": "日志里没有 ack=true"
+    },
+    {
+      "name": "正常退出：不该走强制回收",
+      "ok": true,
+      "detail": "正常退出却记了强制回收"
+    },
+    {
+      "name": "正常退出：确实是中枢自己退的（<1200ms）",
+      "ok": false,
+      "detail": "用时 缺失ms"
+    },
+    {
+      "name": "熔断（真杀）：5 次之后 stopping=true",
+      "ok": false,
+      "detail": "连杀 5 次没有熔断"
+    },
+    {
+      "name": "重启中枢：状态回到 online",
+      "ok": false,
+      "detail": "重启后没连回来"
+    },
+    {
+      "name": "重启中枢：stopping 复位为 false",
+      "ok": false,
+      "detail": "stopping 没复位"
+    }
+  ],
+  "ok": false
+}

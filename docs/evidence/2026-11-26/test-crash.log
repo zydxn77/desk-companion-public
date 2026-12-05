@@ -1,0 +1,5 @@
+✅ 请求一个慢动作，等它进 executing
+✅ 执行中强杀中枢，记录停在 executing/accepted
+✅ 重启后自动标 unknown，且没有新的 executing/done
+
+3/3 通过

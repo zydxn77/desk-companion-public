@@ -1,0 +1,17 @@
+{
+  "ts": "2026-11-13T12:47:26.148Z",
+  "durationSec": 20,
+  "note": "独立进程口径：spawn 一个真 hub，指标取该进程自身",
+  "rssMB": {
+    "start": "54.1",
+    "end": "51.3"
+  },
+  "cpuPctAvg": 0.08,
+  "rttMs": {
+    "p50": 1,
+    "p95": 1,
+    "p99": 1,
+    "max": 1
+  },
+  "rttSamples": 150
+}

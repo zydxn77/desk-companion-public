@@ -1,0 +1,51 @@
+[gw] menuItems 8 ["online","fix","game","game","memory","voice","fix","fix"]
+[gw] menuItems 8 ["online","fix","game","game","memory","voice","fix","fix"]
+[gw] menuItems 8 ["online","fix","game","game","memory","voice","fix","fix"]
+[gw] menuItems 8 ["online","fix","game","game","memory","voice","fix","fix"]
+[gw] menuItems 4 ["online","fix","fix","fix"]
+[gw] menuItems 6 ["online","fix","game","game","fix","fix"]
+[gw] menuItems 0 []
+[gw] menuItems 2 ["fix","fix"]
+[gw] menuItems 8 ["online","fix","game","game","memory","voice","fix","fix"]
+[gw] menuItems 8 ["online","fix","game","game","memory","voice","fix","fix"]
+[gw] menuItems 8 ["online","fix","game","game","memory","voice","fix","fix"]
+[gw] menuItems 8 ["online","fix","game","game","memory","voice","fix","fix"]
+[gw] menuItems 8 ["online","fix","game","game","memory","voice","fix","fix"]
+[gw] menuItems 8 ["online","fix","game","game","memory","voice","fix","fix"]
+[gw] menuItems 2 ["fix","fix"]
+[gw] menuItems 8 ["online","fix","game","game","memory","voice","fix","fix"]
+✅ 封套：未知事件类型被拒
+✅ 封套：payload 夹私货被拒
+✅ 封套：适配器不许自己填 seq
+✅ 封套：source 强制覆盖（硬约束 5）
+✅ 封套：metric 不许带 correlationId
+✅ 封套：per-source seq 从 1 起、各源独立（§2.5.1）
+✅ 契约：payload 白名单不许漂
+✅ 契约：便笺闹钟的 payload 能广播（白名单漏 alarm 会抛 BusError）
+✅ 适配器：apiVersion 不匹配被拒（断言 5）
+✅ 适配器：id 占保留字 hub 被拒（断言 7）
+✅ 适配器：非 brain 声明 chat 被拒（断言 7）
+✅ 适配器：config 不合法被拒（断言 3/5）
+✅ 适配器：stop() 幂等（断言 6）
+✅ 适配器：start() 不阻塞（断言 2 / C1 粗测 < 100ms）
+✅ 适配器：start() 主动 emit 初值（断言 8）
+✅ 端到端：快照带 system.actions + 菜单分组（§13.9/§13.1）
+✅ 菜单：坏 petal / 未声明 action 的项被丢弃，不拖垮整瓣（C2/C3）
+✅ 菜单：变化时推 t:menu（不只首次连接有）
+✅ 菜单：快照带 menuMeta（瓣数/上限/半径/渲染器，§13.1 预留）
+✅ 菜单：改配置就能改瓣数，未在瓣表里的项被丢弃
+✅ 菜单：resolveMenu 兜底与去重
+✅ 菜单：容器把多个类别并进同一瓣（积木模型，§13.1）
+✅ 菜单：一个类别没有容器接时被丢弃
+✅ 菜单：style 与 layout.nodes 能下发（预留给魔法阵/星座/树）
+✅ 菜单：resolveMenu 丢弃坏坐标
+✅ 端到端：快照后事件 seq 连续（H1 的轻量版）
+✅ 端到端：危险动作 confirming → done，白名单外 failed
+✅ 端到端：payload 校验拒收坏参数（断言 4）
+✅ 便笺：增删改查 + 原子写落盘（§13.5）
+✅ 便笺：走控制消息（快照带 memos，改动推 memos）
+✅ 重连：补发通知 seq = null、60 条压成摘要
+✅ 重连：stream 缓冲挤满后报 gap（§2.5.4）
+✅ 重连：startedAt 随快照下发（§2.5.1）
+
+33/33 通过

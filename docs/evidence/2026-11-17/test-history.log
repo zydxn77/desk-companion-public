@@ -1,0 +1,7 @@
+[gw] menuItems 14 ["more","more","more","more","more","more","more","more","more","more","online","online","fix","fix"]
+✅ 按会话过滤：只回桌面的三条，QQ 群那条不串
+✅ 限条数：limit 只拿最近的
+✅ 坏行被跳过，不清空整份历史
+✅ WS：fetchChatHistory 有 chatHistory 回包（带 rid）
+
+4/4 通过

@@ -1,0 +1,20 @@
+[
+  {
+    "url": "https://github.com/zhx57/SnowLuma/releases/latest",
+    "status": 200,
+    "tags": [],
+    "zips": []
+  },
+  {
+    "url": "https://github.com/zhx57/SnowLuma/releases",
+    "status": 200,
+    "tags": [],
+    "zips": []
+  },
+  {
+    "url": "https://gitcode.com/gh_mirrors/sn/SnowLuma",
+    "status": 200,
+    "tags": [],
+    "zips": []
+  }
+]

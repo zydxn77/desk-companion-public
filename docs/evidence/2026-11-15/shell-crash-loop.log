@@ -1,0 +1,87 @@
+
+(electron) 'console-message' arguments are deprecated and will be removed. Please use Event<WebContentsConsoleMessageEventParams> object instead.
+[hub] connecting · 连 ws://127.0.0.1:8790
+[hub] online · 快照：6 个适配器
+[snapshot] menuItems= 23 petals= 9
+[snapshot] petalsIds= online: | voice: | ability: | memory: | game: | media: | fix: | self: | more:
+[snapshot] itemPetals= voice,game,ability,more,self,fix,online
+[snapshot] petalsJson= [{"id":"online","label":"她在线吗","order":10},{"id":"voice","label":"语音","order":20},{"id":"ability","label":"她的能力","order":25},{"id":"memory","label":"记忆与用量","order":30},{"id":"game","label":"打游戏模式","order":40},{"id":"media","label":"表情与看图","order":50},{"id":"fix","label":"修一修","order":60},{"id":"self","label":"桌面与媒体","order":70},{"id":"more","label":"设置与工具","order":80}]
+[snapshot] counts= {"voice":1,"game":2,"ability":1,"more":10,"self":5,"fix":2,"online":2}
+[ui] snapshot applied: 10 metrics, 0 sessions
+[renderer] snapshot applied: 10 metrics, 0 sessions
+[ui] [menu-items] 26 ["voice","game","ability","online","memory","more","more","game","memory","more","more","self","fix","self","fix","self","more","more","more","more","more","online","online","more","self","self"]
+[renderer] [menu-items] 26 ["voice","game","ability","online","memory","more","more","game","memory","more","more","self","fix","self","fix","self","more","more","more","more","more","online","online","more","self","self"]
+[ui] [menu-items] 26 ["voice","game","ability","online","memory","more","more","game","memory","more","more","self","fix","self","fix","self","more","more","more","more","more","online","online","more","self","self"]
+[renderer] [menu-items] 26 ["voice","game","ability","online","memory","more","more","game","memory","more","more","self","fix","self","fix","self","more","more","more","more","more","online","online","more","self","self"]
+[hub] offline · 断开 code=1006
+[hub] offline · 中枢退出 code=null
+[crashtest] 第 1 次杀中枢 (alive=true) → stopping=false
+[hub] connecting · 连 ws://127.0.0.1:8790
+[hub] connecting · ws 出错：connect ECONNREFUSED 127.0.0.1:8790
+[hub] offline · 断开 code=1006
+[hub] offline · 复用已在跑的中枢 pid=27776
+[hub] connecting · 连 ws://127.0.0.1:8790
+[hub] online · 快照：6 个适配器
+[snapshot] menuItems= 26 petals= 9
+[snapshot] petalsIds= online: | voice: | ability: | memory: | game: | media: | fix: | self: | more:
+[snapshot] itemPetals= voice,game,ability,online,memory,more,self,fix
+[snapshot] petalsJson= [{"id":"online","label":"她在线吗","order":10},{"id":"voice","label":"语音","order":20},{"id":"ability","label":"她的能力","order":25},{"id":"memory","label":"记忆与用量","order":30},{"id":"game","label":"打游戏模式","order":40},{"id":"media","label":"表情与看图","order":50},{"id":"fix","label":"修一修","order":60},{"id":"self","label":"桌面与媒体","order":70},{"id":"more","label":"设置与工具","order":80}]
+[snapshot] counts= {"voice":1,"game":2,"ability":1,"online":3,"memory":2,"more":10,"self":5,"fix":2}
+[ui] snapshot applied: 24 metrics, 1 sessions
+[renderer] snapshot applied: 24 metrics, 1 sessions
+[hub] offline · 断开 code=1006
+[hub] offline · 中枢退出 code=null
+[crashtest] 第 2 次杀中枢 (alive=true) → stopping=false
+[hub] connecting · 连 ws://127.0.0.1:8790
+[hub] connecting · ws 出错：connect ECONNREFUSED 127.0.0.1:8790
+[hub] offline · 断开 code=1006
+[hub] offline · 复用已在跑的中枢 pid=27848
+[hub] connecting · 连 ws://127.0.0.1:8790
+[hub] online · 快照：6 个适配器
+[snapshot] menuItems= 26 petals= 9
+[snapshot] petalsIds= online: | voice: | ability: | memory: | game: | media: | fix: | self: | more:
+[snapshot] itemPetals= voice,game,ability,online,memory,more,self,fix
+[snapshot] petalsJson= [{"id":"online","label":"她在线吗","order":10},{"id":"voice","label":"语音","order":20},{"id":"ability","label":"她的能力","order":25},{"id":"memory","label":"记忆与用量","order":30},{"id":"game","label":"打游戏模式","order":40},{"id":"media","label":"表情与看图","order":50},{"id":"fix","label":"修一修","order":60},{"id":"self","label":"桌面与媒体","order":70},{"id":"more","label":"设置与工具","order":80}]
+[snapshot] counts= {"voice":1,"game":2,"ability":1,"online":3,"memory":2,"more":10,"self":5,"fix":2}
+[ui] snapshot applied: 24 metrics, 1 sessions
+[renderer] snapshot applied: 24 metrics, 1 sessions
+[hub] offline · 断开 code=1006
+[hub] offline · 中枢退出 code=null
+[crashtest] 第 3 次杀中枢 (alive=true) → stopping=false
+[hub] connecting · 连 ws://127.0.0.1:8790
+[hub] connecting · ws 出错：connect ECONNREFUSED 127.0.0.1:8790
+[hub] offline · 断开 code=1006
+[hub] offline · 复用已在跑的中枢 pid=25908
+[hub] connecting · 连 ws://127.0.0.1:8790
+[hub] online · 快照：6 个适配器
+[snapshot] menuItems= 26 petals= 9
+[snapshot] petalsIds= online: | voice: | ability: | memory: | game: | media: | fix: | self: | more:
+[snapshot] itemPetals= voice,game,ability,online,memory,more,self,fix
+[snapshot] petalsJson= [{"id":"online","label":"她在线吗","order":10},{"id":"voice","label":"语音","order":20},{"id":"ability","label":"她的能力","order":25},{"id":"memory","label":"记忆与用量","order":30},{"id":"game","label":"打游戏模式","order":40},{"id":"media","label":"表情与看图","order":50},{"id":"fix","label":"修一修","order":60},{"id":"self","label":"桌面与媒体","order":70},{"id":"more","label":"设置与工具","order":80}]
+[snapshot] counts= {"voice":1,"game":2,"ability":1,"online":3,"memory":2,"more":10,"self":5,"fix":2}
+[ui] snapshot applied: 30 metrics, 1 sessions
+[renderer] snapshot applied: 30 metrics, 1 sessions
+[hub] offline · 断开 code=1006
+[hub] offline · 中枢退出 code=null
+[crashtest] 第 4 次杀中枢 (alive=true) → stopping=false
+[hub] connecting · 连 ws://127.0.0.1:8790
+[hub] connecting · ws 出错：connect ECONNREFUSED 127.0.0.1:8790
+[hub] offline · 断开 code=1006
+[hub] offline · 复用已在跑的中枢 pid=22072
+[hub] connecting · 连 ws://127.0.0.1:8790
+[hub] online · 快照：6 个适配器
+[snapshot] menuItems= 26 petals= 9
+[snapshot] petalsIds= online: | voice: | ability: | memory: | game: | media: | fix: | self: | more:
+[snapshot] itemPetals= voice,game,ability,online,memory,more,self,fix
+[snapshot] petalsJson= [{"id":"online","label":"她在线吗","order":10},{"id":"voice","label":"语音","order":20},{"id":"ability","label":"她的能力","order":25},{"id":"memory","label":"记忆与用量","order":30},{"id":"game","label":"打游戏模式","order":40},{"id":"media","label":"表情与看图","order":50},{"id":"fix","label":"修一修","order":60},{"id":"self","label":"桌面与媒体","order":70},{"id":"more","label":"设置与工具","order":80}]
+[snapshot] counts= {"voice":1,"game":2,"ability":1,"online":3,"memory":2,"more":10,"self":5,"fix":2}
+[ui] snapshot applied: 30 metrics, 1 sessions
+[renderer] snapshot applied: 30 metrics, 1 sessions
+[hub] offline · 断开 code=1006
+[hub] offline · 中枢退出 code=null
+[hub] offline · 中枢反复崩溃（10 分钟内 5 次），已停止自动重启
+[crashtest] 第 5 次杀中枢 (alive=true) → stopping=true
+[crashtest] final stopping = true
+[test] 到点自动退出
+[bye] 中枢 ack = false
+[bye] 3 秒没确认，强制回收中枢

@@ -1,0 +1,985 @@
+{
+  "voice": {
+    "enabled": true
+  },
+  "tts": {
+    "provider": "gsvi"
+  },
+  "search": {
+    "enabled": true,
+    "provider": "auto",
+    "tavilyKey": "",
+    "bochaKey": "",
+    "deepseekKey": "",
+    "deepseekKeyFile": "private\\deepseek-key.txt",
+    "dailyQuota": 60,
+    "timeoutMs": 12000,
+    "maxResults": 5
+  },
+  "asr": {
+    "model": "small",
+    "language": "zh",
+    "device": "cpu",
+    "compute": "int8",
+    "timeoutMs": 120000
+  },
+  "vision": {
+    "enabled": true,
+    "tesseract": "tesseract",
+    "lang": "chi_sim+eng",
+    "maxChars": 4000
+  },
+  "desktop": {
+    "enabled": true,
+    "learnApps": {
+      "enabled": true,
+      "writeWhitelist": true,
+      "maxPerTick": 3
+    },
+    "apps": {
+      "notepad": {
+        "label": "记事本",
+        "cmd": "notepad.exe",
+        "args": []
+      },
+      "calc": {
+        "label": "计算器",
+        "cmd": "calc.exe",
+        "args": []
+      },
+      "explorer": {
+        "label": "文件管理器",
+        "cmd": "explorer.exe",
+        "args": []
+      },
+      "360zip": {
+        "label": "360压缩",
+        "cmd": "C:\\Program Files (x86)\\360\\360zip\\360zip.exe",
+        "args": []
+      },
+      "baidunetdisk": {
+        "label": "百度网盘",
+        "cmd": "D:\\BaiduNetdisk\\BaiduNetdisk.exe",
+        "args": []
+      },
+      "battle-net": {
+        "label": "暴雪战网",
+        "cmd": "I:\\Battle.net\\Battle.net.exe",
+        "args": []
+      },
+      "blender": {
+        "label": "Blender 5.3.0",
+        "cmd": "F:\\blender\\blender.exe",
+        "args": []
+      },
+      "bitcomet": {
+        "label": "BitComet(比特彗星) 1.84",
+        "cmd": "C:\\Program Files\\BitComet\\BitComet.exe",
+        "args": []
+      },
+      "cinema-4d": {
+        "label": "Maxon Cinema 4D 2023",
+        "cmd": "C:\\Program Files\\Maxon Cinema 4D 2023/Cinema 4D.exe",
+        "args": []
+      },
+      "code": {
+        "label": "Microsoft Visual Studio Code (User)",
+        "cmd": "D:\\Microsoft VS Code\\Code.exe",
+        "args": []
+      },
+      "commandergame": {
+        "label": "Commander Quest",
+        "cmd": "H:\\Commander Quest\\CommanderGame.exe",
+        "args": []
+      },
+      "crescendo": {
+        "label": "Crescendo乐谱编辑器",
+        "cmd": "C:\\Program Files (x86)\\NCH Software\\Crescendo\\crescendo.exe",
+        "args": []
+      },
+      "deepseek-harness": {
+        "label": "DeepSeek Harness",
+        "cmd": "C:\\Users\\<用户名>\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe",
+        "args": []
+      },
+      "devenv": {
+        "label": "Visual Studio Community 2022 (2)",
+        "cmd": "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\Common7\\IDE\\devenv.exe",
+        "args": []
+      },
+      "diablo-iv": {
+        "label": "《暗黑破坏神® IV》",
+        "cmd": "I:\\Diablo IV\\Diablo IV.exe",
+        "args": []
+      },
+      "factorio": {
+        "label": "FACTORIO SPACE AGE",
+        "cmd": "H:\\异星工厂\\Factorio\\bin\\x64\\Factorio.exe",
+        "args": []
+      },
+      "giacceler": {
+        "label": "GI加速器",
+        "cmd": "I:\\GIAcceler\\GIAcceler.exe",
+        "args": []
+      },
+      "gpu-z": {
+        "label": "TechPowerUp GPU-Z",
+        "cmd": "C:\\Program Files (x86)\\GPU-Z\\GPU-Z.exe",
+        "args": []
+      },
+      "idun": {
+        "label": "IDUN FRONTLINE SURVIVAL",
+        "cmd": "H:\\IDUN\\IDUN.exe",
+        "args": []
+      },
+      "igc-lite": {
+        "label": "iGC.Lite 版本 2.0.0.1",
+        "cmd": "D:\\iGC.Lite\\iGC.Lite.exe",
+        "args": []
+      },
+      "launcher": {
+        "label": "鸣潮",
+        "cmd": "I:\\Wuthering Waves\\launcher.exe",
+        "args": []
+      },
+      "lghub": {
+        "label": "Logitech G HUB",
+        "cmd": "C:\\Program Files\\LGHUB\\lghub.exe",
+        "args": []
+      },
+      "lingma": {
+        "label": "Lingma",
+        "cmd": "C:\\Program Files\\Lingma\\Lingma.exe",
+        "args": []
+      },
+      "lm-studio": {
+        "label": "LM Studio 0.4.28+2",
+        "cmd": "C:\\Users\\<用户名>\\AppData\\Local\\Programs\\LM Studio\\LM Studio.exe",
+        "args": []
+      },
+      "melodyne": {
+        "label": "Celemony Melodyne 5",
+        "cmd": "C:\\Program Files\\Celemony\\Melodyne 5\\Melodyne.exe",
+        "args": []
+      },
+      "msedge": {
+        "label": "Microsoft Edge",
+        "cmd": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\158.0.4370.33\\msedge.exe",
+        "args": []
+      },
+      "neo4j-desktop-2": {
+        "label": "Neo4j Desktop 2 2.0.5",
+        "cmd": "C:\\Users\\<用户名>\\AppData\\Local\\Programs\\neo4j-desktop\\Neo4j Desktop 2.exe",
+        "args": []
+      },
+      "ntelauncher": {
+        "label": "异环",
+        "cmd": "I:\\Neverness To Everness\\NTELauncher.exe",
+        "args": []
+      },
+      "ok-ww": {
+        "label": "ok-ww",
+        "cmd": "I:\\ok-ww\\ok-ww.exe",
+        "args": []
+      },
+      "onedrive-app": {
+        "label": "照片",
+        "cmd": "C:\\Program Files\\Microsoft OneDrive\\OneDrive.App.exe",
+        "args": []
+      },
+      "potplayermini64": {
+        "label": "PotPlayer-64 bit",
+        "cmd": "C:\\Program Files\\DAUM\\PotPlayer\\PotPlayerMini64.exe",
+        "args": []
+      },
+      "pvzhe-launcher": {
+        "label": "植物大战僵尸杂交版",
+        "cmd": "H:\\植物大战僵尸\\pvzHE\\pvzHE-Launcher.exe",
+        "args": []
+      },
+      "pycharm64": {
+        "label": "PyCharm Community Edition 2020.1.3",
+        "cmd": "C:\\Program Files\\JetBrains\\PyCharm Community Edition 2020.1.3\\bin\\pycharm64.exe",
+        "args": []
+      },
+      "qq": {
+        "label": "QQ",
+        "cmd": "E:\\qq\\QQ.exe",
+        "args": []
+      },
+      "qqlive": {
+        "label": "腾讯视频",
+        "cmd": "E:\\QQLive\\qqlive.exe",
+        "args": []
+      },
+      "quark": {
+        "label": "夸克",
+        "cmd": "C:\\Users\\<用户名>\\AppData\\Local\\Programs\\Quark\\quark.exe",
+        "args": []
+      },
+      "thunder": {
+        "label": "迅雷",
+        "cmd": "N:\\Thunder\\Program\\Thunder.exe",
+        "args": []
+      },
+      "titan": {
+        "label": "INDUSTRIES OF TITAN",
+        "cmd": "H:\\泰坦工业\\Industries of Titan\\Titan.exe",
+        "args": []
+      },
+      "trae-cn": {
+        "label": "Trae CN (User)",
+        "cmd": "C:\\Users\\<用户名>\\AppData\\Local\\Programs\\Trae CN\\Trae CN.exe",
+        "args": []
+      },
+      "ubisoftconnect": {
+        "label": "Ubisoft Connect",
+        "cmd": "C:\\Program Files (x86)\\Ubisoft\\Ubisoft Game Launcher\\UbisoftConnect.exe",
+        "args": []
+      },
+      "voicestudio": {
+        "label": "VoiceStudio 0.5.7",
+        "cmd": "C:\\Users\\<用户名>\\AppData\\Local\\Programs\\VoiceStudio\\VoiceStudio.exe",
+        "args": []
+      },
+      "wegame": {
+        "label": "WeGame",
+        "cmd": "H:\\wegame\\wegame.exe",
+        "args": []
+      },
+      "weixin": {
+        "label": "微信",
+        "cmd": "E:\\Weixin\\Weixin.exe",
+        "args": []
+      },
+      "winrar": {
+        "label": "WinRAR 7.00 (64-位)",
+        "cmd": "C:\\Program Files\\WinRAR\\WinRAR.exe",
+        "args": []
+      },
+      "workbuddy": {
+        "label": "WorkBuddy 5.11.3",
+        "cmd": "D:\\workbuddy\\WorkBuddy.exe",
+        "args": []
+      },
+      "zxsjlauncher": {
+        "label": "诛仙世界",
+        "cmd": "I:\\ZXSJclient\\ZXSJLauncher.exe",
+        "args": []
+      }
+    }
+  },
+  "port": 8790,
+  "menu": {
+    "style": "rune",
+    "itemsPerPetal": 14,
+    "petals": [
+      {
+        "id": "qq",
+        "label": "QQ",
+        "order": 20
+      },
+      {
+        "id": "voice",
+        "label": "声音",
+        "order": 30
+      },
+      {
+        "id": "ability",
+        "label": "她的能力",
+        "order": 40
+      },
+      {
+        "id": "memory",
+        "label": "记忆与账",
+        "order": 50
+      },
+      {
+        "id": "desktop",
+        "label": "桌面",
+        "order": 60
+      },
+      {
+        "id": "fix",
+        "label": "设置与修复",
+        "order": 70
+      }
+    ],
+    "containers": [
+      {
+        "id": "qq",
+        "label": "QQ",
+        "order": 20,
+        "accepts": [
+          "qq"
+        ]
+      },
+      {
+        "id": "voice",
+        "label": "声音",
+        "order": 30,
+        "accepts": [
+          "voice",
+          "game"
+        ]
+      },
+      {
+        "id": "ability",
+        "label": "她的能力",
+        "order": 40,
+        "accepts": [
+          "ability"
+        ]
+      },
+      {
+        "id": "memory",
+        "label": "记忆与账",
+        "order": 50,
+        "accepts": [
+          "memory"
+        ]
+      },
+      {
+        "id": "desktop",
+        "label": "桌面",
+        "order": 60,
+        "accepts": [
+          "desktop",
+          "self",
+          "more"
+        ]
+      },
+      {
+        "id": "fix",
+        "label": "设置与修复",
+        "order": 70,
+        "accepts": [
+          "fix",
+          "online"
+        ]
+      }
+    ]
+  },
+  "adapters": {
+    "mock": {
+      "enabled": false,
+      "config": {
+        "tickMs": 1200,
+        "sessionIds": [
+          "netease:音乐",
+          "chrome:视频"
+        ]
+      }
+    },
+    "workbench": {
+      "enabled": false,
+      "config": {
+        "baseDir": "I:\\desk-companion\\logs\\workbench",
+        "pollMs": 1000,
+        "idlePollMs": 5000,
+        "timeoutMs": 8000
+      }
+    },
+    "audio": {
+      "enabled": true,
+      "config": {
+        "scriptPath": "tools\\media.ps1",
+        "intervalMs": 1500,
+        "bridge": "powershell"
+      }
+    },
+    "tts": {
+      "enabled": true,
+      "config": {
+        "baseUrl": "http://127.0.0.1:9882",
+        "model": "",
+        "voice": "",
+        "maxChars": 120,
+        "streamChunkChars": 80,
+        "probeMs": 8000,
+        "playback": "shell"
+      }
+    },
+    "brain": {
+      "enabled": true,
+      "config": {
+        "driver": "openai-compat",
+        "baseUrl": "https://ark.cn-beijing.volces.com/api/v3",
+        "model": "doubao-seed-2-1-lite-260915",
+        "apiKeyFile": "private\\ark-key.txt",
+        "personaFile": "I:/desk-companion/data/personality/current.md",
+        "storageDir": "data/brain",
+        "historyLimit": 12,
+        "activePreset": "ark",
+        "presets": {
+          "deepseek": {
+            "label": "DeepSeek",
+            "baseUrl": "https://api.deepseek.com",
+            "model": "deepseek-chat",
+            "apiKeyFile": "private\\deepseek-key.txt"
+          },
+          "glm-free": {
+            "label": "智谱 GLM 免费",
+            "baseUrl": "https://open.bigmodel.cn/api/paas/v4",
+            "model": "glm-4.7-flash",
+            "apiKeyFile": "private\\glm-key.txt",
+            "maxTokens": 4096,
+            "timeoutMs": 120000,
+            "fallbacks": [
+              {
+                "model": "glm-4-flash-250414",
+                "maxTokens": 4096
+              }
+            ]
+          },
+          "ollama": {
+            "label": "本地 Ollama",
+            "baseUrl": "http://127.0.0.1:11434/v1",
+            "model": "qwen359bvl",
+            "apiKeyFile": "",
+            "noKey": true,
+            "maxTokens": 1024,
+            "timeoutMs": 180000
+          },
+          "lmstudio": {
+            "label": "本地 LM Studio",
+            "baseUrl": "http://127.0.0.1:1234/v1",
+            "model": "qwen3.5-9b-uncensored-hauhaucs-aggressive",
+            "apiKeyFile": "",
+            "noKey": true,
+            "maxTokens": 1024,
+            "timeoutMs": 180000
+          },
+          "ark": {
+            "label": "火山方舟",
+            "baseUrl": "https://ark.cn-beijing.volces.com/api/v3",
+            "model": "doubao-seed-2-1-lite-260915",
+            "apiKeyFile": "private\\ark-key.txt",
+            "fallbacks": [
+              {
+                "model": "doubao-seed-2-1-turbo-260628"
+              },
+              {
+                "model": "glm-5-3-flash-260828"
+              },
+              {
+                "model": "kimi-k3-1-pro-261024"
+              },
+              {
+                "model": "deepseek-v4-1-flash-economy-261017"
+              }
+            ]
+          }
+        },
+        "toolsEnabled": true,
+        "pricePerMTok": 2,
+        "personaSections": [
+          "身份",
+          "性格",
+          "说话风格",
+          "表达约束",
+          "必守"
+        ],
+        "routes": {
+          "simple": {
+            "enabled": false,
+            "baseUrl": "https://ark.cn-beijing.volces.com/api/v3",
+            "model": "doubao-seed-2-1-lite-260915",
+            "keyFile": "private/ark-key.txt",
+            "maxChars": 120,
+            "models": [
+              "doubao-seed-2-1-lite-260915",
+              "doubao-seed-2-1-turbo-260628",
+              "glm-5-3-flash-260828",
+              "kimi-k3-1-pro-261024",
+              "deepseek-v4-1-flash-economy-261017"
+            ]
+          }
+        },
+        "balanceIntervalMs": 60000,
+        "hostMemoryFile": "C:/Users/<用户名>/.dsh/memory/长期记忆.md",
+        "hostMemoryMaxChars": 900
+      }
+    },
+    "qq": {
+      "enabled": true,
+      "config": {
+        "port": 8792,
+        "allowUsers": [
+          "{{QQ号}}"
+        ],
+        "allowGroups": [
+          "{{群号}}"
+        ],
+        "atOnly": true,
+        "ratePerMinute": 0,
+        "tokenFile": "private/qq-token.txt"
+      }
+    },
+    "wechat": {
+      "enabled": true,
+      "config": {
+        "credentialsFile": "data/wechat/credentials.json",
+        "allowUsers": [
+          "placeholder@im.wechat"
+        ],
+        "logicQq": "{{QQ号}}",
+        "ratePerMinute": 6,
+        "maxReplyChars": 400
+      }
+    },
+    "exec": {
+      "enabled": true,
+      "config": {
+        "tools": [
+          {
+            "id": "open-notepad",
+            "label": "打开记事本",
+            "cmd": "cmd.exe",
+            "args": [
+              "/c",
+              "start",
+              "",
+              "notepad.exe"
+            ],
+            "desc": "打开一个软件（示例，你可以照样加自己的）"
+          },
+          {
+            "id": "get-volume",
+            "label": "看系统音量",
+            "cmd": "powershell.exe",
+            "args": [
+              "-NoProfile",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-File",
+              "tools\\\\system.ps1",
+              "-Get"
+            ],
+            "desc": "返回系统音量/静音/亮度"
+          },
+          {
+            "id": "set-volume",
+            "label": "调系统音量",
+            "cmd": "powershell.exe",
+            "args": [
+              "-NoProfile",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-File",
+              "tools\\\\system.ps1",
+              "-SetVolume",
+              "{arg1}"
+            ],
+            "argPattern": "^(100|[0-9]{1,2})$",
+            "desc": "参数 0-100（越界由 argPattern 与 system.ps1 双重拦）"
+          },
+          {
+            "id": "close-notepad",
+            "label": "关掉记事本（危险示例）",
+            "cmd": "cmd.exe",
+            "args": [
+              "/c",
+              "taskkill",
+              "/IM",
+              "notepad.exe"
+            ],
+            "danger": true,
+            "desc": "危险工具示例：会关掉所有记事本"
+          },
+          {
+            "id": "type-text",
+            "label": "往窗口里打字",
+            "cmd": "powershell.exe",
+            "args": [
+              "-NoProfile",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-File",
+              "tools\\keyboard.ps1",
+              "-Text"
+            ],
+            "allowAnyArgs": true,
+            "timeoutMs": 30000,
+            "desc": "SendInput 逐字上屏（中文/emoji 都行，≤2000 字，\\n 换行）。参数1=文字，参数2可选=窗口标题子串：先前置再打，前置不到就不打。"
+          },
+          {
+            "id": "press-keys",
+            "label": "按一组组合键",
+            "cmd": "powershell.exe",
+            "args": [
+              "-NoProfile",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-File",
+              "tools\\keyboard.ps1",
+              "-Chord"
+            ],
+            "allowAnyArgs": true,
+            "timeoutMs": 20000,
+            "desc": "参数1=组合键，如 ctrl+s；几组用逗号：ctrl+a,delete。可选再加一个参数=窗口标题子串。"
+          },
+          {
+            "id": "focus-window",
+            "label": "把窗口叫到前面",
+            "cmd": "powershell.exe",
+            "args": [
+              "-NoProfile",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-File",
+              "tools\\keyboard.ps1",
+              "-Target"
+            ],
+            "allowAnyArgs": true,
+            "timeoutMs": 15000,
+            "desc": "参数1=窗口标题子串（不区分大小写）。只前置，不按键。"
+          }
+        ]
+      }
+    },
+    "browser": {
+      "enabled": true,
+      "config": {
+        "port": 9222,
+        "autoConnect": true
+      }
+    },
+    "weather": {
+      "enabled": true,
+      "config": {
+        "city": "Hengyang",
+        "pollMs": 1800000
+      }
+    }
+  },
+  "openai": {
+    "enabled": true,
+    "port": 8791,
+    "tokenFile": "private/openai-token.txt",
+    "channels": {
+      "qq": { "tokenFile": "private/openai-token.txt" },
+      "dsh": { "tokenFile": "private/dsh-token.txt", "session": "dsh:default" }
+    }
+  },
+  "life": {
+    "enabled": false,
+    "activeFrom": "08:00",
+    "activeTo": "23:30",
+    "dailyProactiveCap": 3,
+    "minGapMinutes": 90,
+    "idleBeforeProactiveMinutes": 120,
+    "greetingAware": false,
+    "greetingSources": ["date", "time", "weather", "memo"],
+    "startupGreeting": true,
+    "startupGreetingDelayMs": 8000,
+    "pushToQQ": true,
+    "qqTarget": "auto"
+  },
+  "astrbotSend": {
+    "enabled": true,
+    "baseUrl": "http://127.0.0.1:6285",
+    "username": "astrbot",
+    "passwordFile": "private/astrbot-pass.txt",
+    "botId": "灵溪",
+    "defaultUmo": "灵溪:FriendMessage:{{QQ号}}"
+  },
+  "qq": {
+    "napcatBat": "I:\\desk-companion\\NapCat.Shell.Windows.Node\\napcat.bat",
+    "napcatAutoStart": false,
+    "napcatDir": "I:\\desk-companion\\NapCat.Shell.Windows.Node",
+    "onebotConfig": "I:\\desk-companion\\NapCat.Shell.Windows.Node\\napcat\\config\\onebot11_{{QQ号}}.json",
+    "napcatStartCmd": "I:\\desk-companion\\start-napcat.cmd",
+    "napcatPort": 6099,
+    "groupPolicy": {
+      "mode": "allow",
+      "groups": ["{{群号}}"]
+    },
+    "routes": {
+      "astrbot": {
+        "label": "AstrBot 中转",
+        "client": "AstrBot"
+      },
+      "direct": {
+        "label": "直连中枢",
+        "client": "LingxiDirect"
+      }
+    }
+  },
+  "notify": {
+    "enabled": true,
+    "port": 8763
+  },
+  "gsvi": {
+    "enabled": true,
+    "baseUrl": "http://127.0.0.1:9882",
+    "model": "鸣潮-中文-坎特蕾拉_ZH",
+    "voiceName": "lingxi e10",
+    "emotion": "默认",
+    "lang": "中英混合",
+    "maxChars": 60,
+    "topK": 20,
+    "topP": 1,
+    "temperature": 0.6,
+    "speed": 1,
+    "timeoutMs": 120000,
+    "skipOverChars": 300,
+    "service": {
+      "dir": "I:/desk-companion/vendor",
+      "python": "gsvlite-venv/Scripts/python.exe",
+      "script": "gsv-lite-server.py",
+      "args": [
+        "gsv-lite-server.py",
+        "-a",
+        "127.0.0.1",
+        "-p",
+        "{port}"
+      ],
+      "idleMs": 0,
+      "startTimeoutMs": 300000,
+      "managed": true
+    },
+    "modelService": {
+      "enabled": false,
+      "baseUrl": "http://127.0.0.1:9880",
+      "dir": "J:/gsvi游戏语音/GSVI",
+      "python": "runtime/python.exe",
+      "script": "gsvi-headless-v4.py",
+      "args": [
+        "gsvi-headless-v4.py",
+        "-s",
+        "127.0.0.1",
+        "-p",
+        "9880",
+        "-d",
+        "cuda"
+      ],
+      "idleMs": 0,
+      "startTimeoutMs": 180000,
+      "managed": true
+    },
+    "reference": {
+      "wav": "I:/desk-companion/assets/voices/chun/calm.wav",
+      "promptText": "黑花是植花身份的证明，这基本可以确认花女在黑海岸最后活动的日期",
+      "promptLanguage": "zh"
+    },
+    "references": {
+      "calm": {
+        "wav": "I:/desk-companion/assets/voices/chun/calm.wav",
+        "promptText": "黑花是植花身份的证明，这基本可以确认花女在黑海岸最后活动的日期",
+        "promptLanguage": "zh"
+      },
+      "happy": {
+        "wav": "I:/desk-companion/assets/voices/chun/happy.wav",
+        "promptText": "想要拿到她的话，就先加油追上我吧！",
+        "promptLanguage": "zh"
+      },
+      "sad": {
+        "wav": "I:/desk-companion/assets/voices/chun/sad.wav",
+        "promptText": "总觉得，今朝那时，不是我第一次见到你",
+        "promptLanguage": "zh"
+      }
+    },
+    "inpRefs": [],
+    "streamPlayback": true,
+    "firstChunkTokens": 20,
+    "streamChunkTokens": 20
+  },
+  "genie": {
+    "enabled": false,
+    "baseUrl": "http://127.0.0.1:8765",
+    "character": "feibi",
+    "voices": [
+      "feibi",
+      "mika",
+      "thirtyseven"
+    ],
+    "maxChars": 60,
+    "skipOverChars": 300,
+    "timeoutMs": 120000,
+    "service": {
+      "python": "C:/Users/<用户名>/AppData/Local/desk-companion-genie/venv/Scripts/python.exe",
+      "script": "genie_bridge.py",
+      "dataDir": "data/genie-tts",
+      "startTimeoutMs": 90000,
+      "managed": true
+    },
+    "references": {}
+  },
+  "backup": {
+    "retention": 7,
+    "screenshotDays": 7
+  },
+  "diary": {
+    "enabled": true,
+    "dir": "C:/Users/<用户名>/OneDrive/文档/deepseek-harness/default-workspace/灵溪/日记",
+    "days": 2,
+    "maxChars": 500,
+    "channels": [
+      "desktop"
+    ],
+    "writeAt": "23:50"
+  },
+  "dream": {
+    "enabled": true,
+    "writeAt": "00:20",
+    "minMessages": 3,
+    "keepDays": 14,
+    "maxChars": 300
+  },
+  "cognition": {
+    "enabled": true,
+    "channels": [
+      "desktop"
+    ],
+    "limit": 3,
+    "maxChars": 400
+  },
+  "skill": {
+    "enabled": true,
+    "limit": 4,
+    "maxChars": 1600
+  },
+  "affect": {
+    "enabled": true,
+    "channels": [
+      "desktop"
+    ],
+    "maxChars": 160,
+    "halfLifeHours": 8
+  },
+  "semantic": {
+    "enabled": false,
+    "baseUrl": "http://127.0.0.1:1234/v1",
+    "model": "text-embedding",
+    "timeoutMs": 3000
+  },
+  "calendar": {
+    "enabled": true,
+    "lookaheadDays": 2,
+    "maxChars": 600,
+    "sources": [
+      {
+        "name": "默认日历",
+        "path": "private/calendar.ics"
+      }
+    ]
+  },
+  "files": {
+    "root": "I:/desk-companion",
+    "roots": {
+      "project": "I:/desk-companion",
+      "ws": "C:/Users/<用户名>/OneDrive/文档/deepseek-harness/default-workspace"
+    },
+    "maxWrites": 40,
+    "grantTtlMs": 900000
+  },
+  "code": {
+    "enabled": true,
+    "runtimes": {
+      "python": "python",
+      "node": "node"
+    },
+    "cwdRoot": "ws",
+    "timeoutMs": 30000,
+    "maxTimeoutMs": 120000
+  },
+  "mcp": {
+    "servers": [
+      {
+        "name": "stock",
+        "command": "C:/Program Files/nodejs/node.exe",
+        "args": [
+          "C:/Users/<用户名>/OneDrive/文档/deepseek-harness/default-workspace/stock-mcp/proxy.mjs"
+        ],
+        "requestTimeoutMs": 90000
+      },
+      {
+        "name": "windows-mcp",
+        "command": "I:/desk-companion/vendor/windows-computer-use-pro/.venv/Scripts/python.exe",
+        "args": [
+          "I:/desk-companion/vendor/windows-computer-use-pro/server/enhanced_server.py",
+          "serve",
+          "--no-control",
+          "--exclude-tools",
+          "PowerShell,FileSystem,Registry,Clipboard,Process,Scrape,Notification"
+        ],
+        "env": {
+          "ANONYMIZED_TELEMETRY": "false",
+          "WINDOWS_MCP_MERGE_WORD_NODES": "1",
+          "WINDOWS_MCP_MAX_TREE_ELEMENTS": "600",
+          "WINDOWS_MCP_MAX_IMAGE_WIDTH": "2560",
+          "WINDOWS_MCP_MAX_IMAGE_HEIGHT": "1440",
+          "WINDOWS_MCP_EXCLUDE_PROCESSES": "electron.exe",
+          "PYTHONUTF8": "1"
+        },
+        "requestTimeoutMs": 90000
+      },
+      {
+        "name": "chrome-devtools",
+        "command": "C:/Program Files/nodejs/node.exe",
+        "args": [
+          "C:/Program Files/nodejs/node_modules/npm/bin/npx-cli.js",
+          "-y",
+          "chrome-devtools-mcp@latest",
+          "--no-usage-statistics",
+          "--browserUrl",
+          "http://127.0.0.1:9222",
+          "--viewport",
+          "1280x800"
+        ],
+        "requestTimeoutMs": 180000
+      }
+    ]
+  },
+  "watch": {
+    "tickMs": 180000,
+    "items": [
+      {
+        "id": "hs300-2500",
+        "name": "沪深300",
+        "query": "沪深300",
+        "field": "price",
+        "op": "<=",
+        "value": 2500,
+        "cooldownMin": 720,
+        "hoursOnly": true,
+        "say": "阿锦，沪深300 到 2500 了，现价 {price}。"
+      }
+    ]
+  },
+  "web": {
+    "shortcuts": {
+      "dsh": "http://127.0.0.1:3580",
+      "冒险岛": "https://mxd.sdo.com"
+    }
+  },
+  "outputFilter": {
+    "enabled": true,
+    "replacement": "*",
+    "dictDir": "data/dict",
+    "files": [
+      "AI套话.txt"
+    ],
+    "note": "输出禁词打码：当前只启用 AI套话.txt（白名单 files 控制），一行一词；data/dict 里那批第三方敏感词库仍在但没生效，要把哪个启用就加进 files；改完词库可在『设置与修复』点『重载词库』热生效"
+  },
+  "brief": {
+    "enabled": true,
+    "writeAt": "08:00",
+    "maxChars": 480,
+    "pushQQ": true
+  },
+  "forecast": {
+    "enabled": true,
+    "minConfidence": 0.7,
+    "minHitRate": 0.6,
+    "maxProposals": 3,
+    "autoExecute": true,
+    "autoMaxPerRun": 1
+  },
+  "raid": {
+    "enabled": true,
+    "intervalSec": 5,
+    "minGapSec": 6
+  }
+}

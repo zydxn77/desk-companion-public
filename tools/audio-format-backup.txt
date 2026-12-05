@@ -1,0 +1,6 @@
+Realtek 默认格式备份（修改前）
+端点: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Render\{16326dca-3e93-4e82-b76c-1526f8f5ffc5}\Properties
+值名: {f19f064d-082c-4e27-bc73-6882a1bb8e4c},0
+原始十六进制: 4100000001000000FEFF020080BB000000DC05000800200016001800030000000100000000001000800000AA00389B71
+含义: 24-bit / 48000 Hz / 2ch（32-bit 容器，24 有效位）
+恢复方法: 把上面十六进制写回该值，然后重启 Windows Audio 服务。

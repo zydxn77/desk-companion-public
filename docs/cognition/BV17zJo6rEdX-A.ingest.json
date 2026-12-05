@@ -1,0 +1,136 @@
+{
+  "sources": [],
+  "claims": [
+    {
+      "id": "c-BV17zJo6rEdX-m4",
+      "text": "这个理论由某贴吧大佬在今年早些时候所创，算得上是男性主义发展过程中一次里程碑式的突破。",
+      "source": {
+        "kind": "web",
+        "ref": "BV17zJo6rEdX"
+      },
+      "sourceRefs": [
+        "src_7d6a8760"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "src_7d6a8760"
+      },
+      "stance": "asserts",
+      "scope": "性别·舆论",
+      "status": "proposed",
+      "approval": null,
+      "confidence": 0.5,
+      "contextScope": [],
+      "memoryRefs": []
+    },
+    {
+      "id": "c-BV17zJo6rEdX-m12",
+      "text": "这套理论之所以能火出圈，得益于其空前强大的解释力，他能够将女频作品和现实中一些看似违背常理的事儿用同一套账本逻辑完美诠释。",
+      "source": {
+        "kind": "web",
+        "ref": "BV17zJo6rEdX"
+      },
+      "sourceRefs": [
+        "src_7d6a8760"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "src_7d6a8760"
+      },
+      "stance": "asserts",
+      "scope": "性别·舆论",
+      "status": "proposed",
+      "approval": null,
+      "confidence": 0.5,
+      "contextScope": [],
+      "memoryRefs": []
+    },
+    {
+      "id": "c-BV17zJo6rEdX-m161",
+      "text": "道德资产论的横空出世则对这个解读做了一次精彩的金融化转移，把原本模糊不清的传统道德叙事转化成了一张可存可取、可计息、可销账、甚至可加杠杆的资产负债表。",
+      "source": {
+        "kind": "web",
+        "ref": "BV17zJo6rEdX"
+      },
+      "sourceRefs": [
+        "src_7d6a8760"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "src_7d6a8760"
+      },
+      "stance": "asserts",
+      "scope": "性别·舆论",
+      "status": "proposed",
+      "approval": null,
+      "confidence": 0.5,
+      "contextScope": [],
+      "memoryRefs": []
+    },
+    {
+      "id": "c-BV17zJo6rEdX-m168",
+      "text": "透过这种犀利视角看去，道德不再是什么抽象而令人充满敬畏的崇高理念，而是一笔纯粹量化的财务账本儿。",
+      "source": {
+        "kind": "web",
+        "ref": "BV17zJo6rEdX"
+      },
+      "sourceRefs": [
+        "src_7d6a8760"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "src_7d6a8760"
+      },
+      "stance": "asserts",
+      "scope": "性别·舆论",
+      "status": "proposed",
+      "approval": null,
+      "confidence": 0.5,
+      "contextScope": [],
+      "memoryRefs": []
+    }
+  ],
+  "evidence": [
+    {
+      "id": "e-BV17zJo6rEdX-m4",
+      "claimId": "c-BV17zJo6rEdX-m4",
+      "kind": "web",
+      "ref": "BV17zJo6rEdX",
+      "sourceRef": "src_7d6a8760",
+      "locator": "字幕 第4–6句",
+      "excerpt": "这个理论由某贴吧大佬在今年早些时候所创算得上是男性主义发展过程中一次里程碑式的突破",
+      "contentHash": "09490e985dfd7dea"
+    },
+    {
+      "id": "e-BV17zJo6rEdX-m12",
+      "claimId": "c-BV17zJo6rEdX-m12",
+      "kind": "web",
+      "ref": "BV17zJo6rEdX",
+      "sourceRef": "src_7d6a8760",
+      "locator": "字幕 第12–16句",
+      "excerpt": "这套理论之所以能火出圈得益于其空前强大的解释力他能够将女频作品和现实中一些看似违背常理的事儿用同一套账本逻辑完美诠释",
+      "contentHash": "09490e985dfd7dea"
+    },
+    {
+      "id": "e-BV17zJo6rEdX-m161",
+      "claimId": "c-BV17zJo6rEdX-m161",
+      "kind": "web",
+      "ref": "BV17zJo6rEdX",
+      "sourceRef": "src_7d6a8760",
+      "locator": "字幕 第161–162句",
+      "excerpt": "而道德资产论的横空出世则对这个解读做了一次精彩的金融化转移",
+      "contentHash": "09490e985dfd7dea"
+    },
+    {
+      "id": "e-BV17zJo6rEdX-m168",
+      "claimId": "c-BV17zJo6rEdX-m168",
+      "kind": "web",
+      "ref": "BV17zJo6rEdX",
+      "sourceRef": "src_7d6a8760",
+      "locator": "字幕 第168–169句",
+      "excerpt": "透过这种犀利视角看去道德不再是什么",
+      "contentHash": "09490e985dfd7dea"
+    }
+  ],
+  "relations": []
+}

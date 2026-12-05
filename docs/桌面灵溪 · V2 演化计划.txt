@@ -1,0 +1,756 @@
+> 【存档说明 · 2026-11-15】本文件为 V2.0 Draft 历史稿，已被《灵溪的数字人格演化计划》v2.1 合并取代（真相源：`docs/灵溪的数字人格演化计划.md`）。保留存档，不再更新；其中的阶段编号与原则仍被切口记录引用。
+
+# 桌面灵溪 · V2 演化计划
+
+## LingXi Agent Runtime Evolution Roadmap
+
+**版本：V2.0 Draft**\
+**前置条件：V1 完成缺陷修复、实现验证与安全边界验收后启动。**
+
+---
+
+发现问题
+  ↓
+壳内能改？ → 改
+  ↓ 否
+加字段/白名单？ → 补丁（但先问：会不会生出新状态持有者？会 → 领域缺口）
+  ↓ 否
+领域缺口 → V2-BACKLOG（必须填「V1 影响」+「V1 兜底」）
+  ↓
+兜底做不到 → 这不是 V2 缺口，是 V1 的 bug，修
+
+
+
+
+# 0. V2 的定位
+
+V1 建立的是桌面灵溪的信息中枢基础设施。
+
+已经解决的核心问题包括：
+
+- 如何连接外部软件；
+- 如何统一表达系统状态；
+- 如何让壳和中枢独立运行；
+- 如何管理适配器；
+- 如何统一传递动作；
+- 如何让 AI 接入桌面和 QQ；
+- 如何保存人格、聊天历史和事实记忆。
+
+V2 不推翻上述架构。
+
+V2 要解决的是更高一层的问题：
+
+**如何让灵溪在长期运行中形成稳定的身份、可靠的记忆、受控的环境观察、持续的目标管理和可治理的自主行为。**
+
+V2 的基本方向：
+
+1. 从 Brain Adapter 向独立认知编排模块演化。
+2. 从事实记忆向多类型长期记忆演化。
+3. 建立独立 Observation 模型。
+4. 建立 Capability / Permission 治理系统。
+5. 将 Intent 与 ActionRequest 分离。
+6. 建立 Goal 生命周期。
+7. 让主动行为从时间驱动逐渐升级为目标和上下文驱动。
+8. 接入浏览器 CDP，建立第一条环境感知链路。
+
+# 1. V2 架构原则
+
+继续遵守 V1 已冻结的基本契约。
+
+V2 不随意改变：
+
+- 五类事件封套；
+- 中枢唯一状态拥有者；
+- 适配器接口契约；
+- 现有 ActionManager；
+- 本地优先的数据存储策略；
+- Electron 壳与 Node 中枢的职责分离；
+- Modular Monolith 优先，不提前微服务化。
+
+新增治理原则：
+
+**P1. Identity Independence**
+
+身份和人格不依赖模型供应商、聊天渠道或 UI。
+
+**P2. Observation Separation**
+
+Observation 不等于 Memory。
+
+**P3. Evidence Provenance**
+
+所有进入长期记忆的信息都能追溯来源。
+
+**P4. Goal Independence**
+
+Goal 是独立领域对象，不是普通 Memory 的一个分类字段。
+
+**P5. Intent Separation**
+
+LLM 可以提出意图，但不能直接生成具有执行授权的请求。
+
+**P6. Permission Separation**
+
+Capability 不等于 Permission，Permission 不等于 Execution。
+
+**P7. Action Governance**
+
+所有有副作用的操作经过 ActionManager。
+
+**P8. Core Independence**
+
+Core 不直接依赖 DeepSeek、Electron、AstrBot、CDP 等具体实现。
+
+# 2. V2 总体架构目标
+
+建议逐步演化成：
+
+```
+LingXi Runtime
+│
+├── Identity
+│   ├── Persona
+│   ├── Profile
+│   └── Preferences
+│
+├── Cognition
+│   ├── Conversation Orchestrator
+│   ├── Context Assembly
+│   ├── Reflection
+│   └── Planner
+│
+├── Memory
+│   ├── Fact
+│   ├── Event
+│   ├── Preference
+│   ├── Retrieval
+│   └── Consolidation
+│
+├── Goal
+│   ├── GoalAggregate
+│   ├── GoalLifecycle
+│   └── Progress
+│
+├── Observation
+│   ├── ObservationStore
+│   ├── Interpretation
+│   ├── MemoryCandidate
+│   └── RetentionPolicy
+│
+├── Permission
+│   ├── CapabilityRegistry
+│   ├── PermissionPolicy
+│   └── Authorization
+│
+├── Action
+│   ├── IntentResolver
+│   ├── ActionRequest
+│   ├── ActionManager
+│   └── ActionExecution
+│
+├── Infrastructure
+│   ├── EventBus
+│   ├── StateCache
+│   ├── Gateway
+│   └── Persistence
+│
+└── Adapters
+    ├── Model Providers
+    ├── Browser
+    ├── Audio
+    ├── QQ
+    ├── Calendar
+    └── System
+```
+
+这是一种逻辑模块划分，不要求每个目录独立进程。
+
+中枢继续采用模块化单体。
+
+# 3. V2 开发阶段
+
+## Phase 0：V1 正式验收
+
+**这是 V2 的启动门槛，不属于 V2 开发内容。**
+
+必须完成：
+
+- V1 五类事件契约测试；
+- 快照、增量、重连、世代恢复测试；
+- 菜单和能力描述测试；
+- `rid`、`bye` 控制消息验证；
+- ActionManager 状态机与幂等验证；
+- Brain 自动执行白名单验证；
+- `origin` 由中枢生成的验证；
+- exec 白名单和危险动作确认验证；
+- Core Audio、SMTC、TTS 真机链路验证；
+- Electron 穿透、多屏、全屏和 DPI 场景验证；
+- 当前聊天、记忆、QQ 会话隔离测试。
+
+特别检查 Brain 的 `ctx.runTool` 执行路径，确保没有绕开既有动作权限边界。
+
+**完成标志：V1 可以稳定使用，关键治理规则有自动化测试，未解决问题有明确记录。**
+
+## Phase 1：Core 边界演化
+
+\<badge>V2 第一阶段\</badge>
+
+目标：让 AI 核心逻辑摆脱具体 Adapter。
+
+### 主要工作
+
+将现有 Brain 内部职责逐步拆分：
+
+```
+core/
+  persona/
+  conversation/
+  context/
+  reflection/
+  planning/
+  memory/
+
+ports/
+  model-provider.js
+  memory-store.js
+
+adapters/
+  model/
+    deepseek/
+    openai/
+    mock/
+```
+
+建立 Conversation Orchestrator。
+
+负责协调：
+
+1. 接收用户输入；
+2. 获取会话上下文；
+3. 获取人格信息；
+4. 检索相关记忆；
+5. 获取经过授权的观察摘要；
+6. 调用 ModelProvider；
+7. 处理回答或 Intent；
+8. 决定是否触发 Reflection。
+
+Orchestrator 只拥有流程，不拥有所有领域逻辑。
+
+### 迁移要求
+
+保留现有 `registry.askBrain()`、`ctx.ask()` 等入口作为兼容接口。
+
+内部逐步迁移到新编排流程，不能一次性改掉桌面、QQ 等所有调用链。
+
+### 验收
+
+- 更换 DeepSeek 与 Mock 不需要改 Memory。
+- 更换模型不影响 Persona。
+- 桌面与 QQ 仍然共享身份。
+- 各渠道历史继续隔离。
+- 已有对话测试全部通过。
+
+## Phase 2：Action Protocol V2
+
+目标：明确模型提出意图与系统决定执行之间的边界。
+
+### 新增对象
+
+```
+Intent
+  ↓
+IntentResolver
+  ↓
+ActionRequest
+  ↓
+ActionPolicy
+  ↓
+ActionManager
+  ↓
+Executor
+  ↓
+ActionResult
+```
+
+### Intent
+
+模型表达希望完成的事情。
+
+不拥有执行权限。
+
+### ActionRequest
+
+系统解析、规范化和校验之后形成的正式请求。
+
+建议包含：
+
+```
+{
+  "id": "act_xxx",
+  "version": 1,
+  "action": "browser.open_url",
+  "params": {},
+  "origin": "brain",
+  "createdAt": "...",
+  "expiresAt": "...",
+  "idempotencyKey": "..."
+}
+```
+
+实际 `origin` 仍由中枢生成，不接受模型提供的值。
+
+### ActionManager
+
+继续使用现有 ActionManager，逐步纳入所有有副作用的执行入口：
+
+- exec 工具；
+- QQ 消息发送；
+- 浏览器操作；
+- 系统控制；
+- TTS；
+- 其他适配器动作。
+
+统一管理：
+
+- 参数校验；
+- 授权；
+- 确认；
+- 幂等；
+- 超时；
+- 取消；
+- 审计；
+- 未知结果恢复。
+
+### 验收
+
+任何模型输出都不能直接执行命令。
+
+所有副作用都可以从 ActionRequest 追溯到 ActionExecution 和 ActionResult。
+
+## Phase 3：Permission + Observation V1
+
+**这是 V2 最重要的基础设施建设。**
+
+目标：让灵溪能够理解环境，但不会因为拥有观察能力就自动获得观察权限。
+
+### Permission
+
+新增能力与授权两个独立模型。
+
+Capability：
+
+```
+browser.read_active_tab
+browser.read_page_content
+browser.read_all_tabs
+system.read_window
+system.read_process
+calendar.read_events
+```
+
+Permission：
+
+```
+{
+  "capability": "browser.read_active_tab",
+  "scope": "active_tab",
+  "purpose": "context_awareness",
+  "expiresAt": "...",
+  "enabled": true
+}
+```
+
+这里只是拟议结构，具体权限 Schema 在本阶段确定。
+
+需要支持：
+
+- 授权范围；
+- 使用目的；
+- 有效期；
+- 撤销；
+- 最小权限；
+- 操作审计。
+
+### Observation
+
+建立独立的观察记录。
+
+建议包含：
+
+```
+{
+  "id": "obs_xxx",
+  "source": "browser",
+  "type": "active_tab",
+  "capturedAt": "...",
+  "data": {},
+  "permissionRef": "...",
+  "expiresAt": "..."
+}
+```
+
+Observation 默认短期保存。
+
+不得直接变成 Memory。
+
+### Interpretation
+
+负责解释观察信息。
+
+例如：
+
+观察：打开招聘网站。
+
+推断：可能在关注工作机会。
+
+推断必须保留证据来源和置信度。
+
+### MemoryCandidate
+
+候选记忆需要经过确认策略或可信度规则，才能升级为长期记忆。
+
+用户明确表达的记忆与模型推断的记忆采用不同的确认策略。
+
+### 验收
+
+- 未授权无法获取观察数据。
+- 每条观察可以追踪来源和权限。
+- Observation 能自动过期。
+- 推断保留原始证据。
+- 未确认推断不会冒充用户事实。
+
+## Phase 4：Memory V2 + Goal Domain
+
+目标：让灵溪从简单事实记忆进化为长期个人记忆系统。
+
+### Memory V2
+
+分成三种主要记忆：
+
+| 类型         | 内容       |
+| ---------- | -------- |
+| Fact       | 稳定事实     |
+| Event      | 发生过的事情   |
+| Preference | 用户的偏好和倾向 |
+
+每条记忆增加：
+
+- 来源；
+- 证据；
+- 创建时间；
+- 最近确认时间；
+- 可信度；
+- 重要性；
+- 有效状态；
+- 修正与删除记录。
+
+记忆必须支持纠错、合并、失效和删除。
+
+不急于更换 JSONL，也不急于引入数据库。
+
+先把数据模型做好。
+
+### Goal Domain
+
+Goal 独立于 Memory。
+
+建议结构：
+
+```
+core/goals/
+  goal.aggregate.js
+  goal.repository.js
+  goal.service.js
+  goal.events.js
+```
+
+目标拥有自己的状态机：
+
+```
+PROPOSED
+    ↓
+CONFIRMED
+    ↓
+ACTIVE
+    ├── PAUSED
+    ├── COMPLETED
+    ├── ABANDONED
+    └── EXPIRED
+```
+
+Goal 记录：
+
+- 目标内容；
+- 来源；
+- 用户确认状态；
+- 创建时间；
+- 可选期限；
+- 优先级；
+- 当前进展；
+- 相关事件；
+- 下一次检查时间；
+- 生命周期状态。
+
+例如：
+
+正在准备考驾照。
+
+它可以关联练习事件、报名事件、考试事件，但不把这些全部复制进 Goal。
+
+模型不能仅凭观察自行确认或完成用户目标。
+
+### 验收
+
+- 现有 `facts.jsonl` 可迁移；
+- Fact、Event、Preference 能分别召回；
+- 旧事实能修正；
+- Goal 能独立创建、暂停、恢复和完成；
+- 删除操作不会留下未经处理的派生记忆。
+
+## Phase 5：Context Assembly + 主动行为 V2
+
+目标：让灵溪不只是记得过去，也能理解当前状态和未来目标。
+
+现有 `life.js` 已经实现活跃时间、沉默时间、最短间隔和每日额度。
+
+V2 保留这些硬性限制。
+
+在此基础上增加：
+
+```
+Context Assembly
+   ├── Persona
+   ├── Relevant Memory
+   ├── Active Goals
+   ├── Recent Events
+   ├── Authorized Observations
+   └── Current State
+          ↓
+       Planner
+          ↓
+  Proactive Evaluation
+          ↓
+   是否值得打扰
+```
+
+主动行为的新依据：
+
+- 当前目标；
+- 目标进度；
+- 与目标相关的事件；
+- 最近确认的信息；
+- 场景相关性；
+- 用户是否允许主动提醒。
+
+仍然遵循：
+
+- 每日主动额度；
+- 最短间隔；
+- 活跃时间；
+- 勿扰；
+- 用户可关闭主动行为。
+
+不允许仅凭网页关键词推断用户的人生状态并主动干预。
+
+### 验收
+
+灵溪能够在合理情况下根据已确认目标和相关事件发起主动交流。
+
+同时不因大量无价值观察而不断打扰用户。
+
+## Phase 6：Browser CDP 只读适配器
+
+目标：建立第一条完整的环境感知链路。
+
+前置条件：
+
+Permission 和 Observation 已经完成。
+
+### 第一步：基本观察
+
+只读取用户明确授权的：
+
+- 当前活动标签页；
+- 页面标题；
+- URL；
+- 域名；
+- 标签页数量。
+
+### 第二步：页面理解
+
+用户主动触发后：
+
+- 读取网页正文；
+- 总结页面；
+- 提取相关信息；
+- 产生 Interpretation；
+- 按规则形成 MemoryCandidate。
+
+### 第三步：上下文关联
+
+将浏览器观察与已有记忆、目标结合。
+
+例如：
+
+用户明确表达正在准备考试。
+
+随后主动让灵溪分析当前驾考学习网页。
+
+灵溪可以将相关信息与 Goal 关联。
+
+但不能仅因打开了某个网页就自动改变 Goal。
+
+### 安全要求
+
+- CDP 默认关闭；
+- 启动和关闭经 ActionManager；
+- 不常驻开放 9222/9223；
+- 只绑定本机回环；
+- 不默认读取全部标签页；
+- 不自动操作浏览器；
+- 可以随时撤销授权。
+
+### 验收
+
+从授权、启动 CDP、产生 Observation、解释、检索记忆，到显示上下文，形成完整闭环。
+
+---
+
+# 4. V2 延后事项
+
+以下不应被理解为必须一次性完成的 V2 功能。
+
+| 功能                       | 建议时机              |
+| ------------------------ | ----------------- |
+| 多模态视觉                    | V2 后期             |
+| 日历适配器                    | Observation 基础成熟后 |
+| 系统级环境感知                  | CDP 之后            |
+| Memory 模糊检索              | 数据规模确实需要时         |
+| SQLite                   | 检索或一致性需求明确时       |
+| Memory 备份与恢复             | 删除和恢复语义确定后        |
+| isolated Adapter         | 出现不可信或必须强制终止的适配器时 |
+| stream topic 订阅          | stream 源和消费者增多时   |
+| 多壳                       | 真正需要多窗口独立连接时      |
+| 第六种消息类型                  | 有无法通过现有五类表达的真实需求时 |
+| circuit breaker          | 出现真实不稳定适配器时       |
+| tree / constellation 渲染器 | 核心治理完成后按需开发       |
+
+特别说明：
+
+V1 原有的延后项不应自动变成 V2 必做项。是否启动，仍由实际需求和技术条件决定。
+
+# 5. V2 验收标准
+
+V2 结束时，应能够证明以下能力：
+
+**身份**
+
+- 换模型不改变人格和记忆归属；
+- 桌面与 QQ 保持身份一致；
+- 不同渠道的会话继续隔离。
+
+**记忆**
+
+- Fact、Event、Preference 有独立语义；
+- Memory 可以纠错、失效和删除；
+- 每条长期记忆可以追溯来源；
+- Goal 拥有独立生命周期。
+
+**观察**
+
+- 可以对浏览器进行授权观察；
+- 观察默认有生命周期；
+- 未授权观察无法执行；
+- 推断不会直接变成事实。
+
+**执行**
+
+- Intent 与 ActionRequest 分离；
+- 所有副作用经过 ActionManager；
+- 权限由系统决定，而不是模型决定；
+- 动作可以审计、取消和追踪。
+
+**架构**
+
+- Core 不直接依赖具体 Adapter；
+- 新模型可以通过 Provider 接入；
+- 五类事件协议保持兼容；
+- 现有 V1 功能继续正常运行；
+- 不需要为了新增领域模块拆成微服务。
+
+# 6. V2 开发顺序总表
+
+| 顺序 | 阶段                     | 核心交付物                             |
+| -- | ---------------------- | --------------------------------- |
+| 0  | V1 验收                  | 稳定的 V1 基线                         |
+| 1  | Core 演化                | Conversation Orchestrator / Ports |
+| 2  | Action Protocol        | Intent / ActionRequest            |
+| 3  | Observation Governance | Permission / Observation          |
+| 4  | Memory V2              | Fact / Event / Preference         |
+| 5  | Goal                   | GoalAggregate                     |
+| 6  | Cognition 升级           | Context Assembly / Planner        |
+| 7  | 主动行为 V2                | Goal-driven Proactive             |
+| 8  | 浏览器                    | CDP Read-only Adapter             |
+| 9  | 后续扩展                   | Calendar / Vision / System        |
+
+各阶段依赖前置验收结果，不要求并行开发。
+
+---
+
+# 7. V2 最终目标
+
+V1 解决：
+
+**如何让灵溪连接世界，并把世界的状态收进一个统一中枢。**
+
+V2 解决：
+
+**如何让灵溪理解世界、记住重要的事情、管理持续目标，并在授权范围内采取行动。**
+
+V1 是信息中枢。
+
+V2 是个人 Agent Runtime。
+
+V2 不以接入多少软件、拥有多少工具、支持多少种模型作为成功标准。
+
+真正的成功标准是：
+
+**她知道自己是谁，知道哪些信息可信，知道用户正在做什么，也知道自己什么时候有权行动、什么时候应该保持安静。**
+
+# 六、我对这份计划还有三个特别重要的建议
+
+第一，不要把 V2 做成一个大重构项目。
+
+尤其是 Brain。可以先让 Conversation Orchestrator 接管流程，再逐步迁移 Persona、Memory、Reflection。旧入口继续兼容，直到测试证明可以移除。
+
+第二，先做 Observation 和 Permission，再做 CDP。
+
+我不建议为了尽快看到浏览器效果，就先写一个能读取所有网页的适配器。先用 Mock Observation 验证授权、过期、推断和记忆候选的完整流程，再接真实浏览器。
+
+第三，不要把所有 V2 内容一次性承诺为必须完成。
+
+我会把最核心的交付划成三个版本：
+
+V2.1
+
+治理基础
+
+Core 边界、Intent、ActionRequest、Permission、Observation。
+
+V2.2
+
+长期认知
+
+Memory V2、GoalAggregate、Context Assembly、Reflection。
+
+V2.3
+
+环境感知
+
+CDP、主动行为升级、日历及其他观察适配器。
+
+这三个版本不需要按日历设定固定时间，前一个版本通过验收才进入下一个。
+
+最后一个判断：V2 最有价值的成果不是浏览器适配器，而是 Observation → Memory → Goal → Context → Intent → Action 这条完整链路第一次真正跑通。
+
+只要这条链路建立起来，未来增加浏览器、日历、视觉、系统环境甚至单片机能力，都能进入同一套治理体系，而不用每增加一种能力就重新设计一次灵溪的核心。

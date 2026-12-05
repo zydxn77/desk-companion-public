@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>快捷发送</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:transparent;font:13px "Microsoft YaHei",sans-serif;user-select:none}
+  /* 全应用换肤：这栏也跟着 body[data-theme] 走，色值来自主壳 style.css 的语义令牌。
+     默认变量=赛博（DEFAULT_THEME），主题未送到时也长得跟赛博信息卡一致。 */
+  :root{
+    --qi-bg:#021019; --qi-field:#062331; --qi-ink:#d9f7ff; --qi-mute:#6fa7b8;
+    --qi-accent:53,224,240; --qi-line:.5; --qi-glow:1; --qi-radius:4px;
+  }
+  /* 2026-12-03 23:46 起五套：赛博 + 雾蓝 + 薄荷 + 蓝灰 + 粉樱 */
+  body[data-theme="mist"]{
+    --qi-bg:#f2f6fa; --qi-field:#ffffff; --qi-ink:#34465d; --qi-mute:#78899e;
+    --qi-accent:129,153,189; --qi-line:.45; --qi-glow:0; --qi-radius:9px;
+  }
+  body[data-theme="mint"]{
+    --qi-bg:#f3f8f5; --qi-field:#ffffff; --qi-ink:#30483a; --qi-mute:#718579;
+    --qi-accent:111,159,134; --qi-line:.45; --qi-glow:0; --qi-radius:9px;
+  }
+  body[data-theme="slate"]{
+    --qi-bg:#dae4ee; --qi-field:#ffffff; --qi-ink:#243b54; --qi-mute:#6c8399;
+    --qi-accent:91,143,188; --qi-line:.5; --qi-glow:0; --qi-radius:9px;
+  }
+  body[data-theme="blush"]{
+    --qi-bg:#fff0f3; --qi-field:#ffffff; --qi-ink:#6b3543; --qi-mute:#9c6a7a;
+    --qi-accent:245,124,154; --qi-line:.5; --qi-glow:0; --qi-radius:9px;
+  }
+  #bar{
+    display:flex;align-items:center;gap:6px;height:38px;padding:4px 6px;
+    background:var(--qi-bg);border:1px solid rgba(var(--qi-accent),var(--qi-line));border-radius:var(--qi-radius);
+    box-shadow:0 0 calc(18px * var(--qi-glow)) rgba(var(--qi-accent),.16);
+  }
+  /* 拖动把手：按住整条栏空白处也能拖，输入框和按钮上照常打字/点击 */
+  #bar { cursor: grab; }
+  #bar.dragging { cursor: grabbing; }
+  #bar input, #bar button { cursor: auto; }
+  #bar button:hover { cursor: default; }
+  #grip { flex:0 0 auto; width:12px; align-self:stretch; border-radius:2px;
+          background: repeating-linear-gradient(90deg, transparent 0 3px, rgba(var(--qi-accent),.45) 3px 4px, transparent 4px 6px);
+          opacity:.7; }
+  #grip:hover { opacity:1; }
+  #q{flex:1;min-width:0;background:var(--qi-field);color:var(--qi-ink);border:1px solid rgba(var(--qi-accent),.32);
+     border-radius:var(--qi-radius);padding:5px 8px;font:inherit;outline:none;
+     /* 快捷栏 body 是 user-select:none，这里放开才能右键复制/粘贴 */
+     user-select:text; -webkit-user-select:text}
+  #q:focus{border-color:rgb(var(--qi-accent));box-shadow:0 0 calc(8px * var(--qi-glow)) rgba(var(--qi-accent),.2)}
+  #q::placeholder{color:var(--qi-mute)}
+  button{flex:0 0 auto;background:rgba(var(--qi-accent),.12);border:1px solid rgba(var(--qi-accent),.55);color:var(--qi-ink);
+         border-radius:var(--qi-radius);padding:5px 12px;cursor:default;font:inherit}
+  button:hover{background:rgba(var(--qi-accent),.22);box-shadow:0 0 calc(10px * var(--qi-glow)) rgba(var(--qi-accent),.2)}
+  #x{background:transparent;border-color:transparent;color:var(--qi-mute);padding:5px 8px}
+  /* 2026-12-04：翻到有语音的历史条时，在输入栏里露出它的回放索引 */
+  #voiceIdx{flex:0 0 auto;display:none;font-size:11px;line-height:1;padding:4px 5px;border-radius:3px;
+            background:rgba(var(--qi-accent),.18);border:1px solid rgba(var(--qi-accent),.45);color:var(--qi-ink)}
+  #voiceIdx.on{display:inline-block}
+  /* 代说 / 队友：暗=走大脑，亮=她直接念。队友是同一个直念通道，只是声音进了 VoiceMeeter */
+  #speak,#team{background:rgba(var(--qi-accent),.06);border-color:rgba(var(--qi-accent),.3);color:var(--qi-mute);padding:5px 9px}
+  #speak.on,#team.on{background:rgba(var(--qi-accent),.28);border-color:rgb(var(--qi-accent));color:var(--qi-ink);box-shadow:0 0 calc(10px * var(--qi-glow)) rgba(var(--qi-accent),.3)}
+</style>
+</head>
+<body>
+  <div id="bar">
+    <span id="grip" title="按住拖动快捷栏，摆到你想放的位置"></span>
+    <input id="q" maxlength="500" placeholder="跟她说一句…（回车发送，3 秒不动就收）" />
+    <span id="voiceIdx" title="这句之前念过；回车发送会直接重播那段声音"></span>
+    <button id="team" type="button" title="队友：开了以后打的字直接念给队友听（VoiceMeeter），并一直置顶">队友</button>
+    <button id="speak" type="button" title="代说：开了以后打的字她直接念，不走大脑">代说</button>
+    <button id="send" type="button">发送</button>
+    <button id="x" type="button" title="收起">×</button>
+  </div>
+  <script>
+    const q = document.getElementById('q');
+    const voiceIdx = document.getElementById('voiceIdx');
+    const speakBtn = document.getElementById('speak');
+    const teamBtn = document.getElementById('team');
+    const api = window.quickApi ?? { send() {}, close() {}, dragMove() {}, resetPos() {}, onShow() {}, onHistory() {}, replayVoice() {}, setSpeakMode() {}, onSpeakMode() {}, toggleTeam() {}, onTeamMode() {}, getTheme: async () => 'cyber', onTheme() {} };
+
+    // —— 拖动整条快捷栏：在输入/按钮上按下不算拖，保证打字和点击照常 ——
+    const bar = document.getElementById('bar');
+    let dragFrom = null, dragAcc = { x: 0, y: 0 }, dragRaf = 0, dragged = false;
+    let draggingBar = false;   // 拖动期间不自动收起
+    bar.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      if (e.target.closest('input, button')) return;   // 输入框和按钮不触发拖动
+      e.preventDefault();
+      dragFrom = { x: e.screenX, y: e.screenY };
+      dragged = false;
+      draggingBar = true;
+      clearTimeout(idle);
+      bar.setPointerCapture?.(e.pointerId);
+      bar.classList.add('dragging');
+    });
+    bar.addEventListener('pointermove', (e) => {
+      if (!dragFrom) return;
+      dragAcc.x += e.screenX - dragFrom.x;
+      dragAcc.y += e.screenY - dragFrom.y;
+      dragFrom = { x: e.screenX, y: e.screenY };
+      if (Math.abs(dragAcc.x) + Math.abs(dragAcc.y) > 2) { dragged = true; arm(); }
+      if (!dragRaf) {
+        dragRaf = requestAnimationFrame(() => {
+          dragRaf = 0;
+          const dx = Math.round(dragAcc.x), dy = Math.round(dragAcc.y);
+          if (!dx && !dy) return;
+          dragAcc.x -= dx; dragAcc.y -= dy;
+          api.dragMove?.(dx, dy);
+        });
+      }
+    });
+    const endDrag = () => {
+      if (!dragFrom) return;
+      dragFrom = null;
+      draggingBar = false;
+      bar.classList.remove('dragging');
+      arm();
+    };
+    bar.addEventListener('pointerup', endDrag);
+    bar.addEventListener('pointercancel', endDrag);
+    // 跟随全应用主题：打开时拉一次（窗口是复用的），换肤时推一次
+    const applyTheme = (t) => {
+      document.body.dataset.theme = ['cyber', 'mist', 'mint', 'slate', 'blush'].includes(String(t)) ? String(t) : 'cyber';
+    };
+    api.getTheme?.().then(applyTheme).catch(() => {});
+    api.onTheme?.(applyTheme);
+    let idle = null;
+    let hovering = false;
+    let speakMode = false;
+    let teamMode = false;    // 队友模式：信息卡是持有者，这里只收主进程同步过来的镜像
+    let history = [];        // 已发过的话（↑↓ 翻）
+    let voices = [];         // 2026-12-04：与 history 对齐，每条当时响过的语音（含索引）
+    let histIdx = -1;        // -1 = 正在写新的；0..n-1 = 翻到第几条
+    let draft = '';          // 翻历史前写的草稿，↓ 翻到底还原
+
+    const arm = () => {
+      clearTimeout(idle);
+      idle = null;
+      // 代说 / 队友开着 = 一直置顶，不自动收（团本里要一直摆着随时说下一句）
+      if (speakMode || teamMode) return;
+      if (hovering || draggingBar) return;            // 鼠标停在栏上 / 正在拖动就不倒计时
+      idle = setTimeout(() => api.close(), 3000);     // 3 秒没输入就收
+    };
+    const applySpeak = () => {
+      speakBtn.classList.toggle('on', speakMode);
+      speakBtn.textContent = speakMode ? '代说·开' : '代说';
+      const direct = speakMode || teamMode;
+      q.placeholder = teamMode
+        ? '打字直接说给队友；「？问题」让她答完念给队友（↑↓ 翻历史）'
+        : direct
+          ? `打字，灵溪直接帮你说…（代说一直置顶，↑↓ 翻历史）`
+          : '跟她说一句…（回车发送，↑↓ 翻历史）';
+    };
+    const applyTeam = () => {
+      teamBtn.classList.toggle('on', teamMode);
+      teamBtn.setAttribute('aria-pressed', String(teamMode));
+      teamBtn.textContent = teamMode ? '队友·开' : '队友';
+    };
+    // 2026-12-04：↑↓ 只是「选中」历史 —— 回填文字 + 露出索引徽标，不自动播。
+    // 播不播由回车发送后灵溪决定：这句合成过就播旧音频，没合成过才流式生成。
+    const clearReplay = () => {
+      voiceIdx.classList.remove('on');
+      voiceIdx.textContent = '';
+    };
+    const showCached = (idx) => {
+      const list = voices[idx];
+      if (!Array.isArray(list) || !list.length) { clearReplay(); return; }
+      voiceIdx.textContent = `#${list[list.length - 1].index}`;
+      voiceIdx.title = '这句之前念过；回车发送会直接重播那段声音';
+      voiceIdx.classList.add('on');
+    };
+    const submit = () => {
+      const text = String(q.value ?? '').trim();
+      if (!text) { api.close(); return; }
+      api.send(text, speakMode || teamMode);
+      q.value = '';
+      histIdx = -1;
+      draft = '';
+      clearReplay();
+      // 代说 / 队友：发完继续置顶摆着，随时说下一句；普通聊天照旧发完就收
+      if (speakMode || teamMode) { q.focus(); arm(); }
+      else api.close();
+    };
+    // ↑↓ 翻已发过的话：↑ 往更早翻，↓ 往最近翻，到底还原草稿。只回填文字，不自动播。
+    const recall = (dir) => {
+      if (!history.length) return;
+      if (histIdx === -1 && dir < 0) draft = q.value;
+      let next = histIdx + dir;
+      if (next < 0) next = 0;
+      if (next >= history.length) { histIdx = -1; q.value = draft; clearReplay(); }
+      else { histIdx = next; q.value = history[history.length - 1 - next] ?? ''; showCached(next); }
+      q.setSelectionRange(q.value.length, q.value.length);
+    };
+    speakBtn.addEventListener('click', () => {
+      speakMode = !speakMode;
+      applySpeak();
+      api.setSpeakMode(speakMode);   // 同步给信息卡的开关（同一份状态）
+      q.focus(); arm();
+    });
+    // 队友：不自己改状态，交给主窗的真源去切；状态回来后按钮亮、栏不自动收。
+    // 开队友会顺手关代说，那边的状态也会由主进程广播过来。
+    teamBtn.addEventListener('click', () => {
+      api.toggleTeam();
+      q.focus(); arm();
+    });
+    q.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); submit(); return; }
+      if (e.key === 'Escape') { e.preventDefault(); api.close(); return; }
+      if (e.key === 'ArrowUp') { e.preventDefault(); recall(-1); arm(); return; }
+      if (e.key === 'ArrowDown') { e.preventDefault(); recall(1); arm(); return; }
+      arm();
+    });
+    q.addEventListener('input', () => { histIdx = -1; clearReplay(); arm(); });
+    document.getElementById('send').addEventListener('click', submit);
+    document.getElementById('x').addEventListener('click', () => api.close());
+    // 每次「显示」都重新计时；顺便同步代说状态和历史（窗口是复用的）
+    api.onShow((d) => {
+      if (typeof d.speakMode === 'boolean') speakMode = d.speakMode;
+      if (typeof d.teamMode === 'boolean') teamMode = d.teamMode;
+      if (Array.isArray(d.history)) history = d.history.slice();
+      voices = Array.isArray(d.voices) ? d.voices.slice() : [];
+      histIdx = -1; draft = ''; q.value = '';
+      clearReplay();
+      applySpeak(); applyTeam();
+      q.focus(); arm();
+    });
+    // 常开模式下刚发的几句/刚合成的语音：只换数据源，不碰用户正在翻的下标
+    api.onHistory?.((d) => {
+      if (histIdx !== -1) return;
+      if (Array.isArray(d.history)) history = d.history.slice();
+      if (Array.isArray(d.voices)) voices = d.voices.slice();
+    });
+    // 信息卡 / 对话面板切了代说，这个栏也跟着变（窗口是复用的，别停留在旧状态）
+    api.onSpeakMode?.((on) => { speakMode = !!on; applySpeak(); arm(); });
+    // 队友状态只由主窗广播；带 applyTeam 重算按钮和占位文字
+    api.onTeamMode?.((on) => { teamMode = !!on; applyTeam(); applySpeak(); arm(); });
+    document.getElementById('bar').addEventListener('pointerenter', () => { hovering = true; clearTimeout(idle); });
+    document.getElementById('bar').addEventListener('pointerleave', () => { hovering = false; arm(); });
+    window.addEventListener('pointerdown', arm);
+    window.addEventListener('load', () => { applySpeak(); applyTeam(); q.focus(); arm(); });
+  </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+[gw] menuItems 16 ["online","memory","memory","more","more","more","more","more","more","more","more","more","online","online","fix","fix"]
+✅ 控制消息带 rid → 收到同 rid 的 ack
+✅ 未知 t 也会先 ack（rid 语义统一）
+✅ bye → ack + 触发中枢退出流程
+
+3/3 通过

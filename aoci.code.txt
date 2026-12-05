@@ -1,0 +1,592 @@
+#AOCI-CODE-VOLUME: 1
+
+===/<repository>/===
+.gitattributes[FV8T]: F:固定全仓文本以 LF 检出，让 AOCI 基线在各平台字节一致 | R:- | A:- | S:覆盖 Windows 默认 autocrlf，否则检出即全树 stale；二进制自动识别不参与
+.gitignore[FS7T]: F:忽略依赖、运行时数据、私有密钥、缓存与语音合成产物，以及两个解压即用目录 | R:- | A:- | S:private/ 存明文密钥绝不能入库；data/ 与 voice-dyn 是运行态，不进版本
+AGENTS.md[SZ7S]: F:规定 Agent 接入 AOCI 的读写边界与收尾动作：规则、概览、维护、条目提交 | R:code:aoci.txt | A:- | S:aoci 区块由 init 维护，静态文档不得覆盖机器事实
+DESIGN.md[SU6T]: F:记录已建成的界面设计不变式与令牌契约，说明换肤只换令牌不动布局 | R:code:shell/ui/style.css | A:- | S:规则里不许写死颜色；新增材质须在:root与各主题块同时加，状态色与--*-rgb成对维护
+PRODUCT.md[SU6T]: F:定义产品定位、主次用户、运营上下文与硬约束：不抢焦点、不满屏闪、不吃 GPU | R:- | A:- | S:CSP 禁 inline 脚本与远程资源，不能引外部字体或图片
+README.md[SZ5M]: F:项目说明：中枢与壳的当前状态、安装与启动命令、菜单配置与自检截图用法；含 tts_synth 等工具清单 | R:code:package.json | A:- | S:自检截图靠 DESK_SHOT 环境变量，跑完自动退出
+_dock.mjs[XV4S]: F:一次性改写脚本：给中枢补 last 与 desktop 指标、给信息面板换键，并给壳注入左右边缘停靠 | R:code:shell/main.js | A:- | S:按字符串锚点替换源码，锚点不在就静默不改，只能当补丁
+_hook.mjs[XV4S]: F:一次性改写脚本：把常驻 PowerShell 选区读取器注入 shell/main.js | R:code:shell/main.js | A:- | S:注入块依赖宿主已有的 sendBoth/spawn，不能单独运行
+_persona-next.md[SZ6T]: F:人格正本草稿：身份、性格、说话风格与表达约束四节 | R:code:tools/persona.mjs | A:- | S:与 AGENTS.md 人格段是导出关系，直接改导出会被同步覆盖
+package.json[FV6T]: F:项目清单：名称、入口与全部脚本别名（含 openurl 与各单项测试） | R:- | A:- | S:是模块项目；脚本是日常验收入口
+启动桌面.cmd[OV3T]: F:独立启动桌面壳，不挂在宿主进程树下 | R:code:package.json | A:- | S:宿主关掉也不影响它
+
+===/<repository>/config/===
+hub.json[FC8L]: F:中枢全量运行配置：适配器端点、主脑预设、宿主记忆、文件多根、MCP、盯盘、日记与网页别名；含 6 瓣径向盘容器与桌面白名单学习开关 | R:- | A:- | S:密钥只写 private/*.txt 路径；web.shortcuts 既是 open_url 别名也是「打开X官网」的解析表（冒险岛 → mxd.sdo.com）
+hub.json.bak-2026-11-24T04-25-50-243Z[FC7L]: F:2026-11-24 修改前的中枢配置备份，由工具自动落盘，用于回退配置改动 | R:code:config/hub.json | A:- | S:只是历史快照，不改不读；当前生效配置以 hub.json 为准
+
+===/<repository>/docs/===
+A-出口与B1入口-切口记录-2026-11-17.md[SA4S]: F:记录认知链两端切口：上下文证据带信任级、判断材料与留痕工具、字幕候选抽取 | R:code:hub/core/cognition/index.js | A:- | S:graph.jsonl 只追加 trace 不新增形状，不伪造 accepted，claim 不进记忆
+A1-A3-检索词与评估集-2026-11-17.md[SA4T]: F:记录检索打分改动（同义词组、单字开关、平局按命中数）与 20 条评估集及 hit@3/MRR 结果 | R:code:test/fixtures/cog-eval.json | A:- | S:单字只当同义词组开关不扩写，扩出去会拉低精度
+B1-模型抽观点-切口记录-2026-11-18.md[SA4T]: F:记录本地模型抽观点方案：行号协议、四道校验与 Ollama 模型导入 | R:- | A:- | S:原句按行号由代码回取，模型没有机会伪造证据；接受仍由人做
+Gate3-真机走查清单.md[SQ4T]: F:Gate 3 真机走查清单：多屏、DPI 缩放、睡眠恢复等场景逐项勾验并记录环境 | R:- | A:- | S:双屏与高缩放需真机实测，未测不能算通过
+QQ桥-故障复盘.md[SQ4T]: F:复盘 NapCat 注入失败（QQNT.dll 映射失败）与六种启动组合的排查结果 | R:- | A:- | S:已排除适配器、token、配置与权限，问题在 NapCat 注入链
+V1-六Gate-走查清单.md[SQ5M]: F:v3 六 Gate 走查清单：逐项对代码与测试核实，标明已做或待真机并给出证据位置 | R:- | A:- | S:自动化跑过不等于 Gate 通过，需真机的仍标待真机
+V1-发布就绪-自评与证据.md[SQ5M]: F:V1 发布就绪自评：逐条对照评审要求记录已修、待验收与未做，并附测试证据 | R:- | A:- | S:Gate 1/2 阻塞项已修，Gate 3-6 仍有真机与工程项未关
+V1-小账-收口-2026-11-15.md[SQ4T]: F:收口两项 V1 遗留：单实例锁与 life 旧直连兜底 | R:code:shell/main.js | A:- | S:单实例必须 app.exit 同步退出，app.quit 异步会让第二个壳抢先起中枢
+V1-验收记录-2026-11-13.md[SQ4T]: F:V1 六 Gate 验收结论、环境与证据索引，并记 Gate 2 危险确认绕过的修复 | R:- | A:- | S:双屏与 150% 缩放因环境限制未实测，属环境豁免非缺陷
+V2-5-界面入口-切口记录-2026-11-15.md[SU4T]: F:记录账本面板与记忆纠错撤回入口：只读控制消息、治理视图与面板动作 | R:- | A:- | S:网关不认识目标与授权只负责递；授权仍只能用户给
+V2-B1B2-切口记录-2026-11-15.md[SD5T]: F:记录统一存储层（原子重写、串行追加、崩溃恢复）与备份保留恢复 | R:code:hub/store/index.js | A:- | S:data 路径与格式一个没改，旧入口保留
+V2-B3-切口记录-2026-11-15.md[SW4T]: F:记录上下文预算：token 估算口径、人格块保底与按块上限比例分配 | R:code:hub/core/context/token-estimator.js | A:- | S:人格块超预算也照原样带，宁可超也不许截断
+V2-B4B6-切口记录-2026-11-15.md[SW4T]: F:记录 traceId 贯穿与能力契约两刀：生成、透传、工具契约校验 | R:code:hub/trace.js | A:- | S:五类事件封套 payload 不含 traceId，对外仍只有 correlationId
+V2-B5B7-切口记录-2026-11-15.md[SW4T]: F:记录模型策略最小版（三档额度与降级）与结构化输出试点 | R:code:hub/model/policy.js | A:- | S:只对 transient 错误降级，auth 失败照原样抛
+V2-B7-结构化输出评估-2026-11-15.md[SA4T]: F:评估结构化输出通道（提示、抽取、轻校验、端到端）并给出暂不切换的结论 | R:code:hub/model/structured.js | A:- | S:失败返回 ok:false 不抛不猜，文本协议保留
+V2-G6-收口-2026-11-15.md[SQ5T]: F:G6 门槛对账：逐条列出 B1、B2、B3、B4、B6、B5 与 T7 系列的完成状态与证据 | R:- | A:- | S:本文件只做对账与证据索引，不复述各刀细节
+V2-M1-切口记录-2026-11-15.md[SD4T]: F:记忆准入来源细分：新增 model 来源、置信降档 0.6，并修观察候选确认时出处丢失 | R:code:hub/core/memory/index.js | A:- | S:0.6 是记忆记录置信度，与人格候选阈值同值不同义
+V2-M2-切口记录-2026-11-15.md[SI4T]: F:high 敏授权 TTL 硬上限 30 分钟：落盘前夹取并在回话里明说被夹 | R:code:hub/core/permission/policy.js | A:- | S:夹取发生在落盘之前；授权记录带 sensitive 与 ttlRequestedMs 供审计
+V2-Phase0-门槛对账-2026-11-13.md[SQ4T]: F:V1 正式验收门槛对账：11 条要求逐条给证据与结论，记 1 条缺口与 1 条环境豁免 | R:- | A:- | S:找不到用例与落盘证据就记缺口，不凭印象判达标
+V2-Phase1-收口-2026-11-14.md[SD4T]: F:Phase 1 收口：记忆层搬到 hub/core/memory 并删旧文件，逐字比对一致 | R:code:hub/core/memory/index.js | A:- | S:不留 shim，两处各一份迟早漂移
+V2-Phase2-收口-2026-11-15.md[SW4T]: F:Phase 2 收口补记：Intent 与 ActionRequest 域对象、唯一执行路径、能力分级与确认治理 | R:- | A:- | S:补记非当日新测，所有数字引自切口记录原文
+V2-Phase3-切口记录-2026-11-14.md[SI5T]: F:Permission 与 Observation 主体：能力白名单、授权 TTL、观察存储与候选解释门面 | R:code:hub/core/permission/policy.js | A:- | S:能看不等于有权看，观察必须带 permissionRef 且有效期被授权压住
+V2-Phase4-收口-2026-11-14.md[SW4T]: F:Phase 4 收口：目标进上下文、反思升级与按目标发起的主动行为 | R:- | A:- | S:目标只念 CONFIRMED、ACTIVE、PAUSED，且不写记忆
+V2-Phase5-收口-2026-11-14.md[SZ4T]: F:Phase 5 收口：事件环把动作终态、通知与会话拼成上下文块，供主动行为取依据 | R:- | A:- | S:system 仍只一条，事件块插在目标与外部 system 之间
+V2-Phase6-收口-2026-11-15.md[SI5T]: F:Phase 6 收口：CDP 只读浏览器、观察与读页的授权边界、系统内建动作接线 | R:- | A:- | S:浏览器只读无页面操作入口；读页要 high 授权
+V2-T1.1+T1.2-切口记录-2026-11-14.md[SI4T]: F:第一刀：新增 provider port 契约（七类错误、超时取消）与 OpenAI 兼容实现、工厂 | R:code:hub/ports/model-provider.js | A:- | S:port 不依赖具体供应商，余额查询是特例
+V2-T1.3-切口记录-2026-11-14.md[SW4T]: F:第二刀：新增拼消息与调模型的 orchestrator、意图文本解析与去除标记 | R:code:hub/core/conversation/orchestrator.js | A:- | S:只能一条 system；图片读不到就跳过
+V2-T1.4-切口记录-2026-11-14.md[SW4T]: F:第三刀：上下文取法搬进 core，assembler 取人格工具记忆历史四块，orchestrator 自己取 | R:code:hub/core/context/index.js | A:- | S:未装 assembler 时仍接受调用方递入的块
+V2-T2.1-切口记录-2026-11-14.md[SW4T]: F:Phase 2 开头：Intent 与 ActionRequest 域对象、来源白名单、幂等与指纹、resolver 盖章 | R:code:hub/core/action/request.js | A:- | S:只造对象与闸口不改执行权；意图本身没有执行权限
+V2-T2.2-切口记录-2026-11-14.md[SW4T]: F:把意图到执行收成一条路：解析、盖章、查存在性、查过期后交 ActionManager | R:code:hub/core/action/executor.js | A:- | S:两道过期闸，执行前与 confirm 复查各一次
+V2-T2.3-切口记录-2026-11-14.md[SI6S]: F:执行能力分级与确认治理：声明 exec 才拿执行权、确认来源校验、危险动作只在一对一会话排 | R:code:hub/core/action/confirm.js | A:- | S:确认回复要整句判定加否定词表；本刀异源复核未完成，只有同源子代理复核
+V2-T2.4-切口记录-2026-11-15.md[SM5T]: F:工具结果回灌：工具返回改 text 加 replay，按 stdout 或 items 取形状，回灌失败退回原文 | R:code:hub/adapters/brain/index.js | A:- | S:回灌失败只记一条 warn，不重试第二遍
+V2-T4.1+T4.2-切口记录-2026-11-14.md[SD6S]: F:三型记忆加出处证据与可纠错，V1 旧 API 全兼容 | R:code:hub/core/memory/index.js | A:- | S:evidence 至少一条才准写；二手与观察默认可信度 0.5，他亲口说的 0.9
+V2-T4.3-切口记录-2026-11-14.md[SW6T]: F:目标独立成域：状态机从 PROPOSED 到 CONFIRMED 到 ACTIVE 再到终态，追加式仓库与串行写入口 | R:code:hub/core/goal/aggregate.js | A:- | S:模型只能提不能确认也不能完成；转移权限按发起者校验
+V2-T7-认知门槛-切口记录-2026-11-15.md[SA5T]: F:认知层六个操作契约、接口冻结、记忆引用索引、最小模型与两类关系 | R:code:hub/core/cognition/index.js | A:- | S:关系只允许 SUPPORTS 与 CONTRADICTS，自环直接拒
+V2-V25-T80-资源级权限-切口记录-2026-11-15.md[SI6T]: F:权限资源级统一：domain/dir/app/window/keys 加通配、一次性授权、速率限制与固有白名单 | R:code:hub/core/permission/policy.js | A:- | S:一次性授权的消耗删在落盘之前；窗口内超限回 RATE_LIMITED
+V2-V25-人格机制与B5-切口记录-2026-11-15.md[SZ5T]: F:人格演化机制与模型策略完整版：候选、证据聚合、跨时间与跨情境校验、主备与演化队列 | R:- | A:- | S:identity 与 value 类永远人工；八周数据门槛未生效
+V2-X10-壳内播放-切口记录-2026-11-16.md[SU4T]: F:壳内直接播放：playback 加 shell、通知带音频相对路径、播完回报 idle | R:code:hub/adapters/tts/index.js | A:- | S:壳里放完必须回报 voiceEnd，否则靠兜底定时器收 idle
+V2-X11-GUI操作-切口记录-2026-11-16.md[SU5T]: F:桌面手部动作：截图、列窗、点、输、滚、拖及对应工具与参数契约 | R:code:hub/desktop/control.js | A:- | S:手部动作 danger:true 每次确认；不照抄安装即同意那套授权
+V2-X3-日记接入-切口记录-2026-11-16.md[SD4T]: F:把她的日记接进桌面读到的上下文，使桌面侧也知道自己前一天写过什么 | R:code:hub/core/diary/index.js | A:- | S:只读最近两天，只取想对他说什么那段
+V2-X4-认知图谱扩展-切口记录-2026-11-16.md[SA5T]: F:认知图谱三刀：Source 一等对象、抽取入库、认知块进上下文，并记下方案里没收的部分 | R:- | A:- | S:抽取先校验后写；宁可少而准，不伪造 accepted
+V2-X5-Graphify桥接-验证记录-2026-11-16.md[SI4T]: F:验证 Graphify 桥接链：读假导出、映射成认知对象、按契约落盘、干跑 CLI | R:code:hub/core/cognition/graphify.js | A:- | S:只验桥接层没写插件；用假导出不碰真图
+V2-X8-流式与首字延迟-切口记录-2026-11-16.md[SP5T]: F:加流式 SSE 通道与首字延迟探针，主备切换也走流式 | R:code:hub/model/openai.js | A:- | S:出了一个字后不再换线，否则半句话念两遍
+V2-X9-参考音克隆-切口记录-2026-11-16.md[SU4T]: F:把参考音克隆接入桌面语音：先用探针查清服务端口与接口，再接 GSVI | R:code:hub/tts-gsvi.js | A:- | S:9880 是前端页面不是推理接口，探测要看返回类型
+V2-任务分解.md[SW5S]: F:把 V2 演化阶段拆成可执行小刀，逐刀写清落点文件、依赖与验收（已存档） | R:- | A:- | S:已全部收口，仅作任务编号引用；后续以演化计划为准
+V2-执行任务清单-2026-11-15.md[SQ5M]: F:V2 执行排序与验收对账：逐项标待做或已收口，并吸收复核意见加强验收 | R:- | A:- | S:与计划冲突时以计划为准；一刀一回归不并行开刀
+V2-直连QQ与插件复刻-计划.md[SN5T]: F:去掉 AstrBot 改 QQ 直连 NapCat 的计划：现状链、逐步替换与回滚条件 | R:- | A:- | S:任何一步都要能回滚到 AstrBot 继续当外壳
+V2-直连验收-2026-11-13.md[SN5T]: F:QQ 直连验收：链路图、NapCat 配置切换与证据，以及还缺什么 | R:- | A:- | S:OneBot 配置里 AstrBot 那条关、LingxiDirect 指到 8792 才对
+e2e-2026-11-11.json[TQ4T]: F:端到端测试结果：十步逐条记 ok 与细节，含快照、动作状态机与重启恢复 | R:- | A:- | S:时间戳与适配器数量是当日快照，不代表当前
+e2e-2026-11-12.json[TQ4T]: F:端到端结果快照：十步逐条记 ok 与细节，含快照、动作状态机与重启恢复 | R:- | A:- | S:时间戳与适配器数量只代表当日那轮
+e2e-2026-11-13.json[TQ4T]: F:端到端结果快照：十步逐条记 ok 与细节 | R:- | A:- | S:只代表当日那轮，不代表当前
+e2e-2026-11-14.json[TQ4T]: F:端到端结果快照：十步逐条记 ok 与细节 | R:- | A:- | S:只代表当日那轮，不代表当前
+e2e-2026-11-15.json[TQ4T]: F:端到端结果快照：十步逐条记 ok 与细节 | R:- | A:- | S:只代表当日那轮，不代表当前
+gate5-audit-2026-11-11.json[TQ4T]: F:Gate 5 发布前安全审计结果：端口绑定、权限与暴露面逐项记 ok | R:- | A:- | S:端口一律绑回环，不能绑 0.0.0.0
+injections-2026-11-11.json[TQ4T]: F:故障注入结果：十几套用例逐条记通过数与退出码 | R:code:tools/injections.mjs | A:- | S:一键跑完产出当时全部原始输出
+perf-2026-11-11.json[TP4T]: F:10 秒性能采样：起止内存、平均 CPU 与往返延时分位 | R:code:tools/perf.mjs | A:- | S:采样窗口很短，只作趋势参考
+perf-child-2026-11-11.json[TP4T]: F:子进程性能采样：内存与 CPU 占用 | R:code:tools/perf.mjs | A:- | S:只测子进程，不含壳
+perf-child-2026-11-12.json[TP4T]: F:子进程性能采样：内存与 CPU 占用 | R:code:tools/perf.mjs | A:- | S:只测子进程，不含壳
+perf-child-2026-11-13.json[TP4T]: F:子进程性能采样：内存与 CPU 占用 | R:code:tools/perf.mjs | A:- | S:只测子进程，不含壳
+preload-audit-2026-11-11.json[TQ4S]: F:preload 暴露面审计：逐条列 API 与风险等级 | R:code:tools/preload-audit.mjs | A:- | S:不得暴露 ipcRenderer 与 require
+preload-audit-2026-11-13.json[TQ4S]: F:preload 暴露面审计：44 个具名函数逐条风险归类 | R:code:tools/preload-audit.mjs | A:- | S:白名单外的桥不得增加，否则审核失效
+security-check-2026-11-12.json[TQ4T]: F:发布前安全检查：各端口实际绑定地址 | R:code:tools/security-check.mjs | A:- | S:全部必须 127.0.0.1，不能对公网开
+security-check-2026-11-13.json[TQ4T]: F:发布前安全检查：六个端口绑定档与结论 | R:code:tools/security-check.mjs | A:- | S:全部必须 127.0.0.1，不能对公网开
+snowluma-probe.json[TQ3T]: F:探测 SnowLuma 发布页可用性与下载链接 | R:- | A:- | S:只读探测，结果随上游发布变化
+ui-mock-linear.html[SU3S]: F:Linear 风格的单页示意稿，用于对样式方向 | R:- | A:- | S:只是示意，不是可上线的界面
+交接-2026-11-13-V2.md[SW5S]: F:V2 开工前的交接：现状、该读哪几份、下一步顺序 | R:- | A:- | S:已被后续交接取代，只作历史
+交接-2026-11-13.md[SW4T]: F:V1 六 Gate 阶段的交接：现状一句话与四轮复核后的待办 | R:- | A:- | S:已被后续交接取代
+交接-2026-11-14-V2-Phase3-To-T4.3.md[SW4S]: F:V2 中途交接：Phase 1-3 收口、Phase 4 进行到目标域，附该读的四份 | R:- | A:- | S:已过期，新对话以最新交接为准
+交接-2026-11-15-人格B方案与T2.4.md[SW4T]: F:人格统一与工具回灌那轮的交接：现状、下一刀与五份必读 | R:- | A:- | S:下一刀的判断可能已被后续收口覆盖
+交接-知识图谱优化-2026-11-17.md[SA5M]: F:认知图谱阶段的交接：现状数字、管线各段与下一步清单 | R:code:hub/core/cognition/index.js | A:- | S:接受仍是人，写图只写 proposed
+今日改动-2026-11-12.md[SW5M]: F:当日改动汇总：菜单、交互、指标与验收一句一条 | R:- | A:- | S:是当日快照，不代表当前实现
+功能清单-2026-11-12.md[SU5M]: F:给人看的一页功能说明：三层结构、能力清单与已知限制 | R:- | A:- | S:是给别人挑优化点用的视角，不是接口文档
+复核-P0-对账.md[SQ5S]: F:独立复核六十余条的对账：修了什么、改了什么、还有多少开着 | R:- | A:- | S:结论明确不是全部已修，不得当成已清零
+复核-执行任务清单-DS第四轮-2026-11-15.md[SQ4T]: F:第四轮复核：对执行清单的执行风险意见与吸收结果 | R:- | A:- | S:只加强验收与排序，冻结基线未动
+复核-演化计划v2.1-DS-2026-11-15.md[SQ4T]: F:第一轮异源复核：对方看到的材料版本不对，逐条核验后才吸收 | R:- | A:- | S:材料边界不成立的意见不得直接采信
+复核-演化计划v2.1.1-DS第二轮-2026-11-15.md[SQ4T]: F:第二轮异源复核：给对材料后逐条核验并吸收进下一版 | R:- | A:- | S:采纳前必须仓库取证，文本层意见不算证据
+复核-演化计划v2.1.2-DS第三轮-2026-11-15.md[SQ4T]: F:第三轮异源复核：评审对象是上一轮吸收记录，逐条核验 | R:- | A:- | S:文本层复核不核对仓库证据
+复核材料-Phase3-给Qwen.md[SQ4L]: F:给外部模型的复核材料包：观察治理全部代码内联并带行号 | R:- | A:- | S:只列真实缺陷，不改文件，不评风格
+复核材料-Phase4-全量-给Qwen.md[SQ4L]: F:给外部模型的复核材料：记忆、迁移、目标、上下文、反思与主动行为全部内联 | R:- | A:- | S:材料已内联，对方无需读仓；只列缺陷
+复核材料-Phase5-给Qwen.md[SQ4L]: F:给外部模型的 Phase 5 复核材料：事件进上下文与主动行为依据的代码全部内联带行号 | R:- | A:- | S:已内联，对方不需要读仓；只列真缺陷
+复核材料-Phase6-给Qwen.md[SQ4L]: F:给外部模型的 Phase 6 复核材料：只读 CDP 浏览器的实现内联 | R:- | A:- | S:只列真缺陷，不改文件
+复核材料-T2.3-给Qwen.md[SQ4L]: F:给外部模型的会话治理复核材料：能力分级与确认治理的代码内联 | R:- | A:- | S:行号形式为 L0334，引用时按材料里的行号
+复核材料-T4.1+T4.2-给Qwen.md[SQ4L]: F:给外部模型的记忆 V2 与迁移复核材料 | R:- | A:- | S:材料已内联带行号
+复核材料-T4.3-给Qwen.md[SQ4L]: F:给外部模型的目标域复核材料：状态机与仓库代码内联 | R:- | A:- | S:材料已内联带行号
+复核材料-T4.4+T4.5+T4.6-给Qwen.md[SQ4L]: F:给外部模型的 Phase 4 收尾复核材料：上下文、反思与主动行为 | R:- | A:- | S:材料已内联带行号
+她的能力-2026-11-15.md[SU4T]: F:把目标记忆浏览器桌面接成模型可调用的工具，并列工具清单与门槛 | R:code:hub/capabilities.js | A:- | S:清单是单一真相源，换实现只改一处
+审核记录-2026-11-15-子智能体.md[SQ4T]: F:两个子智能体分头审治理链与存储人格，回来后逐条验的审核记录 | R:- | A:- | S:同源独立上下文复核，不是异源交叉验证
+待办-用astryx整理UI.md[SU3T]: F:用 astryx 令牌规范整理桌面 UI 的待办：范围、验收与不做什么 | R:- | A:- | S:只迁令牌不迁 React，不换色板
+感官-搜索-2026-11-15.md[SI4T]: F:让她能联网查当前信息的第一样感官：搜索层与适配器 | R:code:hub/core/search/index.js | A:- | S:结果是对外资料，不当成她的立场
+感官-语音与视觉-2026-11-15.md[SA4T]: F:语音输入加打断、看屏幕加桌面控制两样感官的落地记录 | R:code:hub/asr/index.js | A:- | S:录一段才处理，不开常驻监听
+明日待办-2026-11-12.md[SW4S]: F:当晚睡前的待办：几件三十分钟内的验证与收口，按优先级排 | R:- | A:- | S:是当时状态，已完成项不再需要做
+架构-实现对齐修订-2026-11-12.md[SA4T]: F:架构文档的补丁：哪些条款以当前代码与运行结果为准，旧段落作废 | R:code:docs/架构-桌面伴侣信息中枢V1.md | A:- | S:与旧文档冲突时以本文为准
+架构-当前-2026-11-15.md[SA6M]: F:现在实际长什么样：一页图、各层职责与近期变化 | R:- | A:- | S:是现状描述不是计划；计划在演化计划里
+架构-桌面伴侣信息中枢V1.md[SA7L]: F:V1 地基架构：事件封套、适配器边界、动作状态机与信息中枢定位 | R:code:hub/bus.js | A:- | S:双模型独立评审后定稿；定位是信息中枢不是桌面挂件
+桌面灵溪 V1 发布就绪评审.md[SQ6M]: F:V1 发布前的六项 Gate 验收标准与冻结决策依据 | R:- | A:- | S:通过状态须以代码检查与运行证据回填，不自评
+桌面灵溪 · V2 演化计划.txt[SA6L]: F:V2.0 Draft 阶段与原则的存档，已被演化计划 v2.1 合并取代 | R:code:docs/灵溪的数字人格演化计划.md | A:- | S:不再更新，只保留阶段编号引用
+桌面灵溪-现状与扩展说明.md[SU5M]: F:对外评审用的现状说明：现在真能跑什么、没做什么会明说 | R:- | A:- | S:只写实测过的能力，未做的直接标注
+灵溪UI 样式.txt[SU2T]: F:口述的 UI 想法碎片：径向盘变形要存方案、播放要显示百分比 | R:- | A:- | S:只是想法的流水记录，不是需求定稿
+灵溪的数字人格演化计划.md[SA8L]: F:演化路线图与可执行任务的合并版，是项目真相源 | R:- | A:- | S:桌面 txt 是导出副本，改先改这里再导出
+灵溪补充.txt[SW2T]: F:发现问题的分流决策树：壳内能改就改，否则补丁或记缺口 | R:- | A:- | S:新状态持有者出现即是领域缺口，不进壳里凑
+给外部模型的交接-Qwen-2026-11-15.md[SQ4S]: F:给外来模型的项目交接：这是什么、做到哪、哪些不许碰、从哪开始读 | R:- | A:- | S:只写能被代码或测试证实的东西，不确定标未核
+表达约束-灵溪-v1.md[SU5M]: F:人格的口癖与禁词表：表达层约束的设计目标与具体条目 | R:code:docs/灵溪的数字人格演化计划.md | A:- | S:是表达约束不是人格本体，改人格仍走 propose 到 promote
+评审文件清单-Qwen-2026-11-15.md[SQ4S]: F:给外部模型按问题选文件的清单，按层分组避免整包给 | R:- | A:- | S:先给交接文档再按问题挑组
+工具-codegraph.md[SZ3T]: F:CodeGraph 当命令行工具的用法、现状、提交后自动同步与边界 | R:- | A:- | S:必须在仓库根跑；跨进程看不见；.ps1 要带 UTF-8 BOM；钩子不入库，换机器要重装
+复核-异源.md[SZ5S]: F:给异源模型的复核交接单：材料可信度、五个高危面、判定标准、禁止事项与可粘贴 prompt | R:code:docs/工具-codegraph.md | A:- | S:必须写明 AOCI 是作者自述不能当证据；codegraph 只索引 274 文件且跨进程看不见
+
+===/<repository>/docs/cognition/===
+BV17zJo6rEdX-A.ingest.json[SA4S]: F:切片 A 的入库包：该视频主张与来源引用，供认知图导入 | R:- | A:- | S:sources 为空，引用靠 sourceRefs 字符串回指
+BV17zJo6rEdX-BH.ingest.json[SA4L]: F:切片 BH 的入库包：该视频后段主张全集，用于认知图批量导入 | R:- | A:- | S:与 A 切片同源分块，claim id 带同一 BV 前缀
+BV17zJo6rEdX.candidates.json[SA4L]: F:该视频的模型候选集：74 条按主题分组，标注来源模型与分块参数 | R:- | A:- | S:文本是模型改写，原句要按行号回取，不能当证据
+BV17zJo6rEdX.ingest.json[SA4M]: F:该视频的完整入库包：Source、claim、evidence 三组对象，交认知适配器落盘 | R:- | A:- | S:Source 是一等对象，claim 通过 sourceRefs 回指来源
+BV17zJo6rEdX.候选-分组.md[SA4M]: F:同一视频候选的可读版：按主题分组，每条给观点与原句对照，供人工勾选 | R:- | A:- | S:收哪条在批次里点，文档本身不作裁定
+BV1fixz63EPu.ingest.json[SA4M]: F:谁更需要生育那期的入库包：Source、claim 与 evidence 三组对象 | R:- | A:- | S:观点归属 UP 主，不是她的立场
+BV1fixz63EPu.model-candidates.json[SA4L]: F:该期模型候选集：50 条按组分类，记分块大小、总单元与丢弃条数 | R:- | A:- | S:校验不过的会丢弃，dropped 计数可对账
+BV1fixz63EPu.model-candidates.md[SA4S]: F:该期模型候选的可读版：按主题分组，观点与原句对照 | R:- | A:- | S:原句按行号回取，数字必须在原句里才收
+BV1tmnw6zEdW.ingest.json[SA4S]: F:谁更需要结婚那期的入库包：Source、claim 与 evidence 三组对象 | R:- | A:- | S:观点归属 UP 主，不是她的立场
+BV1tmnw6zEdW.model-candidates.json[SA4L]: F:该期模型候选集：55 条分 13 组，记分块与丢弃数 | R:- | A:- | S:校验不过的丢弃，dropped 计数可对账
+BV1tmnw6zEdW.model-candidates.md[SA4S]: F:该期模型候选的可读版：按主题分组，观点与原句对照 | R:- | A:- | S:原句按行号回取，数字必须在原句里才收
+bili7-2026-11-16.ingest.json[SA5T]: F:七篇 B 站总结的整理包：七个 Source 与播放点赞元数据 | R:- | A:- | S:观点归属 UP 主不是灵溪立场，信任级一律 low
+bili7-transcript-add-2026-11-16.json[SA4T]: F:PISA 篇字幕补充包：三条只有正文才有的硬信息 | R:- | A:- | S:数字只在正文出现，证据要指到具体句
+bili7-transcript-add2-2026-11-16.json[SA4M]: F:其余六期字幕补充包：只有正文才有的硬信息，证据用短语定位 | R:- | A:- | S:原句由工具按短语回取，不手抄
+graph-2026-11-16.html[SA4L]: F:认知图谱静态导出版：单文件自包含，按来源、claim、拟议与驳回分色 | R:- | A:- | S:只读快照，节点关系以 graph.jsonl 为准
+graph-2026-11-17.html[SA4L]: F:同版式的图谱快照，换成 11-17 的图数据 | R:- | A:- | S:只读快照，不写回图谱
+graph-2026-11-18.html[SA4L]: F:同版式的图谱快照，换成 11-18 的图数据 | R:- | A:- | S:只读快照，不写回图谱
+graphify-fake-export.json[SA3S]: F:假想的 Graphify 导出形状：实体与关系，用于验证桥接映射 | R:- | A:- | S:真导出格式未验，接线时只换读取器不动映射层
+relations-婚姻两期-2026-11-18.md[SA4S]: F:两期婚姻视频的观点互证与冲突清单，按相似度取前四十对由模型判关系 | R:- | A:- | S:全部标 unresolved，不进推理，等人工确认
+
+===/<repository>/docs/evidence/2026-11-12/===
+summary.json[TQ4T]: F:2026-11-12 的用例汇总：每套记通过数与日志路径 | R:- | A:- | S:汇总只是当时结果，重跑以新文件为准
+
+===/<repository>/docs/evidence/2026-11-13/===
+gate6-六问.md[SQ4S]: F:Gate 6 六问证据：六类故障注入后审计原文逐问对照 | R:code:tools/gate6.mjs | A:- | S:审计原文直接取自 actions.jsonl，未经改写
+qq-direct.json[TQ4T]: F:QQ 直连验收结果：私聊白名单、群聊与非白名单逐项记通不通 | R:- | A:- | S:真机结果，端口 8792
+shell-checks.json[TQ4T]: F:真壳检查结果：ack 超时、bye 正常与静默退出逐组记 ok | R:- | A:- | S:依据壳日志判定，不看单测
+summary.json[TQ4S]: F:2026-11-13 的用例汇总：每套记通过数与日志路径 | R:- | A:- | S:汇总只记录当时结果
+
+===/<repository>/docs/evidence/2026-11-14/===
+summary.json[TQ4S]: F:2026-11-14 的用例汇总：每套记通过数与日志路径 | R:- | A:- | S:汇总只记录当时结果
+
+===/<repository>/docs/evidence/2026-11-15/===
+backup-restore.json[TQ4T]: F:备份恢复演练结果：快照文件数、完整性、逐文件行数对照 | R:code:tools/backup.mjs | A:- | S:真 data 目录演练，恢复目标必须空目录
+ledger-walk.json[TQ4T]: F:账本走查结果：目标、授权、拒绝、撤销四类动作的判定 | R:code:tools/ledger-walkthrough.mjs | A:- | S:走查用临时数据目录，不碰真 data
+ledger-walkthrough.json[TQ4T]: F:真机账本走查：起临时壳与中枢、逐项点按钮、截图并回写结果 | R:code:tools/ledger-walkthrough.mjs | A:- | S:会替换运行中的壳与中枢，完了必须清场
+memory-walk.json[TQ4T]: F:记忆面板真机走查：改、恢复、软撤五步逐步记结果 | R:- | A:- | S:撤掉的是走查种子文本，不是他的真实记忆
+shell-checks.json[TQ4T]: F:真壳检查结果：ack 超时与 bye 两组退出行为 | R:- | A:- | S:依据壳日志判定
+summary.json[TQ4S]: F:2026-11-15 的用例汇总：含新增 store、backup、ledger 套件 | R:- | A:- | S:汇总只记录当时结果
+
+===/<repository>/docs/evidence/2026-11-16/===
+summary.json[TQ4S]: F:2026-11-16 的用例汇总：含流式、外壳播放、GUI 操作套件 | R:- | A:- | S:汇总只记录当时结果
+
+===/<repository>/docs/evidence/2026-11-17/===
+summary.json[TQ4S]: F:2026-11-17 的用例汇总 | R:- | A:- | S:汇总只记录当时结果
+
+===/<repository>/docs/evidence/2026-11-18/===
+summary.json[TQ4S]: F:2026-11-18 的用例汇总：含认知检索与评估套件 | R:- | A:- | S:汇总只记录当时结果
+
+===/<repository>/docs/ui-2026-11-14/===
+说明.md[SU5M]: F:UI 精修那一轮的说明：只改视觉不改交互，列改动文件与可回滚点 | R:code:shell/ui/style.css | A:- | S:只改三个文件，回滚只需还原它们
+
+===/<repository>/hub/===
+actions.js[AW9L]: F:动作状态机与全部中枢动作：确认超时、终态收口、审计与指标；含改代码/桌面图标/群对话的一键切换动作 | R:code:hub/core/action/request.js | A:- | S:危险动作必走 confirming；改代码授权与文件权限切换都从这里开，两者都只由人点
+astrbot-send.js[IN4T]: F:经 AstrBot OpenAPI 发主动 QQ 消息，登录会话缓存到期重登 | R:- | A:- | S:密码从 private 读，不进配置不进日志
+bus.js[FC8M]: F:五类封套总线：per-source seq、payload 白名单、私货拦截 | R:- | A:- | S:加新 payload 字段必须同步加进 PAYLOAD_KEYS，否则整条事件被拦（连原来能用的都静默挂）
+capabilities.js[FC7T]: F:她的能力清单：工具 id、说明、危险与实现绑定；含 tts_synth 与 plan_* 工具声明 | R:- | A:- | S:open_url 的 desc 要写明可用别名，否则模型会反问网址
+diag.js[ZO4T]: F:脱敏诊断：只收排错真需要的版本、适配器状态与最近错误 | R:- | A:- | S:密钥、令牌与个人路径一律打码，这段会被贴到聊天里
+gateway.js[CN8L]: F:壳与中枢的 WebSocket 层：令牌与来源防御、背压、心跳、快照与恢复推送；单壳连接保护 | R:code:hub/bus.js | A:- | S:单实例只允许一个壳，第二个断开；心跳不自造消息类型
+index.js[AW9L]: F:中枢组装根：建适配器、总线、网关与各项服务；含 tts_synth 合成落桌面、换模型跳过哑预设、应用观察自动学白名单 | R:code:hub/core/diary/sources.js | A:- | S:适配器 ctx 里 openUrlAliases 只给读；别名表在 config.web.shortcuts；写桌面要先问系统真实桌面路径（OneDrive 重定向），别拼 homedir()/Desktop
+life.js[SW5M]: F:作息与主动行为：按活跃时段、空闲与额度决定要不要开口 | R:- | A:- | S:主动不是定时器输出；额度到了就闭嘴
+log.js[ZO4T]: F:日志：按天分文件写入，超过上限就轮转 | R:- | A:- | S:单个文件上限 50MB，超了滚动保留最近几份
+memos.js[DM5T]: F:提醒事项存储：待办/定时/条件三种，解析时间与条件后缀 | R:- | A:- | S:落盘必须 tmp+rename；修改文字会重算 kind，旧条件字段要删干净
+menu.js[SU5S]: F:菜单容器模型：适配器只声明类别，容器声明接哪些类别 | R:- | A:- | S:适配器不得声明位置；换样式重排只改配置
+napcat-route.js[SN5S]: F:NapCat 通路开关：在两条客户端间翻启用标志并重启进程 | R:- | A:- | S:NapCat 不热加载配置，切一条必须重启；令牌留在它自己的配置里
+notify.js[ZN4T]: F:本机通知入口：外部程序一条小 POST 就能让桌面响一下 | R:- | A:- | S:只绑回环并用中枢令牌校验；只收声音与文字
+openai.js[IN5M]: F:把中枢暴露成 OpenAI 兼容接口，让外部客户端把她当模型用 | R:code:hub/adapters/brain/index.js | A:- | S:所有入口共用同一份人格与记忆，不另养第二个她
+qqctl.js[IO4S]: F:QQ 桥启停：隐窗拉起中转与 NapCat，停时只停中转；桌面图标的放/收与只读检测 | R:- | A:- | S:停不问 NapCat，避免把他自己的 QQ 一起杀了；找图标要同时看 Desktop 与 OneDrive/桌面
+registry.js[CE7L]: F:适配器注册表：加载、校验、能力门控与事件转发 | R:code:hub/bus.js | A:- | S:本文件不得出现具体适配器名字；能力未声明就拿不到执行入口
+schema.js[LQ4S]: F:够用的 JSON Schema 子集校验器，供配置与载荷校验 | R:- | A:- | S:不引第三方依赖，只支持项目实际用到的关键字
+selfstatus.js[ZO4T]: F:自带状态：从自己的对话与记忆库算活跃度与用量 | R:- | A:- | S:不依赖外部工作台
+settings.js[FC4T]: F:中枢运行开关：可在菜单里拨的状态，落本地设置文件 | R:- | A:- | S:与静态配置分开：改它立刻生效，不被配置模板覆盖
+state.js[CD5S]: F:中枢状态缓存与快照、健康数据两个出口 | R:code:hub/bus.js | A:- | S:状态归中枢同步写入，适配器不参与快照生成；不得另建投影
+system.js[AW4T]: F:中枢内建动作与内建菜单项；含换模型、群对话、改代码、桌面图标等一键切换 | R:- | A:- | S:切换文件权限是危险动作，要求确认；菜单项按用途分瓣，动作本体即使不上盘也保留给模型/外部调用
+trace.js[CO4T]: F:traceId 生成与包装：入口生成、内部串联 | R:- | A:- | S:只进内部日志与审计，对外封套仍只有 correlationId
+tts-gsvi.js[IU5M]: F:语音合成后端：拉起并调用本机合成服务，产物落到壳可读目录；默认语言为中英混合 | R:- | A:- | S:全局只建一个实例，否则第二个服务会抢显存；只保留最近几条；all_zh 会把英文逐字母读，别用
+
+===/<repository>/hub/adapters/audio/===
+index.js[IU6M]: F:SMTC 与分应用音量：子进程读 JSON 行，发会话与指标；音乐三键挂在声音瓣 | R:- | A:- | S:会话 id 用归一化应用名，跨重启稳定；会话消失发 gone
+
+===/<repository>/hub/adapters/brain/===
+index.js[IA8L]: F:对话大脑适配器：拼上下文、调模型、原生 tools 循环与文本工具指令双通道、回灌；提示词禁止空口声称已执行 | R:code:hub/core/memory/host.js | A:- | S:reply() 开头先走 _openRequest 确定性开网页（别名/域名/搜索），不能靠小模型每次吐工具标记；本文件是对象字面量，新增成员要带逗号
+
+===/<repository>/hub/adapters/browser/===
+index.js[IN5T]: F:浏览器只读适配器：只报连接指标与一个只读的取标签页动作 | R:code:hub/browser/manager.js | A:- | S:连接与启停不在这里，适配器没有点击输入导航入口
+
+===/<repository>/hub/adapters/exec/===
+index.js[IS6S]: F:白名单工具执行：只认配置里的工具 id，参数只做占位替换 | R:- | A:- | S:不做自由 shell；危险工具只能经人确认后执行
+
+===/<repository>/hub/adapters/mock/===
+index.js[IQ4M]: F:假数据适配器：按八条硬约束发五类事件，供壳与契约测试用 | R:code:hub/bus.js | A:- | S:不许发私货、不许碰环境变量、session id 跨重启稳定
+
+===/<repository>/hub/adapters/observation-mock/===
+index.js[IQ4T]: F:假观察适配器：把授权到观察再到候选记忆再到确认的闭环跑通 | R:code:hub/core/observation/interpretation.js | A:- | S:数据不编得像真的，只验边界
+
+===/<repository>/hub/adapters/qq/===
+index.js[IN6M]: F:QQ 适配器：OneBot 反向 WebSocket 接入，白名单、限流与去重；QQ 状态项挂在 qq 瓣 | R:code:hub/adapters/brain/index.js | A:- | S:白名单空等于谁都不理；群里只回被 @ 的
+
+===/<repository>/hub/adapters/tts/===
+index.js[IU5M]: F:语音合成适配器：合成走中枢里那一个实例，分原样念与回话自动念两种 | R:code:hub/tts-gsvi.js | A:- | S:绝不自己 new 服务，否则第二个实例会抢显存
+
+===/<repository>/hub/adapters/weather/===
+index.js[IN4S]: F:天气只读适配器：定时拉现在与未来几天，只发指标；已从径向盘撤掉菜单项 | R:- | A:- | S:只连一个域名、不写盘、不弹通知
+
+===/<repository>/hub/adapters/workbench/===
+index.js[IN5M]: F:工作台适配器：发现实例、判活、读状态发指标、白名单转发动作 | R:- | A:- | S:永远不删它的 server.json；HTTP 只在按需时打
+probe.js[IQ4S]: F:工作台 HTTP 诊断探针：四种请求方式各记各阶段耗时 | R:- | A:- | S:临时诊断工具，不是常驻路径
+
+===/<repository>/hub/asr/===
+index.js[IA5S]: F:语音转文字：把一段音频变文字，本机 faster-whisper | R:code:hub/asr/transcribe.py | A:- | S:只处理主动录的一段，不开常驻监听，音频不出本机
+transcribe.py[TA4T]: F:Python 侧转写脚本：读音频文件、输出一行 JSON 结果 | R:- | A:- | S:stdout 只准一行 JSON，其余一律进 stderr
+
+===/<repository>/hub/browser/===
+manager.js[IN6M]: F:CDP 只读连接：探测回环、列标签页、按授权写观察、只读正文 | R:- | A:- | S:默认不连；不自己起浏览器；HTTP 不跟重定向，ws 目标也须回环
+
+===/<repository>/hub/core/action/===
+confirm.js[AS6T]: F:危险动作放行前的确认谓词与会话级待确认暂存 | R:code:hub/core/action/request.js | A:- | S:整句才认且不含否定词；宁可少认也不能把否决当同意
+contract.js[AW6M]: F:能力契约：参数形状、超时与成本幂等三样钉在一处；tts_synth 超时 200s 够 GSVI 首次拉起 | R:code:hub/capabilities.js | A:- | S:契约按位置校验必填，所以可选参数要排在后面，否则模型只给必填会被误判缺参
+executor.js[AW6T]: F:意图到执行的唯一路径：解析、盖章、查存在性、查过期再交状态机 | R:code:hub/core/action/resolver.js | A:- | S:这层不做权限判定；过期请求一律拒
+intent.js[AW5T]: F:意图域对象：形状与稳定键，不携带执行权限 | R:code:hub/core/conversation/intent.js | A:- | S:不碰文本也不碰权限，各管一层
+request.js[AS7S]: F:正式动作请求：来源白名单、过期、幂等键与指纹 | R:- | A:- | S:安全字段一律由中枢填，伪造来源直接拒；幂等键管领域，correlationId 管传输
+resolver.js[AW5T]: F:把模型意图变成中枢签发的请求：来源盖章、目标存在性、形状规范化 | R:code:hub/core/action/request.js | A:- | S:不判权限也不判危险等级，更不执行
+
+===/<repository>/hub/core/affect/===
+index.js[ZD5S]: F:情绪状态记录：每条带来源与权重，可按时间衰减重算 | R:- | A:- | S:不写人格不进候选不需批准；只桌面渠道给，QQ 不给
+
+===/<repository>/hub/core/calendar/===
+index.js[SA5M]: F:ICS 只读日历：解析日程并给出今天与明天，进上下文 | R:- | A:- | S:只读不写不回；只展开 DAILY 与 WEEKLY；订阅指向 private/ 不进日志
+
+===/<repository>/hub/core/clock/===
+index.js[ZW4T]: F:内部时钟：首次醒来、累计醒着时间与本次启动，跨重启累加 | R:- | A:- | S:只写 data/clock.json，不碰人格不进记忆
+
+===/<repository>/hub/core/cognition/===
+brief.js[SA4T]: F:把查询命中的资料观点整理成判断材料，带原句、日期、信任级与反驳关系 | R:code:hub/core/cognition/index.js | A:- | S:只读；开头写明这是别人说的话不是她的立场
+graphify.js[SA4S]: F:把 Graphify 导出映射成中枢认知对象：实体对应来源、关系对应观点归属 | R:- | A:- | S:statement 只能落 proposed；OPPOSES 一律落 unresolved 不进推理
+index.js[SA8L]: F:认知图谱主体：契约、接口冻结、引用索引、最小模型与两类关系 | R:- | A:- | S:记忆删除要能找出依赖它的全部 Claim；关系只允许支持与反驳
+ingest.js[SA4T]: F:资料批量入库：整体校验通过才写，按 id 幂等，默认 proposed | R:- | A:- | S:不许写一半；要 accepted 必须显式给批准，不许自己批准自己
+intake.js[SA5S]: F:一条视频的候选包：找文稿、读元信息、建来源、产 proposed 候选 | R:- | A:- | S:输出全是 proposed 不带批准，接受仍由人做
+model-extract.js[SA4S]: F:模型抽观点：分块喂模型，按行号协议回收原句并校验 | R:- | A:- | S:模型只能给行号与改写，原句由代码回取，不给它伪造证据的机会
+suggest.js[SA4S]: F:规则版候选抽取：按数字、因果词、归属句与对比句式挑出像观点的句子 | R:- | A:- | S:门槛不能由模型判断模型；产出永远是 proposed
+transcript.js[SA4T]: F:字幕正文切句：先按句末标点切，超长再按逗号切碎并合并过程碎片 | R:- | A:- | S:锚证据按句子定位，不按时间轴
+view.js[SA4T]: F:把认知图谱换成可画的节点与边，纯函数便于单测 | R:- | A:- | S:不在这一层做布局与绘制
+
+===/<repository>/hub/core/context/===
+events.js[SW5S]: F:事件环：订阅总线只留动作终态、通知与会话切换，拼成上下文块 | R:- | A:- | S:指标与流不进上下文；会话要合并，否则环会被快照冲满
+index.js[SW6S]: F:上下文组装：人格、工具、记忆、历史四块的取法与预算分配 | R:code:hub/core/context/events.js | A:- | S:历史选择规则不能随手改（QQ 群串话教训）；人格块保底不截断
+token-estimator.js[SW4T]: F:token 估算：按字符近似，中文与其它字符分开计，全链路只认这一个口径 | R:- | A:- | S:不用真分词器；预算决策用，对账不用它
+
+===/<repository>/hub/core/conversation/===
+intent.js[DM6T]: F:从回答尾部认 [[run:…]] 并拆参数，支持 JSON 形式 | R:- | A:- | S:位置参数按竖线切，内容里的竖线会被拆坏；带内容的工具必须用 JSON 形式
+orchestrator.js[SW5T]: F:对话流程：拼上下文、调模型提供方、返回结果；支持原生 tools 规格与工具结果回灌消息 | R:code:hub/core/context/index.js | A:- | S:只拥有流程不拥有领域逻辑；只能一条 system，图片读不到就跳过
+
+===/<repository>/hub/core/cost/===
+index.js[ZO4T]: F:账户级花费：用余额日初基线算今天总共花了多少 | R:- | A:- | S:余额变高算充值不算负消耗；不依赖任何一方的内部账
+
+===/<repository>/hub/core/date/===
+index.js[SL4T]: F:日期块：今天与明天的阳历、星期与农历 | R:- | A:- | S:农历用运行时内置能力，不引数据表不调外部服务
+
+===/<repository>/hub/core/desktop/===
+frame.js[SW4T]: F:坐标与截图换算：模型给的千分比坐标换回屏幕像素 | R:- | A:- | S:换算依赖上一张截图的尺寸，缩放与 DPI 变化不影响模型心算
+
+===/<repository>/hub/core/diary/===
+index.js[SD4T]: F:她自己的日记：只读想对他说什么那段，给桌面渠道接上前一天 | R:- | A:- | S:只给桌面渠道，QQ 一律不给；失败静默退化，日记不该拖垮对话
+write.js[DM5T]: F:桌面灵溪写日记：材料分四段拼提示词，落成日期 txt | R:code:hub/core/diary/sources.js | A:- | S:同一天已有就不覆盖；模型空回复不写盘；材料里没提的事不许编
+sources.js[DM5S]: F:日记材料来源：桌面/QQ 对话（可多份日志）、DSH 会话、当天记下的记忆 | R:- | A:- | S:chat 采集要收齐 chat*.jsonl，否则归档期那几天会空；DSH 日志多帧 zstd 要按魔数切帧
+
+===/<repository>/hub/core/goal/===
+aggregate.js[SD5S]: F:目标状态机：提议、确认、激活与四种终态，谁能触发哪些转移 | R:- | A:- | S:模型只能提不能确认不能完成；转移权限按发起者校验
+context.js[SW4T]: F:目标的上下文块：只读活跃与已确认目标，拼一小段话 | R:- | A:- | S:不写任何存储，目标不得被复制成记忆
+repository.js[SD4S]: F:目标仓库：追加式快照文件，每个 id 取最后一行 | R:- | A:- | S:删除靠追加墓碑不重写整份；读失败要抛不能当空库
+service.js[SD4S]: F:目标服务：把状态机与仓库接起来，所有写操作从这里过 | R:code:hub/core/goal/aggregate.js | A:- | S:同一个 id 的写入按 id 串行，否则并发会状态倒退
+
+===/<repository>/hub/core/memory/===
+index.js[SD6M]: F:记忆层：三型记忆加出处与可纠错，旧接口全兼容 | R:- | A:- | S:evidence 至少一条；改过撤掉过期的都留痕，不靠删文件
+host.js[DD5T]: F:宿主长期记忆的只读摘要：只摘称呼还款备忘三节加最近带日期的几条 | R:- | A:- | S:只读不写、不进她的记忆库；按 mtime 缓存，读不到返回空串不报错
+
+===/<repository>/hub/core/observation/===
+gateway.js[SI5T]: F:观察与候选的门面：读只给当前有效授权名下的数据 | R:- | A:- | S:不接受调用方传授权引用，自己去查授权
+interpretation.js[SD5S]: F:观察解释与记忆候选：看见什么、可能意味着什么、要不要记住 | R:- | A:- | S:观察来的推断无论多高置信都不能自动升级为长期记忆
+store.js[SD4S]: F:观察存储：短期条目带授权引用，到期自动失效 | R:- | A:- | S:观察不能活得比授权久，取两者较小值；没授权引用一律拒收
+
+===/<repository>/hub/core/permission/===
+capabilities.js[SI5T]: F:能力登记：可观察能力的 id、标签、默认范围与敏感级 | R:- | A:- | S:没登记的一律拒；能不能用是策略层的事
+policy.js[SI6M]: F:授权策略：授予、检查、撤销与范围匹配 | R:- | A:- | S:只有人能授；范围与有效期必须写；撤销要连观察数据一起清
+
+===/<repository>/hub/core/persona/===
+index.js[SU5S]: F:人格层：只抽人格那几节拼进上下文，不依赖模型与渠道 | R:- | A:- | S:真相源在宿主指令文件，读不到才回退常量；不要再养第二份人格
+
+===/<repository>/hub/core/personality-evolution/===
+candidate.js[SD5S]: F:人格候选模型：字段、分类与情境范围的推导 | R:- | A:- | S:字段名定死；模型标签不进情境范围，只用规则或人工标签
+evidence.js[SD5S]: F:证据聚合：收候选的证据并判独立性 | R:- | A:- | S:只取一对一会话；群里的话不能拿来形成人格；外部证据合计不超过一半
+index.js[SU6S]: F:人格演化门面：提议、收证据、评估、人工批准或拒、应用并留审计 | R:- | A:- | S:应用不改正本；自动改人格正文等于把她变成另一个人
+store.js[SD4T]: F:候选与审计的落盘：追加式快照加独立审计账 | R:code:hub/store/index.js | A:- | S:两本都走统一存储，不另开一套写盘
+validation.js[SD5S]: F:人格验证：跨时间、跨情境、矛盾检测与分类门槛 | R:- | A:- | S:不做批准只给依据；门槛值可配置不写死
+versions.js[SD4S]: F:人格版本：查看、比较与回滚 | R:- | A:- | S:回滚前先给当前版本拍快照，回滚本身也必须可回滚
+
+===/<repository>/hub/core/reflection/===
+index.js[SD4T]: F:反思：从对话里提炼带出处的事实与目标候选 | R:code:hub/core/memory/index.js | A:- | S:目标候选只能落提议态，模型不能替他定目标
+
+===/<repository>/hub/core/search/===
+index.js[IN5M]: F:联网搜索：有 key 走商业通道，没有就退回公开搜索页 | R:- | A:- | S:只读外网不写文件；结果形状固定，失败要说没搜到
+
+===/<repository>/hub/core/semantic/===
+index.js[SA4S]: F:语义检索接入口：配了向量服务就按向量排，否则退回关键词 | R:- | A:- | S:超时报错一律退回，绝不让对话失败
+
+===/<repository>/hub/desktop/===
+control.js[IU6M]: F:桌面控制：白名单开软件、叫窗与发按键，均走授权与确认；支持运行时热更新白名单 | R:- | A:- | S:默认关；只许白名单项，没有任意命令与任意鼠标坐标入口
+
+===/<repository>/hub/model/===
+deepseek.js[SI4T]: F:DeepSeek 供应商实现：在兼容层上多一个余额查询 | R:code:hub/model/openai.js | A:- | S:余额是供应商特例，不能上提到通用层
+failover.js[SR5T]: F:主备切换：只在可重试错误上换线，每次请求重新选路 | R:code:hub/model/policy.js | A:- | S:认证失败与协议错误不换，换只会遮住真问题
+index.js[SI4T]: F:模型提供方工厂：按驱动与地址选实现，核心只要求能完成调用 | R:code:hub/ports/model-provider.js | A:- | S:选择结果对核心不可见
+mock.js[IQ4T]: F:假模型实现：不联网，回一句固定形状的话；可模拟原生 tool_calls | R:- | A:- | S:保留它是为了无网络也能端到端跑编排
+openai.js[SI5S]: F:OpenAI 兼容实现：请求、超时、取消、错误分类与流式解析；tools 参数在被端点拒收时自动去掉重发 | R:code:hub/ports/model-provider.js | A:- | S:供应商特例放子类；流式出一个字后不再换线
+policy.js[SR5T]: F:模型预算与降级：对话、反思、演化三档各自的输出上限、超时与日额度 | R:- | A:- | S:额度用完对话给保守回话，演化与反思直接放弃
+queue.js[SW4S]: F:后台演化队列：只接可等的模型任务，对话永不进队列 | R:- | A:- | S:并发一，两次任务间有最小间隔
+structured.js[SA4T]: F:结构化输出通道：提示词约束、解析、轻校验与可退化调用 | R:- | A:- | S:失败返回 ok:false 不抛不猜，文本协议保留
+
+===/<repository>/hub/ports/===
+model-provider.js[LI4S]: F:模型提供方接口：一次调用的形状与错误分类约定；工具规格与 tool_calls 的归一化纯函数 | R:- | A:- | S:超时由提供方自己兑；失败只抛约定错误类型
+
+===/<repository>/hub/store/===
+backup.js[PD5M]: F:数据备份与恢复：快照、保留策略、校验后恢复到空目录与恢复演练 | R:code:hub/store/index.js | A:- | S:恢复不就地覆盖；快照 sha256 校验不过不许恢复
+index.js[PD6M]: F:统一存储层：原子重写、按文件串行追加与崩溃恢复 | R:- | A:- | S:崩在半行上要能切尾，不许下次接在半行后面
+
+===/<repository>/hub/vision/===
+manager.js[IN5S]: F:看屏幕：截屏加文字识别，需授权并写观察 | R:- | A:- | S:只截屏只识别文字，不点击不输入；截图不往外发
+
+===/<repository>/shell/===
+crash-fuse.js[TR4T]: F:中枢崩溃熔断：窗口内异常退出达上限就不再自动重启 | R:- | A:- | S:只判断要不要停，重启由壳自己做；人工重启才清零
+ctl-ack.js[TR4T]: F:控制消息的确认等待器，超时返回未确认 | R:- | A:- | S:只等回执，不代表动作完成
+ctl-resend.js[TR4T]: F:控制消息重连补发队列：按原消息号重发，超时丢弃 | R:- | A:- | S:靠中枢对消息号幂等，补发才不会造成重复副作用
+lasso-preload.cjs[IU3T]: F:圈选窗口的桥：只暴露发送与取消两件事 | R:- | A:- | S:不暴露底层通信对象
+main.js[AW9L]: F:主进程：三形态窗口、气泡窗、面板窗、快捷发送栏与 WS；中枢退出后自动重拉 | R:code:shell/preload.cjs | A:- | S:notice 里的「让壳去做」（openUrl/webAsk）必须走 applyShellDirective，不能写在气泡窗就绪判断里；DESK_SELFTEST=openurl 可自测链路
+media-preload.cjs[IU3T]: F:媒体窗的桥：订阅更新与主题、缩放、关闭 | R:- | A:- | S:只命名接口，不暴露底层通道
+preload-crop.cjs[IU3T]: F:裁剪窗的桥：取图、保存与取消 | R:- | A:- | S:只有三个动作
+preload.cjs[AW5S]: F:渲染进程桥：动作、面板、主题、光标、快捷栏与快捷键通道 | R:- | A:- | S:chat:me 与 quick:* 三个方向都只开回调，不把 ipcRenderer 本体给页面
+selection-reader.js[IU5S]: F:划词读取：常驻子进程轮询鼠标状态，松手就读当前选中 | R:- | A:- | S:用轮询不用全局钩子，钩子在拉起的子进程里收不到事件
+seltool-preload.cjs[IU3T]: F:悬浮工具条的桥：只暴露执行与关闭 | R:- | A:- | S:动作种类由主进程白名单判定
+seltrans-preload.cjs[IU2T]: F:翻译浮窗的桥：只暴露关闭 | R:- | A:- | S:无其他入口
+quick-input-preload.cjs[AW4T]: F:快捷发送栏的桥：发一句 / 收起 / 监听显示事件 | R:- | A:- | S:只能发文本，不能读页面其他东西
+
+===/<repository>/shell/legacy/bubble/===
+README.md[SU2T]: F:已退役语音气泡窗的说明：为什么摘掉、文件搬到哪、还剩什么未清 | R:- | A:- | S:气泡相关通道还留在主进程里，因为无窗口时全是空转
+bubble.css[FU4L]: F:退役气泡窗样式：固定三栏宽，高度跟内容走 | R:- | A:- | S:已退役，改它不会生效
+bubble.html[FU2T]: F:退役气泡窗页面，带严格内容安全策略 | R:- | A:- | S:已退役；禁内联脚本与远程资源
+bubble.js[AU4M]: F:退役气泡窗逻辑：媒体两栏与她正在说的那句话 | R:- | A:- | S:已退役；数据只取自中枢快照与事件，不自己编
+preload-bubble.cjs[AU3T]: F:退役气泡窗的桥：尺寸、显隐、拖动与媒体数据 | R:- | A:- | S:已退役
+
+===/<repository>/shell/ui/===
+app.js[AU8L]: F:渲染进程：穿透状态机、信息卡（含卡片内对话）、径向盘与各面板；本地菜单按六瓣下发 | R:code:shell/ui/index.html | A:- | S:别处发的聊天也要补一行「我：…」，否则面板里只剩她的话；状态项不挑 kind，给动作挂 metricId 就能贴状态又可点
+crop.css[FU3T]: F:图标裁剪窗样式：固定取景框与工具栏 | R:- | A:- | S:窗口内容不滚动，溢出隐藏
+crop.html[FU3T]: F:图标裁剪窗页面，带严格内容安全策略 | R:- | A:- | S:禁内联脚本与远程资源
+crop.js[AU4S]: F:图标裁剪：取景框内自由平移缩放旋转翻转，导出透明方形图 | R:- | A:- | S:圆形是真裁不是盖圆环
+editor.js[AU5M]: F:菜单编辑器：拖类别换组、双击改组名、组满提示 | R:code:hub/menu.js | A:- | S:布局存壳本地，不进中枢
+index.html[FU6S]: F:主窗页面：主窗、卡片、聊天、记忆与编辑器 | R:- | A:- | S:卡片页脚三个按钮（权限/播放/主题），ID 改了 JS 就绑不上
+lasso.html[FU3T]: F:圈选页：拖出矩形并回传坐标 | R:- | A:- | S:只回传矩形与模式
+media.html[FU3T]: F:媒体浮窗：系统音量行加每条在放内容的进度与音量 | R:- | A:- | S:数据只来自中枢更新推送
+media.js[AU5M]: F:媒体面板：分组、进度插值、系统音量与单应用音量 | R:code:shell/ui/media.html | A:- | S:拖动时改位置就发（节流 200ms），只靠 change 会看起来摧不动；报送位置陈旧时不得重锚
+seltool.html[FU3T]: F:划词工具条：搜索 / 翻译 / 发给灵溪 / 关闭 | R:- | A:- | S:三秒不点就自己收，鼠标靠近再续三秒；主进程另有一道 12 秒兜底
+seltrans.html[FU2T]: F:划词翻译浮窗页面 | R:- | A:- | S:只读展示，没有回写
+style.css[FU8L]: F:主窗全部样式：三形态尺寸、令牌化皮肤、各面板与页脚按钮组 | R:code:shell/ui/index.html | A:- | S:页脚按钮都是胶囊款，新加按钮必须并进同一条选择器；整机档用 warn 色
+taxonomy.js[FU3T]: F:菜单形态的降级兜底值，中枢未连上时盘还能画 | R:- | A:- | S:真正生效的值来自中枢随快照下发的菜单元数据
+quick-input.html[FU3T]: F:图标下方的快捷发送栏：输入、回车发、Esc 收 | R:- | A:- | S:每次显示都重新计 3 秒（窗口复用，不能只在 load 里 arm）；鼠标停在栏上不倒计时
+
+===/<repository>/test/===
+ack.test.mjs[TQ4T]: F:验确认等待器：超时返回空、命中解除、断开全部解除 | R:code:shell/ctl-ack.js | A:- | S:只�覆盖等待语义，不碰网络
+action-execute.test.mjs[TQ4S]: F:验意图到执行那条唯一的路：白名单外拒绝、请求身份随行、过期不许执行且记账 | R:code:hub/core/action/executor.js | A:- | S:过期拒收必须同时落审计
+action-request.test.mjs[TQ4S]: F:验中枢怎么造请求：形状、盖章、伪造字段、幂等冲突与过期 | R:code:hub/core/action/request.js | A:- | S:不验执行，执行归状态机那套用例
+affect.test.mjs[TQ4T]: F:验情绪状态：衰减、渠道门、持久化与不参与决策 | R:code:hub/core/affect/index.js | A:- | S:只能用临时数据目录
+audit.test.mjs[TQ4S]: F:故障注入：取消与适配器异常后审计里必须有参数摘要与失败原因 | R:code:hub/actions.js | A:- | S:审计行是唯一事实，不能从内存补写
+b5-full.test.mjs[TQ4S]: F:验演化队列的并发限速熔断有界，与主备只换可重试错误 | R:code:hub/model/queue.js | A:- | S:要验对话不被演化拖住
+b5.test.mjs[TQ4T]: F:最小版预算：主提供方挂了对话不崩，但配置错必须报错 | R:code:hub/model/policy.js | A:- | S:认证错误不得降级成保守回话
+backup.test.mjs[TQ4S]: F:验备份恢复：快照完整、校验能抓坏、保留策略、恢复可用与并发不撕裂 | R:code:hub/store/backup.js | A:- | S:坏快照必须拒恢复
+brain-lifecycle.test.mjs[TQ4S]: F:验大脑外壳生命周期：停止后待确认失效、在途请求给干净错误、默认会话命名 | R:code:hub/adapters/brain/index.js | A:- | S:停止后不许再抛类型错误
+brain.test.mjs[TQ4T]: F:大脑通路测试：假驱动验链路，开关打开时用真模型说一句 | R:code:hub/adapters/brain/index.js | A:- | S:默认不联网，真模型要显式开会话
+calendar.test.mjs[TQ4T]: F:验日历解析与今天明天的日程提取 | R:code:hub/core/calendar/index.js | A:- | S:只读临时文件
+capabilities.test.mjs[TQ4S]: F:验她的能力以工具形式交付，且目标记忆浏览器的边界不变；已撤下的动作本体仍可调 | R:code:hub/capabilities.js | A:- | S:危险工具仍要确认
+capability.test.mjs[TQ4S]: F:验执行能力分级：没声明能力的适配器一律拒，不是静默可用 | R:code:hub/registry.js | A:- | S:拒绝要立即可见
+chat-new.test.mjs[TQ4T]: F:验换一页：旧对话文件必须一起存档，否则重载又回来 | R:code:hub/adapters/brain/index.js | A:- | S:只清内存不够
+clock.test.mjs[TQ4T]: F:验内部时钟跨重启累加、首次醒来与本次启动 | R:code:hub/core/clock/index.js | A:- | S:不得回退成第一次开机
+cognition-brief.test.mjs[TQ4S]: F:验判断材料、判断留痕与上下文里的证据与信任级 | R:code:hub/core/cognition/brief.js | A:- | S:材料开头必须写明是别人的话
+cognition-eval.test.mjs[TQ4T]: F:检索评估集：二十条自然问句跑命中率与名次基线 | R:code:test/fixtures/cog-eval.json | A:- | S:只读图谱，期望 id 必须是图谱里真有的已接受条目
+cognition-intake.test.mjs[TQ4S]: F:验一条视频到候选包的入口：找文稿、元信息、来源与提议候选 | R:code:hub/core/cognition/intake.js | A:- | S:输出不能带批准
+cognition-model-extract.test.mjs[TQ4S]: F:验模型版抽取：行号协议、解析校验、分组与入库包，全程不联网 | R:code:hub/core/cognition/model-extract.js | A:- | S:必须用假模型输出
+cognition-suggest.test.mjs[TQ4T]: F:验规则评分、原句锚点与永不自动接受 | R:code:hub/core/cognition/suggest.js | A:- | S:产出只能是提议态
+cognition-view.test.mjs[TQ4T]: F:验图谱视图的数据模型：节点、边与计数 | R:code:hub/core/cognition/view.js | A:- | S:只验数据不验绘制
+cognition-x4.test.mjs[TQ4S]: F:验认知图谱扩展：来源一等对象、检索、上下文注入与批量入库 | R:code:hub/core/cognition/ingest.js | A:- | S:入库先校验后写
+cognition.test.mjs[TQ4S]: F:验认知最小切片：契约、记忆到主张到证据到关系闭环、删除级联与备份一致 | R:code:hub/core/cognition/index.js | A:- | S:删除记忆要能找出依赖它的全部主张
+consistency.test.mjs[TQ4T]: F:验终态一致性：动作记录、快照、诊断与事件四处一致 | R:code:hub/state.js | A:- | S:四处比分后再收口
+context-budget.test.mjs[TQ4S]: F:验上下文预算：估算口径、分块配额、人格块保底与压缩顺序 | R:code:hub/core/context/index.js | A:- | S:人格块完整不被截断
+context.test.mjs[TQ4S]: F:验上下文组装：外部上下文一旦给出就以它为准，不回落共享历史 | R:code:hub/core/context/index.js | A:- | S:这条规则来自群聊串话事故，不能放宽
+contract-tools.test.mjs[TQ3S]: F:验每个能力都有契约且形状齐全、参数越界会被拒 | R:code:hub/core/action/contract.js | A:- | S:条数断言按能力清单动态取，不再写死数字
+contract.mjs[TQ5L]: F:主契约测试：八条硬约束、事件封套与内建菜单的逐条断言 | R:code:hub/bus.js | A:- | S:手写执行器，因为该环境下测试命令会拉起子进程被拒
+cost.test.mjs[TQ4T]: F:验账户级今日消耗：换日、充值重置与纯函数计算 | R:code:hub/core/cost/index.js | A:- | S:纯函数不碰网络
+crash.test.mjs[TQ4S]: F:崩溃恢复：执行中杀掉中枢，重启后必须标未知且不自动重试 | R:code:hub/actions.js | A:- | S:重启后不得残留执行中状态
+daily.test.mjs[TQ4T]: F:日结：把昨天对话压成来源为日结的事实 | R:code:hub/core/reflection/index.js | A:- | S:用假模型回包
+desktop-frame.test.mjs[TQ4T]: F:验千分比坐标到屏幕像素的换算 | R:code:hub/core/desktop/frame.js | A:- | S:依赖截图尺寸
+desktop-gui.test.mjs[TQ4T]: F:验桌面手部动作：坐标校验、命令内容、授权门与禁用态 | R:code:hub/desktop/control.js | A:- | S:越界坐标必须拒
+diag.test.mjs[TQ4T]: F:诊断必须能回答六问，拿一条真动作验 | R:code:hub/diag.js | A:- | S:输出要脱敏
+diary.test.mjs[TQ4S]: F:验日记接入：只读想对他说什么、只给桌面、超长截断与坏文件不拖垮对话 | R:code:hub/core/diary/index.js | A:- | S:失败必须静默退化
+dual.test.mjs[TQ4T]: F:验单实例：第二个壳连上来必须被拒 | R:code:hub/gateway.js | A:- | S:第一个壳不受影响
+fuse.test.mjs[TQ4T]: F:验崩溃熔断：窗口内达上限就不再自动重启 | R:code:shell/crash-fuse.js | A:- | S:人工重启才清零
+gate1.test.mjs[TQ4T]: F:验控制消息的确认与退出握手 | R:code:hub/gateway.js | A:- | S:未知消息类型也要先回执
+gate4-channel.test.mjs[TQ4T]: F:验渠道隔离：桌面与 QQ 的会话历史不串 | R:code:hub/adapters/brain/index.js | A:- | S:串话即回归
+goal.test.mjs[TQ4M]: F:验目标域：状态机、仓库、服务与中枢动作，且目标不进记忆 | R:code:hub/core/goal/service.js | A:- | S:状态机不许被绕过
+graphify-bridge.test.mjs[TQ4T]: F:验 Graphify 桥接契约，用假导出不碰真图 | R:code:hub/core/cognition/graphify.js | A:- | S:只验映射层
+gui-taskgrant.test.mjs[TQ4T]: F:验任务授权：一事一开、动作有上限、关掉后权限不残留 | R:code:hub/core/permission/policy.js | A:- | S:关掉必须回收
+history.test.mjs[TQ4T]: F:验看历史：从对话文件读、按会话过滤、限条数并有控制消息回包 | R:code:hub/gateway.js | A:- | S:只读，不改写
+ledger.test.mjs[TQ4S]: F:验账本只读视图与四块写的动作链路：目标、记忆改撤、授权、浏览器 | R:code:hub/gateway.js | A:- | S:账本读取不进五类封套
+lifecycle.test.mjs[TQ4T]: F:验双实例拒绝、退出后端口释放与无残留锁 | R:code:hub/index.js | A:- | S:退出后不得留锁文件
+media-kind.test.mjs[TQ4T]: F:验媒体类型判定：视频还是音乐 | R:code:hub/adapters/audio/index.js | A:- | S:纯函数不碰系统
+memory-recall.test.mjs[TQ4T]: F:验记忆召回：按天衰减、命中加成与重启后持久 | R:code:hub/core/memory/index.js | A:- | S:用临时数据目录
+memory-v2.test.mjs[TQ4M]: F:验记忆分型、出处、纠错与迁移四件事 | R:code:hub/core/memory/index.js | A:- | S:旧接口必须全兼容
+memory.test.mjs[TQ4S]: F:记忆基础测试：事实与按天衰减召回 | R:code:hub/core/memory/index.js | A:- | S:纯本地文件
+menu.test.mjs[TQ4S]: F:菜单回归：六瓣瓣名、上限、关键项与被撤项确实不在盘上，防止再漂 | R:code:hub/menu.js | A:- | S:读真配置文件；断言写死瓣数，改盘面要同步更新
+model-policy.test.mjs[TQ4T]: F:验模型预算：按用途分档、日额度、同一估算口径与降级只吃可重试错 | R:code:hub/model/policy.js | A:- | S:认证错误不得降级
+model-stream.test.mjs[TQ4T]: F:验流式逐段回调、首字只给一次、错误不吔与出字后不换线 | R:code:hub/model/openai.js | A:- | S:用假服务端
+monthly.test.mjs[TQ4T]: F:月结：把上个月的日结合并成来源为月结的事实 | R:code:hub/core/reflection/index.js | A:- | S:用假模型回包
+observation.test.mjs[TQ4S]: F:验假观察闭环：授权、观察、解释、候选与确认拒绝 | R:code:hub/core/observation/gateway.js | A:- | S:假观察未通过就不许开真连接
+openai.test.mjs[TQ4S]: F:验对外兼容接口：完成与流式两条路径的响应形状 | R:code:hub/openai.js | A:- | S:外部客户端靠它把她当模型
+orchestrator.test.mjs[TQ4S]: F:验流程：拼出来的消息长什么样、九条约束是否守住、意图拆得对不对 | R:code:hub/core/conversation/orchestrator.js | A:- | S:不验大脑，只验流程
+permission-resource.test.mjs[TQ4S]: F:验资源级权限：范围通配、一次性授权、速率限制与白名单并入同一处检查 | R:code:hub/core/permission/policy.js | A:- | S:白名单只决定有哪些资源
+permission.test.mjs[TQ4M]: F:验能力登记、授权策略、观察存储与解释候选四层，只测领域层不起中枢 | R:code:hub/core/permission/policy.js | A:- | S:只有人能授这条硬规矩不能重
+personality-evolution.test.mjs[TQ4M]: F:验人格演化全链：候选、分类范围、证据聚合、门槛、矛盾检测、版本与审计 | R:code:hub/core/personality-evolution/index.js | A:- | S:人工批准不可被绕过
+phase4-rest.test.mjs[TQ4M]: F:验目标进上下文只读、反思产出与主动行为按目标发起 | R:code:hub/core/goal/context.js | A:- | S:目标不得被复制成记忆
+phase5.test.mjs[TQ4M]: F:验事件进上下文、主动行为依据换成上下文加目标、无价值事件不打扰 | R:code:hub/core/context/events.js | A:- | S:指标与流不进事件环
+phase6.test.mjs[TQ4M]: F:验浏览器只读：回环校验、不跟重定向、授权门与只读正文 | R:code:hub/browser/manager.js | A:- | S:不得出现点击输入导航路径
+proactive.test.mjs[TQ4S]: F:验主动消息也走状态机，有审计与终态 | R:code:hub/life.js | A:- | S:不得绕开状态机直发
+provider.test.mjs[TQ4M]: F:验模型接口约定与人格层解耦：核心只认约定错误类型 | R:code:hub/ports/model-provider.js | A:- | S:不测供应商行为
+qq.test.mjs[TQ4S]: F:验 QQ 适配器：白名单、群内只回被 @、回发链路 | R:code:hub/adapters/qq/index.js | A:- | S:用假客户端，不连真 QQ
+resend.test.mjs[TQ4T]: F:验重连补发队列：按原消息号重发与超时丢弃 | R:code:shell/ctl-resend.js | A:- | S:靠中枢幂等才不会重复副作用
+review-fixes.test.mjs[TQ4S]: F:审核回归：把子智能体抓到的真问题各钉一条断言，防再退回去 | R:- | A:- | S:每条都是真缺陷，不能删
+search.test.mjs[TQ4S]: F:验联网搜索：解析、双通道回退、配额与中枢接线 | R:code:hub/core/search/index.js | A:- | S:不得真出网，用假服务端
+semantic.test.mjs[TQ4T]: F:验语义检索：有向量服务用向量，没有或报错就退回关键词 | R:code:hub/core/semantic/index.js | A:- | S:对话不能因此失败
+senses.test.mjs[TQ4S]: F:验感官三样：语音打断与转写接线、看屏幕、桌面控制 | R:code:hub/asr/index.js | A:- | S:默认都要授权
+side-ask.test.mjs[TQ4S]: F:验记忆维护三条也走模型接口，不能裸发请求 | R:code:hub/adapters/brain/index.js | A:- | S:这条是复核指出的真缺陷
+smoke.mjs[TQ4T]: F:冒烟：起真中枢、连消息通道、拿快照、发一个危险动作走二次确认 | R:code:hub/index.js | A:- | S:用完即删，正式断言在契约测试里
+smtc.test.mjs[TQ4S]: F:验音视频适配器的事件形状，用假桥不起子进程 | R:code:hub/adapters/audio/index.js | A:- | S:不 spawn PowerShell
+store.test.mjs[TQ4S]: F:验统一存储：原子写、并发追加、崩溃恢复、链路标识透传与冻结窗口 | R:code:hub/store/index.js | A:- | S:崩在半行要能切尾
+structured.test.mjs[TQ4T]: F:验结构化输出通道：解析三种形态、形状校验与端到端可退化 | R:code:hub/model/structured.js | A:- | S:不切换协议，只证明通道可用
+toolpolicy.test.mjs[TQ4T]: F:验参数级授权：带占位符的工具必须声明参数模式，否则启动即禁用 | R:code:hub/adapters/exec/index.js | A:- | S:fail-closed，不是运行时才报
+tools.test.mjs[TQ4S]: F:验工具执行：白名单、危险确认、参数模式、来源与审计 | R:code:hub/actions.js | A:- | S:壳通道也不得绕过危险确认
+trace.test.mjs[TQ4S]: F:验链路标识：入口生成、日志审计串联、一拖多扇出与封套不变 | R:code:hub/trace.js | A:- | S:对外封套仍只有关联号
+tts-mood.test.mjs[TQ4S]: F:验语气档位：合成侧按状态选参考音，适配器侧按情绪选档 | R:code:hub/tts-gsvi.js | A:- | S:用假服务端
+tts-reference.test.mjs[TQ4T]: F:验零样本参考音合成：有参考音走一条路，没有就退回模型模式 | R:code:hub/tts-gsvi.js | A:- | S:用假服务端
+tts-shell.test.mjs[TQ4T]: F:验壳内播放：零子进程、即时起播、状态跟随实际播放 | R:code:hub/adapters/tts/index.js | A:- | S:不 spawn 播放器
+tts.test.mjs[TQ4S]: F:验语音合成适配器：动作、菜单、指标与通知四条契约面 | R:code:hub/adapters/tts/index.js | A:- | S:适配器不自建合成服务
+v2.test.mjs[TQ4S]: F:补丁测试：会话隔离、记忆反思与动作幂等 | R:code:hub/actions.js | A:- | S:同一请求重提必须被拒
+workbench.test.mjs[TQ4S]: F:用假工作台把发现、判活、读状态与转发动作整条路走一遍 | R:code:hub/adapters/workbench/index.js | A:- | S:不碰真工作台
+host-memory.test.mjs[TQ4T]: F:验宿主记忆摘要：只摘指定几节、丢掉说明行、捞最近带日期的、超长截断与读不到不报错 | R:code:hub/core/memory/host.js | A:- | S:用临时文件测，不碰真记忆
+files.test.mjs[TQ4S]: F:验文件服务：读写改列搜、锁根（含 junction）、禁区大小写、两档权限、CRLF/BOM 与原子写 | R:code:hub/core/files/index.js | A:- | S:整桩模式用例会在临时目录外建一个目录，用完删干净
+mcp.test.mjs[TQ4T]: F:验 MCP：握手/列工具/调一次/起不来有原因/中枢能挂上 | R:code:hub/core/mcp/client.js | A:- | S:默认用临时目录里的假服务器，不联网；真行情靠手工探
+reminders.test.mjs[TQ4T]: F:验提醒投递口：纯文本/JSON 行、归档不重复、单条失败不影响其余、中枢能挂上 | R:code:hub/core/reminders/inbox.js | A:- | S:用临时目录，不碰真便笺；中枢那条会真起 hub
+watch.test.mjs[TQ4S]: F:验盯盘：条件/冷却/时段/落盘/运行时增删与参数校验，以及新能力进清单 | R:code:hub/core/watch/index.js | A:- | S:全部注入假取数与假时钟，不联网
+memos.test.mjs[TQ4T]: F:验提醒三种类型：待办/定时/条件的解析、改文字改类型、条件型会进盯盘 | R:code:hub/memos.js | A:- | S:用临时目录，不碰真便笺；删目录前要等后台落盘完
+mailbox.test.mjs[TQ4T]: F:验任务信箱：写入/读回、空任务拒绝、urgent与due、坏文件跳过、中枢能挂上 | R:code:hub/core/mailbox/index.js | A:- | S:用临时目录，不碰真信箱
+diary-write.test.mjs[TQ4T]: F:验日记四来源：桌面/QQ/DSH/记忆、多帧解包、user/message 两种形状、提示词与落盘 | R:code:hub/core/diary/sources.js | A:- | S:用临时目录与假模型；DSH 会话用 zstdCompress 现造多帧
+env-local.test.mjs[TQ4T]: F:验环境探测：目录去重、PATHEXT 查找、指纹变化、四行输出 | R:code:hub/core/env/local.js | A:- | S:纯函数测，不真去读注册表；数组比较要序列化后再比
+open-url.test.mjs[TQ4T]: F:验 open_url/web_ask：https 放行、非 http 拒、两种写法、空调用报错 | R:code:hub/index.js | A:- | S:execTool 返回 {state,result}；空调用会在契约层就被拦，两处报错文案都接受
+app-watch.test.mjs[TQ4S]: F:验应用观察器的判定与记账：exe 归一化、危险/系统/她自己进程跳过、usage 计数与写白名单去重 | R:code:hub/core/app-watch/index.js | A:- | S:纯逻辑单测，不真扫进程；隐私过滤（标题不落盘）是重点
+native-tools.test.mjs[TQ4S]: F:验原生 tool_calls 四层穿透：规格归一化、响应解析、编排回灌、模型侧循环与降级 | R:code:hub/ports/model-provider.js | A:- | S:端点拒收 tools 时自动去掉重发；文本 [[run:]] 仍是兼容通道不能丢
+plan.test.mjs[TQ4S]: F:验任务表：建计划、逐步推进、收尾提议与断点恢复，状态落盘 | R:code:hub/core/plan/index.js | A:- | S:收尾只提议不自动结束
+switch-brain.test.mjs[TQ4T]: F:验换模型循环跳过连不上的本地预设（Ollama/LM Studio 没启动就跳过），显式指定则尊重 | R:code:hub/index.js | A:- | S:纯函数注入探测，不依赖真网络
+tts-synth.test.mjs[TQ4S]: F:验合成语音落文件：路径安全、文件名净化、GSVI 复用单例，含模型吐标记到真出文件的端到端 | R:code:hub/tts-gsvi.js | A:- | S:输出钉死桌面不接受模型给的路径，防 ../ 穿越
+
+===/<repository>/tools/===
+DeskAudio.cs[IU5M]: F:分应用音量的 C# 实现，由 PowerShell 侧载入调用 | R:- | A:- | S:不靠托管转型拿接口，改用查询接口指针再取对象
+actions.mjs[XO4T]: F:动作审计查询：按最近、关联号、动作 id 或统计查看 | R:- | A:- | S:只读账本
+asar-list.mjs[XV3T]: F:只读 asar 头部列文件，不解包不整读 | R:- | A:- | S:只读元数据，不碰内容
+backup.mjs[OD4S]: F:备份恢复的命令行入口：快照、列表、校验、恢复与演练 | R:code:hub/store/backup.js | A:- | S:恢复默认只能到空目录
+build-review-packet-p3.mjs[XQ4S]: F:生成观察治理阶段的复核材料包，从源码按标记切原文带行号 | R:- | A:- | S:改了代码要重跑，不能手抄
+build-review-packet-p4-goal.mjs[XQ4T]: F:生成目标域复核材料包 | R:- | A:- | S:产出路径固定为复核材料文件
+build-review-packet-p4-rest.mjs[XQ4T]: F:生成 Phase 4 收尾三刀的复核材料包 | R:- | A:- | S:产出到对应复核材料文件
+build-review-packet-p4.mjs[XQ4T]: F:生成记忆分型与迁移的复核材料包 | R:- | A:- | S:从源码切原文，不手抄
+build-review-packet-phase4.mjs[XQ4S]: F:把 Phase 4 六刀合成一份全量复核材料，不让对方拼碎片 | R:- | A:- | S:一次出全量
+build-review-packet-phase5.mjs[XQ4T]: F:生成事件进上下文与主动行为依据的复核材料包 | R:- | A:- | S:产出到对应复核材料文件
+build-review-packet-phase6.mjs[XQ4T]: F:生成浏览器只读阶段的复核材料包 | R:- | A:- | S:产出到对应复核材料文件
+build-review-packet.mjs[XQ4S]: F:生成给外部模型复核的材料包，从源码按标记切原文并带行号 | R:- | A:- | S:材料必须与源码逐字一致，手抄会错
+calendar.mjs[XO3T]: F:看日历读到了什么：指定天数与文件打印日程 | R:code:hub/core/calendar/index.js | A:- | S:只读
+check-balance-diag.mjs[XQ3T]: F:验余额查询与求助信息，可复制到剪贴板 | R:code:hub/diag.js | A:- | S:需要中枢在跑
+check-hub.mjs[XQ3T]: F:连中枢瞄一眼：指标条数以及工作台那几个 id 在不在 | R:code:hub/state.js | A:- | S:只读快照
+check-qqchat.mjs[XQ3T]: F:验 QQ 渠道的回话会带渠道标记推出，供桌面面板显示 | R:code:hub/gateway.js | A:- | S:靠通知通道验证
+check-qqctl.mjs[XQ3T]: F:验断开与联通 QQ 以及放桌面图标，每次独立关联号 | R:code:hub/qqctl.js | A:- | S:动真进程，要人看着
+check-shortcuts.mjs[XQ3T]: F:验连点三次只留一个图标，收起能清掉 | R:- | A:- | S:桌面图标有副作用，跑完要收拾
+cog-brief.mjs[XA3T]: F:判断材料命令行：按关键词取观点整理成可读材料 | R:code:hub/core/cognition/brief.js | A:- | S:只读，不写图
+cog-extract-model.mjs[XA4S]: F:模型抽观点命令行：读现成文稿出候选，可选分组 | R:code:hub/core/cognition/model-extract.js | A:- | S:需要本地模型服务
+cog-extract.mjs[XA4S]: F:把观点锚定到字幕原文的句子，证据从简介升级到原话 | R:code:hub/core/cognition/transcript.js | A:- | S:默认只看不写，要显式加开关才写
+cog-ingest.mjs[XA4S]: F:资料入库命令行：先干跑看校验，确认后才落盘 | R:code:hub/core/cognition/ingest.js | A:- | S:批准要写清人和理由
+cog-intake.mjs[XA4S]: F:一条视频到候选包的独立链路：找文稿建包，可选的拉字幕 | R:code:hub/core/cognition/intake.js | A:- | S:产物全是提议态
+cog-trace.mjs[XA3T]: F:判断留痕命令行：把一次判断写成可追溯的轨迹 | R:- | A:- | S:只追加轨迹，不改观点
+cog-view.mjs[XA3T]: F:生成认知图谱的可视化页面，落到日期命名的文件 | R:code:tools/cog-view.template.html | A:- | S:只生成页面，不改图谱
+cog-view.template.html[XA3L]: F:图谱页面的模板：字段占位、样式与绘制脚本 | R:- | A:- | S:由生成器填值，手改会被覆盖
+diag.mjs[XO3T]: F:拉一份诊断文本，可复制到剪贴板，用临时实例读同一份数据 | R:code:hub/diag.js | A:- | S:输出要脱敏
+dl-snowluma.mjs[XO3T]: F:用 Node 下载安装包，绕开被挡的 PowerShell 通道 | R:- | A:- | S:只是下载工具，不装
+e2e.mjs[TQ4S]: F:连续端到端：启动、对话、记忆、执行、对外接口、退出、重启与持久化 | R:code:hub/index.js | A:- | S:跑完要清临时目录
+gate-audit.mjs[TQ4T]: F:安全检查自动部分：监听地址、壳开关、内容策略、密钥扫描与忽略规则 | R:code:tools/security-check.mjs | A:- | S:密钥扫描用的是自己的正则
+gate6.mjs[TQ4S]: F:六类故障注入，并只用日志回答六个问题 | R:code:hub/actions.js | A:- | S:审计原文不许改写
+gen-voice-clips.mjs[XU3T]: F:批量生成几条短提示音 | R:- | A:- | S:不能在 5.1 里循环调子进程，中文参数会被降级
+graphify-bridge.mjs[XA3T]: F:Graphify 桥接命令行：默认干跑只打印映射，加开关才真写 | R:code:hub/core/cognition/graphify.js | A:- | S:真写建议先到临时目录
+injections.mjs[TQ3T]: F:一键跑全部故障注入套件，汇总结果与每套原始输出 | R:code:tools/injections.mjs | A:- | S:逐个串行，失败也要落盘
+ledger-walkthrough.mjs[TQ4M]: F:真机走查：在真壳里点一遍新入口并截图留证 | R:code:shell/ui/app.js | A:- | S:要起真壳，会抢占当前运行的实例
+live-audio-probe.mjs[TQ3T]: F:真桥联调：起中枢加真音频桥，放一段提示音看能否拿到会话 | R:code:hub/adapters/audio/index.js | A:- | S:会真的出声
+live-memory-probe.mjs[TQ3T]: F:真记忆联调：记一条再问一条，看回话里用上没 | R:code:hub/core/memory/index.js | A:- | S:用真模型，会花钱
+live-provider-probe.mjs[TQ3T]: F:用真密钥打一次真模型，验模型接口约定 | R:code:hub/ports/model-provider.js | A:- | S:只发一句话，失败非零退出
+live-tts-probe.mjs[TQ3T]: F:真语音联调：起中枢用真后端说一句，打印耗时与状态 | R:code:hub/tts-gsvi.js | A:- | S:要真服务在跑
+live-workbench-probe.mjs[TQ3T]: F:真工作台联调：起中枢读真状态并打印七格 | R:code:hub/adapters/workbench/index.js | A:- | S:工作台要开着
+media.ps1[IU5M]: F:媒体桥：读播放状态与控制，带每应用音量；视频按标题扩名纠正 | R:code:tools/DeskAudio.cs | A:- | S:必须带 UTF-8 BOM，否则 5.1 按 ANSI 读会解析失败
+migrate-memory.mjs[XD4S]: F:记忆迁移：旧事实文件迁到新的记忆文件 | R:code:hub/core/memory/index.js | A:- | S:三条验收：备份、幂等、可回滚
+model-probe.mjs[TP3T]: F:首字延迟探针：量首字耗时与吞吐，本地云端同一把尺 | R:code:hub/model/openai.js | A:- | S:可指定地址与模型
+perf.mjs[TP3T]: F:性能测量：独立进程口径量内存与处理器占用，延时走消息通道 | R:code:hub/index.js | A:- | S:spawn 真中枢，不混在同进程里算
+persona.mjs[SU5M]: F:人格的源与导出：改正本再同步到宿主的标记区 | R:code:_persona-next.md | A:- | S:直接改导出区会被下次同步覆盖
+preload-audit.mjs[TQ3T]: F:列出桥上暴露给渲染进程的每个函数并标风险 | R:code:shell/preload.cjs | A:- | S:只看暴露面
+probe-audio.ps1[XQ2T]: F:探针：列出当前音频会话数 | R:code:tools/DeskAudio.cs | A:- | S:只读
+probe-smtc.ps1[XQ2T]: F:探针：这台机器的 5.1 能不能拿到媒体传输控制 | R:- | A:- | S:只读不改任何东西
+probe-snowluma.mjs[XO2T]: F:从镜像页里挖发布标签与资产名 | R:- | A:- | S:只探测
+probe-snowluma2.mjs[XO2T]: F:找可下载来源：包仓库、官网与镜像接口 | R:- | A:- | S:只探测
+probe-standalone.mjs[XQ2T]: F:对照组：在普通进程里跑同一套四组探针，不经中枢 | R:code:hub/adapters/workbench/probe.js | A:- | S:只为对比
+qq-direct.mjs[TQ4S]: F:假装对端客户端连上 QQ 端口，灌事件看回什么 | R:code:hub/adapters/qq/index.js | A:- | S:不动真 QQ
+regress.mjs[TQ3T]: F:全量回归跑一遍：契约、故障注入与全部套件，逐条报结果 | R:code:tools/injections.mjs | A:- | S:不遇错即停，要看完整清单
+security-check.mjs[TQ3T]: F:安全证据：绑定、脱敏与认证，认证部分真打一次 | R:code:hub/gateway.js | A:- | S:无凭证必须被拒
+shell-checks.mjs[TQ4S]: F:壳侧自检三连：确认超时可见、退出超时回收、正常退出收到回执 | R:code:shell/main.js | A:- | S:只有真起壳才验得到
+system.ps1[XQ3T]: F:系统音量亮度小工具，给模型的执行工具用 | R:- | A:- | S:改的是真正的主音量
+test-hub.mjs[TQ3T]: F:测试用中枢启动器：读配置、打印端口并保持运行，输入关闭即退 | R:code:hub/index.js | A:- | S:只能被测试脚本拉起
+diary-backfill.mjs[XD5T]: F:按天补写日记：汇总四来源、调模型、缺哪写哪 | R:code:hub/core/diary/sources.js | A:- | S:默认不覆盖已有日记；材料不足 3 条跳过；--dry 只统计不调模型
+codegraph-sync.ps1[XD3T]: F:提交后同步 CodeGraph 索引，日志落 data/logs | R:- | A:- | S:必须带 UTF-8 BOM，否则 PS 5.1 按 ANSI 读会语法错；没索引就静默退出
+live-tools-probe.mjs[XO4S]: F:真机探针：测裸端点是否收 tools 及中枢侧规格回灌与降级 | R:code:hub/model/openai.js | A:- | S:只读探测不改配置；跑真机要联网与真密钥
+scan-apps.mjs[XO4S]: F:注册表扫描本机软件生成桌面白名单候选，默认预览，--apply 才写配置并备份 | R:code:config/hub.json | A:- | S:过滤卸载器/安装包/危险命令并规范化路径；默认绝不改动配置
+
+===/<repository>/tools/ui-preview/===
+main.cjs[AU5M]: F:离线预览壳：加载同一份页面、复用真桥、用假数据应答，截图存盘 | R:code:shell/ui/index.html | A:- | S:不连中枢、不碰正在跑的桌面；窗口要不透明才能截图
+
+===/<repository>/hub/core/files/===
+index.js[DP5M]: F:文件读写：读/写/改/列/搜，两档权限（工作区/整机） | R:- | A:- | S:整机模式只放开根限制，禁区与 realpath 仍然生效；跨盘绝对路径只在整机模式认
+
+===/<repository>/hub/core/mcp/===
+client.js[IN5S]: F:MCP stdio 客户端：起进程、握手、超时、退出清理 | R:- | A:- | S:子进程退出要把在途请求一起 reject 并作废 ready，否则下一次会发进死进程
+index.js[IN5T]: F:MCP 管理器：按配置惰性起服务器，掉平成 mcp_tools / mcp_call | R:code:hub/core/mcp/client.js | A:- | S:启动预热不阻塞；某个服务器起不来只影响它自己，不能拖垮中枢
+
+===/<repository>/hub/core/reminders/===
+inbox.js[DM4T]: F:提醒投递口：别的进程写 inbox.jsonl 一行，中枢记成便笺 | R:- | A:- | S:处理后必须改名归档，否则同一行会被反复记；一行失败不影响其余行
+
+===/<repository>/hub/core/watch/===
+index.js[IN5S]: F:盯盘：盘中定时取数，条件触发才念；支持运行时增删 | R:- | A:- | S:状态与条目都要落盘；运行时加的走 persist 回调，不写回 config
+
+===/<repository>/hub/core/mailbox/===
+index.js[DM4T]: F:任务信箱：把活写成 task-*.json，等 DSH 下次会话读走 | R:- | A:- | S:只追加文件不启动进程；坏文件跳过不影响其余；一条一个文件免得并发写坏
+
+===/<repository>/hub/core/env/===
+local.js[IN5S]: F:本机环境预提交：注册表 PATH 合并、白名单工具链探测、指纹缓存 | R:- | A:- | S:进程 PATH 是启动快照，必须叠注册表 Machine/User；指纹要同时包含目录与命中文件的 路径/大小/时间
+
+===/<repository>/.workbuddy/memory/===
+2026-11-24.md[SW3T]: F:当日工作日志：tts_synth、TTS 提示词纠错、桌面路径重定向、换模型跳过哑预设、径向盘三轮整理的经过与教训 | R:- | A:- | S:append-only 的流水账，不是需求定稿；教训条目是给后续会话的防踩坑提示
+
+===/<repository>/docs/evidence/2026-11-23/===
+summary.json[SO4S]: F:2026-11-23 回归证据汇总：各 test 用例的通过数、总数与退出码，附日志路径 | R:- | A:- | S:是某一天的证据快照，不是实时状态；判定当前健康要看最新日期的 summary
+
+===/<repository>/docs/evidence/2026-11-24/===
+summary.json[SO4S]: F:2026-11-24 回归证据汇总：各 test 用例的通过数、总数与退出码，附日志路径 | R:- | A:- | S:是某一天的证据快照，不是实时状态；判定当前健康要看最新日期的 summary
+
+===/<repository>/hub/core/app-watch/===
+index.js[IP5S]: F:应用使用观察器：扫有主窗口的进程，记 exe 见过几次，把新软件自动写进桌面白名单 | R:- | A:- | S:窗口标题只用于过滤不落盘（含文档名/聊天对象属隐私）；危险命令、系统组件、安装包、她自己的进程一律不学；可用 learnApps=false 一键关掉
+
+===/<repository>/hub/core/plan/===
+index.js[OW4S]: F:任务表：建计划、逐步推进、收尾提议，状态落 data/plans.json | R:- | A:- | S:只提议收尾，是否结束仍由人定；提议的每一步不可越过权限直接执行

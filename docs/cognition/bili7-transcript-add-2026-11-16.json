@@ -1,0 +1,19 @@
+{
+  "package": "bili7-transcript-add-2026-11-16",
+  "note": "只有字幕正文才有的硬信息（PISA 篇）。观点归属 UP 主；证据指到具体句号。",
+  "sources": [],
+  "claims": [
+    { "id": "c-ai-3", "text": "PISA 这轮覆盖 91 个国家和地区、超过 76 万名 15 岁学生，每三年一轮；上一轮 2022 年 AI 还没普及。", "source": { "kind": "web", "ref": "BV1z1YV6REDU" }, "sourceRefs": ["s-ai-stu"], "attribution": { "kind": "source", "ref": "s-ai-stu" }, "stance": "asserts", "scope": "AI·教育", "confidence": 0.85 },
+    { "id": "c-ai-4", "text": "在每天用 AI 的学生里，老师常要求核验 AI 信息时，科学成绩高 13 分——是相关性，不能倒推成训练就涨分。", "source": { "kind": "web", "ref": "BV1z1YV6REDU" }, "sourceRefs": ["s-ai-stu"], "attribution": { "kind": "source", "ref": "s-ai-stu" }, "stance": "asserts", "scope": "AI·教育", "confidence": 0.85 },
+    { "id": "c-ai-5", "text": "重度用 AI（每天或几乎每天）不到 20%，轻度用（每周一两次）不差于不用的人。", "source": { "kind": "web", "ref": "BV1z1YV6REDU" }, "sourceRefs": ["s-ai-stu"], "attribution": { "kind": "source", "ref": "s-ai-stu" }, "stance": "asserts", "scope": "AI·教育", "confidence": 0.8 }
+  ],
+  "evidence": [
+    { "id": "e-ai-3", "claimId": "c-ai-3", "kind": "web", "ref": "BV1z1YV6REDU", "sourceRef": "s-ai-stu", "locator": "字幕 第7句", "excerpt": "这一轮PISA覆盖了91个国家和地区超过了76万名15岁的学生" },
+    { "id": "e-ai-4", "claimId": "c-ai-4", "kind": "web", "ref": "BV1z1YV6REDU", "sourceRef": "s-ai-stu", "locator": "字幕 第18句", "excerpt": "如果老师经常要求他们去判断AI生成的信息到底对不对他们的科学成绩还呈现出了高13分的关联" },
+    { "id": "e-ai-5", "claimId": "c-ai-5", "kind": "web", "ref": "BV1z1YV6REDU", "sourceRef": "s-ai-stu", "locator": "字幕 第16句", "excerpt": "86%的学生一年当中至少用过一次但是重度使用AI的学生也是不多的每天使用或者几乎每天使用的学生目前还不到20%" }
+  ],
+  "relations": [
+    { "id": "r-ai3-ai2", "from": "c-ai-3", "to": "c-ai-2", "type": "SUPPORTS", "scopeNote": "同一份 PISA 报告：范围与样本", "confidence": 0.7 },
+    { "id": "r-ai3-ai5", "from": "c-ai-3", "to": "c-ai-5", "type": "SUPPORTS", "scopeNote": "同一份报告的分层数据", "confidence": 0.7 }
+  ]
+}

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>正在放</title>
+<style>
+  :root {
+    --spacing-1: 4px; --spacing-2: 8px; --spacing-3: 12px; --spacing-4: 16px;
+    --radius-panel: 14px; --radius-row: 10px;
+    --panel: #101820; --panel-2: #0b1219;
+    --ink: #e8eef4; --mute: #8ea3b8; --line: rgba(120, 170, 210, .16);
+    --accent: #5fae8a; --accent-dim: rgba(95, 174, 138, .18);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #111214; font: 13px/1.5 "Microsoft YaHei", sans-serif; color: var(--ink); overflow: hidden; }
+  #panel {
+    height: 100%;
+    background: linear-gradient(160deg, var(--panel), var(--panel-2));
+    border: 0; border-radius: 0;
+    padding: var(--spacing-3) var(--spacing-4); box-shadow: 0 12px 32px rgba(0,0,0,.45);
+    display: flex; flex-direction: column;
+  }
+  header { -webkit-app-region: drag; display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-2); padding-bottom: var(--spacing-2); border-bottom: 1px solid var(--line); }
+  header .t { font-size: 12.5px; letter-spacing: .3px; color: var(--mute); }
+  #close { -webkit-app-region: no-drag; background: none; border: 0; color: var(--mute); font-size: 15px; cursor: default; padding: 0 var(--spacing-1); }
+  #close:hover { color: var(--ink); }
+  #rows { display: flex; flex-direction: column; gap: var(--spacing-2); padding-top: var(--spacing-2); flex: 1; min-height: 0; overflow: auto; }
+  .sec { font-size: 11px; color: var(--mute); letter-spacing: .3px; margin: 2px 0 0; }
+  .row { padding: var(--spacing-2); border-radius: var(--radius-row); background: rgba(255,255,255,.02); }
+  .top { display: flex; align-items: center; gap: var(--spacing-2); min-width: 0; }
+  .kind { flex: 0 0 auto; font-size: 11px; color: var(--accent); border: 1px solid var(--accent-dim); border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+  .title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .app { flex: 0 1 auto; min-width: 0; max-width: 96px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11px; color: var(--mute); }
+  .ctl { display: flex; align-items: center; gap: var(--spacing-2); margin-top: var(--spacing-2); min-width: 0; }
+  .ctl button { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: default; font-size: 12px; }
+  .ctl button:hover { border-color: var(--accent-dim); color: var(--accent); }
+  input[type=range] { -webkit-app-region: no-drag; -webkit-appearance: none; appearance: none; height: 4px; border-radius: 999px; background: rgba(255,255,255,.12); outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); cursor: default; }
+  input[type=range]:disabled { opacity: .35; }
+  .seek { flex: 1; min-width: 0; }
+  .vol { width: 72px; flex: 0 0 auto; }
+  .meta { display: flex; justify-content: flex-end; margin-top: var(--spacing-1); font-size: 11px; color: var(--mute); font-variant-numeric: tabular-nums; }
+  .time { white-space: nowrap; }  .empty { color: var(--mute); font-size: 12px; padding: var(--spacing-2) 0; }
+
+  /* 跟随主壳的色调：2026-12-03 23:46 起赛博 + 雾蓝 + 薄荷 + 蓝灰 + 粉樱 */
+  body[data-theme="mist"] {
+    background: #f2f6fa; --panel: #ffffff; --panel-2: #f7f9fc;
+    --ink: #34465d; --mute: #78899e; --line: rgba(129,153,189,.18);
+    --accent: #526e96; --accent-dim: rgba(129,153,189,.16);
+  }
+  body[data-theme="mist"] #panel { background: #ffffff; border-color: #dce5f0; box-shadow: 0 18px 50px rgba(40,60,65,.10); }
+  body[data-theme="mint"] {
+    background: #f3f8f5; --panel: #ffffff; --panel-2: #f7fbf8;
+    --ink: #30483a; --mute: #718579; --line: rgba(111,159,134,.18);
+    --accent: #426b51; --accent-dim: rgba(111,159,134,.16);
+  }
+  body[data-theme="mint"] #panel { background: #ffffff; border-color: #d9e8dd; box-shadow: 0 18px 50px rgba(40,60,65,.10); }
+  body[data-theme="slate"] {
+    background: #dae4ee; --panel: #f4f8fc; --panel-2: #e8f0f8;
+    --ink: #243b54; --mute: #6c8399; --line: rgba(91,143,188,.2);
+    --accent: #3f709e; --accent-dim: rgba(91,143,188,.18);
+  }
+  body[data-theme="slate"] #panel { background: #f4f8fc; border-color: #b9cfe2; box-shadow: 0 18px 50px rgba(40,60,85,.12); }
+  body[data-theme="blush"] {
+    background: #fff0f3; --panel: #fff8fa; --panel-2: #ffe9ef;
+    --ink: #6b3543; --mute: #9c6a7a; --line: rgba(245,124,154,.22);
+    --accent: #e05b7b; --accent-dim: rgba(245,124,154,.18);
+  }
+  body[data-theme="blush"] #panel { background: #fff8fa; border-color: #f3bccb; box-shadow: 0 18px 50px rgba(120,50,70,.10); }
+  /* 赛博：跟信息卡同一套霓虹 HUD */
+  body[data-theme="cyber"] {
+    background: #021019; --panel: rgba(4,20,28,.97); --panel-2: rgba(2,11,17,.99);
+    --ink: #d9f7ff; --mute: #6fa7b8; --line: rgba(69,230,245,.2);
+    --accent: #35e0f0; --accent-dim: rgba(53,224,240,.2);
+  }
+  body[data-theme="cyber"] #panel {
+    background: repeating-linear-gradient(0deg, rgba(53,224,240,.025) 0 1px, transparent 1px 4px), linear-gradient(160deg, var(--panel), var(--panel-2));
+    border: 1px solid rgba(53,224,240,.4); border-radius: 4px; box-shadow: 0 0 18px rgba(53,224,240,.12);
+  }
+  body[data-theme="cyber"] header { border-bottom-color: rgba(53,224,240,.3); }
+  body[data-theme="cyber"] header .t { color: #45e6f5; letter-spacing: 1px; }
+  body[data-theme="cyber"] .row { background: rgba(53,224,240,.035); border: 1px solid rgba(53,224,240,.12); border-radius: 4px; }
+  body[data-theme="cyber"] .ctl button { border-radius: 4px; border-color: rgba(53,224,240,.35); color: #d9f7ff; }
+  body[data-theme="cyber"] .ctl button:hover { border-color: #45e6f5; color: #45e6f5; }
+  body[data-theme="cyber"] input[type=range]::-webkit-slider-thumb { background: #35e0f0; box-shadow: 0 0 8px rgba(53,224,240,.6); }
+
+  /* 原生缩放了，手柄只留提示 */
+  #rows::-webkit-scrollbar { width: 6px; }
+  #rows::-webkit-scrollbar-thumb { background: rgba(140,170,200,.25); border-radius: 3px; }
+  #rows::-webkit-scrollbar-track { background: transparent; }
+  .mrz { display: none !important; }
+  .mrz { position: fixed; z-index: 50; -webkit-app-region: no-drag; }
+  .mrz-e { right: 0; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+  .mrz-s { bottom: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
+  .mrz-se { right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize;
+    background: linear-gradient(135deg, transparent 45%, rgba(255,255,255,.2) 46%, rgba(255,255,255,.2) 54%, transparent 55%); }
+  #master { display: flex; align-items: center; gap: var(--spacing-2); padding-top: var(--spacing-2); }
+  #master .k { font-size: 11px; color: var(--mute); white-space: nowrap; }
+  #masterVol { flex: 1; min-width: 0; }
+  #masterVal { font-size: 11px; color: var(--mute); width: 3.4em; text-align: right; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+  <section id="panel">
+    <header><span class="t">正在放</span><button id="close" type="button" title="收起">×</button></header>
+    <div id="master">
+      <span class="k">系统音量</span>
+      <input id="masterVol" type="range" min="0" max="100" value="100" />
+      <span id="masterVal">—</span>
+    </div>
+    <div id="rows"></div>
+  </section>
+  <script src="media.js"></script>
+  <div class="mrz mrz-e" data-dir="e"></div>
+  <div class="mrz mrz-s" data-dir="s"></div>
+  <div class="mrz mrz-se" data-dir="se"></div>
+</body>
+</html>
+
+

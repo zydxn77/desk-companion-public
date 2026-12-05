@@ -1,0 +1,2733 @@
+/* 三种形态（与 main.js 的 LAYOUTS 一一对应，改一边要改另一边）：
+     collapsed 180×180  dot 中心 (90,90)
+     card      380×460  dot 中心 (190,396)
+     ring      700×700  dot 中心 (350,350)
+   整页透明 —— 别给 body 加背景色，那会把窗口变成一块黑玻璃。
+   2026-12-03 19:35：按用户要求，按钮/格子一律用默认箭头光标 —— 手形光标在透明无框窗上
+   进出时会多一次重绘，鼠标停在按钮上看着就是闪一下。拖拽/框选的 grab、crosshair 保留。 */
+
+:root {
+  --ink: #e8eef3;
+  --mute: #93a3b3;
+  --glow: #8fd0ff;
+  --ok: #7fd8a8;
+  --warn: #ffd479;
+  --bad: #ff8f8f;
+  --off: #6b7a88;
+  /* 列表行高：信息卡「列表行高」滑块改写它，24–56px 步进 2px，默认 32px。
+     列表字号跟着行高走，32px 行高对应 12.5px 字，避免行变高字还那么小。 */
+  /* 面板字号倍率：只放大文字，不改窗口尺寸/间距；由渲染层 applyPanelFontValue 写入 */
+  --panel-font-scale: 1;
+  --list-row-h: 32px;
+  --list-row-font: 12.5px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+  background: transparent;
+  user-select: none; -webkit-user-select: none; cursor: default;
+  font-family: var(--font); font-size: calc(12px * var(--panel-font-scale, 1)); line-height: 1.45;
+  color: var(--ink);
+}
+/* 2026-12-04：壳整体禁选是为了拖动不误选，但输入栏必须能选中文字，
+   否则系统原生右键菜单里「复制」是灰的。所有输入框/文本域显式放开。 */
+input, textarea { user-select: text !important; -webkit-user-select: text !important; }
+
+#stage { position: relative; width: 100%; height: 100%; }
+
+/* —— 圆标与虚线圈：位置由 .mode-* 决定 —— */
+#dot {
+  position: absolute; width: 64px; height: 64px; border-radius: 50%;
+  display: grid; place-items: center;
+  background:
+    radial-gradient(circle at 34% 30%, var(--sheen), transparent 55%),
+    radial-gradient(circle at 50% 55%, var(--dot-core), var(--dot-edge) 72%);
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
+  box-shadow: 0 0 0 1px var(--field-strong), 0 10px 26px rgba(0, 0, 0, 0.42), 0 0 18px rgba(var(--accent-rgb), 0.14);
+}
+#dot.offline {
+  border-color: rgba(var(--bad-rgb), 0.45);
+  box-shadow: 0 0 0 1px var(--field-strong), 0 10px 26px rgba(0, 0, 0, 0.42), 0 0 18px rgba(var(--bad-rgb), 0.18);
+}
+
+#glyph {
+  font-size: calc(22px * var(--panel-font-scale, 1)); letter-spacing: 1px; color: var(--glow); opacity: 0.9;
+  text-shadow: 0 0 10px rgba(var(--accent-rgb), 0.45);
+  pointer-events: none;
+}
+/* 自定义头像的「框」单独一层：阴影和内描边挂在框上，换图片照样立体。
+   外投影取深绿灰（不用纯黑，避免脏），内描边走 ::after 盖在图片之上，
+   模拟环境光打在玉石/玻璃贴片边缘。 */
+#dotAvatarFrame {
+  position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px);
+  border-radius: 50%; display: none; pointer-events: none;
+}
+#dotImg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  border-radius: inherit; object-fit: cover; display: none; pointer-events: none;
+}
+body.has-dotimg #dotAvatarFrame {
+  display: block;
+  box-shadow: 0 3px 10px rgba(26, 44, 35, 0.22);
+}
+body.has-dotimg #dotImg { display: block; }
+#dotAvatarFrame::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.34),
+    inset 0 1px 3px rgba(255, 255, 255, 0.16);
+}
+body.has-dotimg #glyph { display: none; }
+/* 圆标右下角小泡：2026-11-28 缩到 10px，只当「中枢状态」指示，不再开信息卡。
+   状态由 renderStatus 挂的 body.hub-* 类换色；切换只出一行文字徽标，不做闪烁/循环动画。 */
+#cardBubble {
+  position: absolute; right: -3px; bottom: -3px; z-index: 2;
+  width: 10px; height: 10px; padding: 0; border-radius: 50%;
+  border: 1px solid rgba(70,242,168,.95);
+  background: radial-gradient(circle at 40% 35%, #b9ffe0, #3ecf91 65%);
+  box-shadow: 0 0 7px rgba(70,242,168,.6);
+  cursor: default; -webkit-app-region: no-drag;
+  /* 三个小控件的位移/缩放由 app.js 用 inline left/top/transform 驱动 */
+  touch-action: none; transform-origin: 50% 50%;
+}
+body.hub-connecting #cardBubble {
+  border-color: rgba(240,198,116,.95);
+  background: radial-gradient(circle at 40% 35%, #fff0c9, #d8a94b 65%);
+  box-shadow: 0 0 7px rgba(240,198,116,.55);
+}
+body.hub-offline #cardBubble {
+  border-color: rgba(255,107,107,.95);
+  background: radial-gradient(circle at 40% 35%, #ffd0d0, #d9534f 65%);
+  box-shadow: 0 0 7px rgba(255,107,107,.55);
+}
+#cardBubble:hover { filter: brightness(1.25); }
+body.mode-ring #cardBubble, body.dock-pill #cardBubble,
+body.mode-ring #hubBadge, body.dock-pill #hubBadge { display: none; }
+/* 极简状态徽标：只有一行字，不常驻、不闪 */
+#hubBadge {
+  position: absolute; right: -6px; bottom: 14px; z-index: 3;
+  white-space: nowrap; pointer-events: none;
+  color: #e8eef4; background: rgba(10,16,22,.88);
+  border: 1px solid #33465c; border-radius: 6px; padding: 2px 7px;
+  font-family: "Microsoft YaHei", sans-serif; font-size: calc(11px * var(--panel-font-scale, 1)); line-height: 1.4;
+  -webkit-app-region: no-drag;
+}
+#hubBadge[hidden] { display: none; }
+/* 2026-12-02：两个缩略开关。蓝泡泡=划词工具条（放在绿泡与对话栏缩略的连线中点，
+   不压头像），小对话栏=快捷对话栏（圆标下方）。都挂在 #dot 内跟着圆标走；
+   径向盘/贴边胶囊态藏掉，免得挡住盘和细条。 */
+#dotQuick {
+  position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  z-index: 5; -webkit-app-region: no-drag; touch-action: none; transform-origin: 50% 50%;
+}
+#dotQuick button, #selToolBubble { cursor: default; -webkit-app-region: no-drag; padding: 0; touch-action: none; }
+/* 蓝泡泡：12px，落在绿泡中心(62,62) 与缩略条中心(32,76.5) 的中点 (47,69)，
+   即头像下方的空位，不再压住桌面图标。 */
+#selToolBubble {
+  position: absolute; left: calc(50% + 9px); top: calc(100% - 1px); z-index: 6;
+  width: 12px; height: 12px; border-radius: 50%;
+  border: 1px solid rgba(120, 200, 255, .9);
+  background: radial-gradient(circle at 36% 32%, #e8f6ff, #4aa8ff 62%, #1d6fd0);
+  box-shadow: 0 0 7px rgba(74, 168, 255, .7);
+  transition: opacity .15s ease, box-shadow .15s ease, filter .15s ease;
+}
+#selToolBubble::after {
+  content: ""; display: block; width: 3px; height: 3px; margin: 2px auto;
+  border-radius: 50%; background: rgba(255,255,255,.9);
+}
+#selToolBubble.off {
+  opacity: .38; filter: grayscale(.75);
+  box-shadow: none; border-color: rgba(150,170,190,.6);
+}
+#selToolBubble:hover { filter: brightness(1.2); }
+#quickBarMini {
+  position: relative; width: 26px; height: 13px; border-radius: 4px;
+  border: 1px solid rgba(var(--accent-rgb), .55);
+  background: linear-gradient(180deg, rgba(30,44,60,.96), rgba(14,22,32,.96));
+  box-shadow: 0 0 0 1px rgba(0,0,0,.45), 0 0 8px rgba(var(--accent-rgb), .25);
+  transition: opacity .15s ease, box-shadow .15s ease;
+}
+.mini-line {
+  position: absolute; left: 4px; top: 4px; width: 13px; height: 2px; border-radius: 2px;
+  background: rgba(210,230,245,.75);
+}
+.mini-send {
+  position: absolute; right: 3px; top: 3px; width: 5px; height: 5px; border-radius: 2px;
+  background: rgb(var(--accent-rgb));
+}
+#quickBarMini:not(.on) { opacity: .55; box-shadow: 0 0 0 1px rgba(0,0,0,.45); }
+#quickBarMini.on { box-shadow: 0 0 0 1px rgba(0,0,0,.45), 0 0 10px rgba(var(--accent-rgb), .6); }
+#quickBarMini:hover { filter: brightness(1.2); }
+body.mode-ring #dotQuick, body.dock-pill #dotQuick,
+body.mode-ring #selToolBubble, body.dock-pill #selToolBubble { display: none; }
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+/* —— 圆标眨眼：借鉴 NagaAgent 悬浮球的 5 帧序列帧眨眼 ——
+   5 帧（睁→半闭→闭→半闭→睁）各 70ms，只压扁圆标内容（字/头像），不动 #dot 自身的
+   transform: scale(var(--dot-scale))，所以缩放与位置都不受影响。
+   JS 每隔 15~30 秒随机触发一次，打游戏不打扰；body.dot-no-blink 可关。 */
+@keyframes dotBlink {
+  0%   { transform: scaleY(1); }
+  20%  { transform: scaleY(0.5); }
+  40%  { transform: scaleY(0.08); }
+  60%  { transform: scaleY(0.5); }
+  80%, 100% { transform: scaleY(1); }
+}
+body:not(.dot-no-blink) #dot.blinking #glyph,
+body:not(.dot-no-blink) #dot.blinking #dotImg {
+  animation: dotBlink 350ms steps(5, end) 1;
+  transform-origin: 50% 50%;
+}
+/* 她回话时光晕脉冲：一次性 420ms，不循环。 */
+@keyframes dotPulse {
+  0%   { box-shadow: 0 0 0 1px var(--field-strong), 0 10px 26px rgba(0,0,0,.42), 0 0 18px rgba(var(--accent-rgb),.14); }
+  45%  { box-shadow: 0 0 0 1px var(--field-strong), 0 10px 26px rgba(0,0,0,.42), 0 0 34px rgba(var(--accent-rgb),.62); }
+  100% { box-shadow: 0 0 0 1px var(--field-strong), 0 10px 26px rgba(0,0,0,.42), 0 0 18px rgba(var(--accent-rgb),.14); }
+}
+#dot.replying { animation: dotPulse 420ms ease-out 1; }
+body.dock-pill #dot.blinking #glyph, body.dock-pill #dot.blinking #dotImg { animation: none; }
+
+#hint {
+  position: absolute; width: 64px; height: 64px; border-radius: 50%;
+  border: 1px dashed rgba(var(--accent-rgb), 0.28); pointer-events: none;
+}
+
+/* 折叠态：圆标居中（窗口会随图标变大而长大，居中才能不裁边） */
+body.mode-collapsed #dot, body.mode-collapsed #hint {
+  left: 50%; top: 50%; margin-left: -32px; margin-top: -32px;
+}
+body.mode-card #dot, body.mode-card #hint { left: auto; right: 24px; top: 50%; margin-top: -32px; }
+body.mode-card.side-right #dot, body.mode-card.side-right #hint { left: 24px; right: auto; }
+body.mode-card.side-right #card { left: 120px; }
+/* 环窗与折叠窗都是 700×700：两种形态统一用 50% + (-32) 定位，圆心都在 (350,350)。
+   以前环态写死 left:318/top:318 且 margin 归 0，收盘切回折叠态时 left 瞬切、
+   margin-left/top 却走 150ms 过渡 —— 图标会横跳 32px（2026-11-25 用户报的跳跃）。 */
+body.mode-ring #dot, body.mode-ring #hint { left: 50%; top: 50%; margin-left: -32px; margin-top: -32px; }
+body.mode-ring #hint { display: none; }
+
+/* 短提示：动作结果、通知、确认提示都走这里（三形态都有） */
+#toast {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translate(-50%, 6px);
+  max-width: 86%;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--scrim);
+  border: 1px solid rgba(var(--accent-rgb), 0.22);
+  color: var(--ink);
+  font-size: calc(12px * var(--panel-font-scale, 1));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  pointer-events: none;
+}
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
+#toast.ok { color: var(--ok); border-color: rgba(var(--ok-rgb), 0.4); }
+#toast.bad { color: var(--bad); border-color: rgba(var(--bad-rgb), 0.4); }
+#toast.warn { color: var(--warn); border-color: rgba(var(--warn-rgb), 0.4); }
+/* 折叠态窗口现在是 700（与盘同尺寸，开盘不再 resize），toast 不能再钉窗口底 —— 钉在圆标下面 */
+body.mode-collapsed #toast { bottom: auto; top: calc(50% + 52px); }
+/* 面板窗例外：折叠态的「圆标下方」在面板窗里正好是画面中间，会盖住正文（V2 #5 走查截图里抓到的）。
+   面板窗里钉回底部。 */
+body:is([data-view="card"],[data-view="chat"],[data-view="memory"],[data-view="history"],[data-view="ledger"],[data-view="editor"]) #toast {
+  top: auto; bottom: 12px;
+}
+
+/* —— 主题化确认框（替代原生 confirm；跟随 body[data-theme] 的令牌）—— */
+#confirmMask {
+  position: fixed; inset: 0; z-index: 90; display: grid; place-items: center;
+  background: rgba(0, 0, 0, 0.34); pointer-events: auto;
+}
+#confirmMask.hidden { display: none; }
+#confirmBox {
+  width: min(300px, calc(100% - 28px));
+  padding: 16px 16px 12px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, var(--panel-solid-a), var(--panel-solid-b));
+  border: 1px solid rgba(var(--accent-rgb), 0.34);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 22px rgba(var(--accent-rgb), 0.12);
+  color: var(--ink);
+}
+#confirmTitle {
+  font-size: calc(13px * var(--panel-font-scale, 1)); font-weight: 600; color: var(--glow);
+  padding-bottom: 8px; margin-bottom: 10px;
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.16);
+}
+#confirmText { font-size: calc(12px * var(--panel-font-scale, 1)); line-height: 1.6; color: var(--ink); }
+#confirmInput {
+  display: block; width: 100%; margin-top: 10px; padding: 7px 10px; box-sizing: border-box;
+  font: inherit; font-size: calc(12px * var(--panel-font-scale, 1)); color: var(--ink);
+  background: var(--tint); border: 1px solid var(--line-2); border-radius: 8px; outline: none;
+}
+#confirmInput:focus { border-color: rgba(var(--accent-rgb), 0.55); }
+#confirmInput[hidden] { display: none; }
+#confirmBtns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+#confirmBtns button {
+  font: inherit; font-size: calc(11px * var(--panel-font-scale, 1)); padding: 6px 14px; border-radius: 8px; cursor: default;
+  color: var(--ink); background: var(--tint); border: 1px solid var(--line-2);
+}
+#confirmBtns button:hover { border-color: rgba(var(--accent-rgb), 0.45); }
+#confirmBtns button.primary {
+  color: var(--on-accent); background: rgba(var(--accent-rgb), 0.85); border-color: transparent;
+}
+#confirmBtns button.primary:hover { background: rgb(var(--accent-rgb)); }
+
+/* —— 信息卡 —— */
+#card {
+  position: absolute; left: 16px; top: 16px; width: 340px; height: auto; display: flex; flex-direction: column;
+  padding: 12px 14px; border-radius: 14px;
+  background: linear-gradient(160deg, var(--panel-a), var(--panel-b));
+  border: 1px solid rgba(var(--accent-rgb), 0.22);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5), 0 0 20px rgba(var(--accent-rgb), 0.08);
+  opacity: 0; transform: translateY(8px) scale(0.98); pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+/* 2026-11-28 用户定：不要透明显隐。开出即常亮，鼠标进出不再改 opacity；
+   关闭只走卡头 × / 右键 / Esc，不靠「移开就淡出」。 */
+#card.on { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+
+#cardHead {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-size: calc(13px * var(--panel-font-scale, 1)); color: var(--glow); padding-bottom: 8px;
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.14);
+}
+/* 卡片顶部时钟：日期+时分，字号加大让一眼能看清；hover 出农历（title 由 JS 实时算）。 */
+#cardTime { font-size: calc(14px * var(--panel-font-scale, 1)); color: var(--mute); font-variant-numeric: tabular-nums; cursor: default; }
+/* 2026-11-14 改（refactoring-ui）：摘要才是这张卡的内容，标题只是标签 ——
+   把层级给它：15px / 600，标题留在 13px 的弱色。以前两者几乎同权。 */
+#cardSummary { margin: 10px 0 14px; font-size: calc(15px * var(--panel-font-scale, 1)); font-weight: 600; line-height: 1.45; min-height: 22px; }
+#cardGrid { display: grid; grid-template-columns: 1fr; gap: 0; margin-top: 2px; }
+/* 一行一个「标签 … 值」，**不再给每行套盒子**：
+   七行各带底色+边框，堆起来像表格线框，也把 65px 的高度耗在描边上。 */
+.cell {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 0;
+  border-radius: 0; background: none; border: none;
+}
+.cell .k { color: var(--mute); white-space: nowrap; font-size: calc(12px * var(--panel-font-scale, 1)); }
+.cell .v {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  /* 工作台那种一整句话的值不能把格子撑破：最多两行、超出省略 */
+  min-width: 0;
+  max-width: 62%;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  line-height: 1.35;
+  word-break: break-word;
+  font-size: calc(13px * var(--panel-font-scale, 1)); font-weight: 500; color: var(--ink);
+}
+/* 值默认就是正文色 —— **只有异常才上色**。
+   以前正常值也是绿的，七行里五种颜色同时在喊，等于什么都没喊出来。 */
+.cell.ok .v { color: var(--ink); }
+.cell.warn .v { color: var(--warn); }
+.cell.bad .v { color: var(--bad); }
+.cell.off .v { color: var(--off); }
+
+/* 七行其实是两组：前三行「她现在的状态」，后四行「今天用了多少」。
+   不用加小标题，靠组间距断开就够了（组间多 12px，组内 8px）。 */
+.cell[data-k="replies"] { margin-top: 12px; }
+
+/* —— 设置行：底部胶囊按钮改成「标签｜当前值」的 cell 行（点击展开选项浮层）—— */
+#cardSettings {
+  margin-top: 10px;
+  border-top: 1px solid rgba(var(--accent-rgb), 0.14);
+  padding-top: 4px;
+}
+.cell.setting {
+  width: 100%; font: inherit; text-align: left; cursor: default;
+  background: none; border: none; border-radius: 0;
+  -webkit-app-region: no-drag;
+}
+.cell.setting:hover { background: rgba(var(--accent-rgb), 0.08); }
+.cell.setting .k { color: var(--mute); }
+.cell.setting .v { color: var(--ink); }
+.cell.setting .v::after { content: " ›"; color: var(--mute); font-size: calc(11px * var(--panel-font-scale, 1)); }
+.cell.setting.on .v { color: var(--ok, #4cb782); }
+.cell.setting.warn .v { color: var(--warn, #e1be6e); }
+
+/* —— 通用选项浮层：点设置行填入选项，跟 audioOutEditor 同款 —— */
+#setOptEditor {
+  position: absolute; inset: 0; padding: 12px 14px;
+  border-radius: 14px; display: none; flex-direction: column;
+  background: linear-gradient(160deg, var(--panel-solid-a), var(--panel-solid-b));
+  border: 1px solid rgba(var(--accent-rgb), 0.24);
+  z-index: 5;
+}
+#setOptEditor.on { display: flex; }
+#setOptEditor .head {
+  display: flex; justify-content: space-between; align-items: center;
+  color: var(--glow); font-size: calc(13px * var(--panel-font-scale, 1)); padding-bottom: 8px;
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.14);
+}
+#setOptEditor .head button {
+  background: none; border: none; color: var(--mute); font-size: calc(16px * var(--panel-font-scale, 1));
+  cursor: default; padding: 0 4px; line-height: 1;
+}
+#setOptEditor .head button:hover { color: var(--ink); }
+#setOptList {
+  list-style: none; margin: 8px 0 0; padding: 0; overflow-y: auto; flex: 1;
+  display: flex; flex-direction: column; gap: 3px;
+}
+#setOptList button {
+  display: block; width: 100%; text-align: left;
+  background: var(--tint-soft); border: 1px solid transparent;
+  border-radius: 8px; color: var(--ink); padding: 8px 10px;
+  cursor: default; font: inherit; font-size: calc(var(--list-row-font) * var(--panel-font-scale, 1));
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  /* 2026-12-03：不再自动均分面板高度，一行多高由 --list-row-h 自己定 */
+  flex: 0 0 var(--list-row-h); height: var(--list-row-h); min-height: 0;
+}
+#setOptList button:hover { border-color: rgba(var(--accent-rgb), 0.3); }
+#setOptList button.on {
+  color: var(--glow); border-color: rgba(var(--accent-rgb), 0.5);
+  background: rgba(var(--accent-rgb), 0.12);
+}
+/* 音色浮层的版本分组小标题（V2/V4）：不可点，比选项字小一号 */
+#setOptList .opt-group {
+  color: var(--mute); font-size: calc(11px * var(--panel-font-scale, 1)); letter-spacing: .04em;
+  padding: 8px 10px 2px; margin-top: 4px;
+  border-top: 1px solid rgba(var(--accent-rgb), 0.12);
+  cursor: default;
+  flex: 0 0 auto; /* 分组标题保持内容高度当表头，不参与行高设定 */
+}
+#setOptList .opt-group:first-child { border-top: none; margin-top: 0; padding-top: 2px; }
+/* 音色浮层：可删音色行（主选项 + 右侧「删」按钮），只给自定义导入的音色挂 */
+#setOptList .opt-row { display: flex; align-items: stretch; gap: 4px; flex: 0 0 var(--list-row-h); height: var(--list-row-h); min-height: 0; }
+#setOptList .opt-row > button:first-child { flex: 1; min-width: 0; width: auto; }
+#setOptList .opt-del {
+  flex: 0 0 34px; width: 34px; padding: 8px 4px; text-align: center;
+  color: var(--mute);
+}
+#setOptList .opt-del:hover {
+  color: var(--bad); border-color: rgba(var(--bad-rgb), .55);
+  background: rgba(var(--bad-rgb), .12);
+}
+
+/* —— 添加音色两步向导（2026-12-03 12:27）—— */
+#voiceAddEditor {
+  position: absolute; inset: 0; padding: 12px 14px;
+  border-radius: 14px; display: none; flex-direction: column;
+  background: linear-gradient(160deg, var(--panel-solid-a), var(--panel-solid-b));
+  border: 1px solid rgba(var(--accent-rgb), 0.32); z-index: 8;
+}
+#voiceAddEditor.on { display: flex; }
+#voiceAddEditor .head {
+  display: flex; justify-content: space-between; align-items: center;
+  color: var(--glow); font-size: calc(13px * var(--panel-font-scale, 1)); padding-bottom: 8px;
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.14);
+}
+#voiceAddEditor .head button {
+  background: none; border: none; color: var(--mute); font-size: calc(16px * var(--panel-font-scale, 1));
+  cursor: default; padding: 0 4px; line-height: 1;
+}
+#voiceAddEditor .head button:hover { color: var(--ink); }
+#voiceAddEditor .va-step { display: flex; flex-direction: column; gap: 9px; margin-top: 10px; flex: 1; }
+#voiceAddEditor .va-step[hidden] { display: none; }
+#voiceAddEditor .va-note { margin: 0; color: var(--mute); font-size: calc(11px * var(--panel-font-scale, 1)); line-height: 1.5; }
+#voiceAddEditor .va-field { display: flex; flex-direction: column; gap: 4px; color: var(--mute); font-size: calc(11px * var(--panel-font-scale, 1)); }
+#voiceAddEditor .va-field input,
+#voiceAddEditor .va-field textarea {
+  width: 100%; box-sizing: border-box; font: inherit; font-size: calc(12px * var(--panel-font-scale, 1));
+  color: var(--ink); background: var(--field); border: 1px solid rgba(var(--accent-rgb), 0.28);
+  border-radius: 8px; padding: 7px 9px; outline: none; resize: none;
+  -webkit-app-region: no-drag;
+}
+#voiceAddEditor .va-field input:focus,
+#voiceAddEditor .va-field textarea:focus { border-color: rgba(var(--accent-rgb), 0.6); }
+#voiceAddEditor .va-field textarea { min-height: 64px; }
+#voiceAddEditor .va-file {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px;
+  border: 1px solid rgba(var(--accent-rgb), 0.18); border-radius: 8px;
+  padding: 7px 9px; background: var(--tint-soft);
+}
+#voiceAddEditor .va-file .k { color: var(--ink); font-size: calc(11.5px * var(--panel-font-scale, 1)); line-height: 1.3; }
+#voiceAddEditor .va-file small { color: var(--mute); font-size: calc(10px * var(--panel-font-scale, 1)); }
+#voiceAddEditor .va-file button {
+  grid-row: 1 / 3; grid-column: 2; align-self: center;
+  background: rgba(var(--accent-rgb), 0.14); border: 1px solid rgba(var(--accent-rgb), 0.35);
+  border-radius: 7px; color: var(--glow); padding: 5px 10px; cursor: default; font: inherit; font-size: calc(11px * var(--panel-font-scale, 1));
+  -webkit-app-region: no-drag;
+}
+#voiceAddEditor .va-file em {
+  grid-column: 1; color: var(--mute); font-size: calc(10px * var(--panel-font-scale, 1)); font-style: normal;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#voiceAddEditor .va-actions {
+  display: flex; gap: 8px; margin-top: auto; padding-top: 10px;
+}
+#voiceAddEditor .va-actions button {
+  flex: 1; background: rgba(var(--accent-rgb), 0.14); border: 1px solid rgba(var(--accent-rgb), 0.32);
+  border-radius: 8px; color: var(--glow); padding: 7px 8px; cursor: default; font: inherit; font-size: calc(11.5px * var(--panel-font-scale, 1));
+  -webkit-app-region: no-drag;
+}
+#voiceAddEditor .va-actions button:hover { background: rgba(var(--accent-rgb), 0.24); }
+#voiceAddEditor .va-actions button.primary { color: var(--ink); border-color: rgba(var(--accent-rgb), 0.6); }
+#voiceAddEditor .va-actions button:disabled { opacity: .45; cursor: default; }
+
+#cardFoot {
+  margin-top: 8px;
+  font-size: calc(11px * var(--panel-font-scale, 1)); color: var(--mute); display: flex; justify-content: space-between;
+}
+/* 编辑便笺时把页脚藏起来，不然会压在输入框上 */
+#card.editing #cardFoot { opacity: 0; }
+
+/* —— 便笺栏 —— */
+#memoBar {
+  margin-top: 8px;
+  display: flex; gap: 8px; align-items: baseline;
+  padding: 7px 9px; border-radius: 9px; cursor: default;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line-2);
+  overflow: hidden; white-space: nowrap;
+}
+#memoBar:hover { border-color: rgba(var(--accent-rgb), 0.28); }
+#memoBar .tag { color: var(--mute); font-size: calc(11px * var(--panel-font-scale, 1)); flex: none; }
+#memoBar .txt {
+  color: var(--ink); font-size: calc(13px * var(--panel-font-scale, 1)); overflow: hidden; text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+#memoBar .txt.empty { color: var(--off); }
+
+/* —— 便笺二级（盖住整张卡）—— */
+#memoEditor {
+  position: absolute; inset: 0; padding: 12px 14px;
+  border-radius: 14px; display: none; flex-direction: column;
+  background: linear-gradient(160deg, var(--panel-solid-a), var(--panel-solid-b));
+  border: 1px solid rgba(var(--accent-rgb), 0.24);
+  z-index: 5; /* 盖住整张卡：必须压过 DOM 中排在后面的设置行/页脚 */
+}
+#memoEditor.on { display: flex; }
+#memoEditor .head {
+  display: flex; justify-content: space-between; align-items: center;
+  color: var(--glow); font-size: calc(13px * var(--panel-font-scale, 1)); padding-bottom: 8px;
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.14);
+}
+#memoEditor .head button {
+  background: none; border: none; color: var(--mute); font-size: calc(16px * var(--panel-font-scale, 1));
+  cursor: default; padding: 0 4px; line-height: 1;
+}
+#memoEditor .head button:hover { color: var(--ink); }
+
+#memoList {
+  list-style: none; margin: 8px 0; padding: 0; overflow-y: auto; flex: 1;
+  display: flex; flex-direction: column; gap: 4px;
+}
+#memoList li {
+  display: flex; gap: 8px; align-items: center;
+  padding: 5px 8px; border-radius: 8px;
+  background: var(--tint-soft); font-size: calc(var(--list-row-font) * var(--panel-font-scale, 1));
+}
+/* 备忘项按设定行高；空状态 li.none 保持内容高度，不套行高 */
+#memoList li:not(.none) { flex: 0 0 var(--list-row-h); height: var(--list-row-h); min-height: 0; }
+#memoList li .t { flex: 1; cursor: default; }
+#memoList li.done .t { color: var(--off); text-decoration: line-through; }
+#memoList li .x {
+  background: none; border: none; color: var(--mute); cursor: default;
+  font-size: calc((var(--list-row-font) + 2px) * var(--panel-font-scale, 1)); padding: 0 2px; line-height: 1;
+}
+#memoList li .x:hover { color: var(--bad); }
+#memoList .none { color: var(--off); font-size: calc(12px * var(--panel-font-scale, 1)); padding: 10px 2px; }
+
+/* 输入一行、按钮一行：按钮压在输入框下面，右下留出「跟她说」的高度，互不遮挡 */
+#memoEditor .add {
+  display: flex; flex-direction: column; gap: 6px;
+  padding-bottom: 40px;          /* 让开右下角悬浮的「跟她说」 */
+}
+#memoEditor .add input {
+  flex: 1 1 auto; width: 100%; min-width: 0;
+  background: var(--field); border: 1px solid rgba(var(--accent-rgb), 0.2);
+  border-radius: 8px; color: var(--ink); padding: 6px 8px; font: inherit; outline: none;
+}
+#memoEditor .add input:focus { border-color: rgba(var(--accent-rgb), 0.5); }
+#memoEditor .add button {
+  align-self: flex-end; flex: 0 0 auto; min-width: 76px;
+  background: rgba(var(--accent-rgb), 0.14); border: 1px solid rgba(var(--accent-rgb), 0.3);
+  border-radius: 8px; color: var(--glow); padding: 6px 12px; cursor: default; font: inherit;
+}
+#memoEditor .add button:hover { background: rgba(var(--accent-rgb), 0.24); }
+
+/* —— 语音输出设备选择（整张卡盖住）—— */
+#audioOutEditor {
+  position: absolute; inset: 0; padding: 12px 14px;
+  border-radius: 14px; display: none; flex-direction: column;
+  background: linear-gradient(160deg, var(--panel-solid-a), var(--panel-solid-b));
+  border: 1px solid rgba(var(--accent-rgb), 0.24);
+  z-index: 5; /* 同 setOptEditor：DOM 排在 cardSettings 前面，不抬层级会透出底下的信息面板 */
+}
+#audioOutEditor.on { display: flex; }
+#audioOutEditor .head {
+  display: flex; justify-content: space-between; align-items: center;
+  color: var(--glow); font-size: calc(13px * var(--panel-font-scale, 1)); padding-bottom: 8px;
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.14);
+}
+#audioOutEditor .head button {
+  background: none; border: none; color: var(--mute); font-size: calc(16px * var(--panel-font-scale, 1));
+  cursor: default; padding: 0 4px; line-height: 1;
+}
+#audioOutEditor .head button:hover { color: var(--ink); }
+#audioOutEditor .ao-note {
+  color: var(--mute); font-size: calc(11px * var(--panel-font-scale, 1)); line-height: 1.5; margin: 8px 0;
+}
+#audioOutEditor .ao-note b { color: var(--glow); font-weight: 500; }
+#audioOutList {
+  list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1;
+  display: flex; flex-direction: column; gap: 3px;
+}
+#audioOutList button {
+  display: block; width: 100%; text-align: left;
+  background: var(--tint-soft); border: 1px solid transparent;
+  border-radius: 8px; color: var(--ink); padding: 6px 9px;
+  cursor: default; font: inherit; font-size: calc(var(--list-row-font) * var(--panel-font-scale, 1));
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  flex: 0 0 var(--list-row-h); height: var(--list-row-h); min-height: 0;
+}
+#audioOutList button:hover { border-color: rgba(var(--accent-rgb), 0.3); }
+#audioOutList button.on {
+  color: var(--glow); border-color: rgba(var(--accent-rgb), 0.5);
+  background: rgba(var(--accent-rgb), 0.12);
+}
+#audioOutEditor .ao-test {
+  align-self: flex-end; margin-top: 8px; min-width: 76px;
+  background: rgba(var(--accent-rgb), 0.14); border: 1px solid rgba(var(--accent-rgb), 0.3);
+  border-radius: 8px; color: var(--glow); padding: 6px 12px; cursor: default; font: inherit;
+}
+#audioOutEditor .ao-test:hover { background: rgba(var(--accent-rgb), 0.24); }
+
+/* —— 队友音量：B1 推子滑块（只影响队友听到的音量）—— */
+#teamVolEditor {
+  position: absolute; inset: 0; padding: 12px 14px;
+  border-radius: 14px; display: none; flex-direction: column;
+  background: linear-gradient(160deg, var(--panel-solid-a), var(--panel-solid-b));
+  border: 1px solid rgba(var(--accent-rgb), 0.24);
+  z-index: 5;
+}
+#teamVolEditor.on { display: flex; }
+#teamVolEditor .head {
+  display: flex; justify-content: space-between; align-items: center;
+  color: var(--glow); font-size: calc(13px * var(--panel-font-scale, 1)); padding-bottom: 8px;
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.14);
+}
+#teamVolEditor .head button {
+  background: none; border: none; color: var(--mute); font-size: calc(16px * var(--panel-font-scale, 1));
+  cursor: default; padding: 0 4px; line-height: 1;
+}
+#teamVolEditor .head button:hover { color: var(--ink); }
+#teamVolEditor .tv-note {
+  color: var(--mute); font-size: calc(11px * var(--panel-font-scale, 1)); line-height: 1.5; margin: 8px 0;
+}
+#teamVolEditor .tv-read {
+  display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 6px;
+}
+#teamVolEditor #teamVolValue { color: var(--glow); font-size: calc(20px * var(--panel-font-scale, 1)); font-weight: 600; }
+#teamVolEditor .tv-hint { color: var(--mute); font-size: calc(10px * var(--panel-font-scale, 1)); }
+#teamVolRange {
+  width: 100%; height: 22px; margin: 0; cursor: default;
+  accent-color: var(--glow); -webkit-app-region: no-drag;
+}
+#teamVolEditor .tv-scale {
+  display: flex; justify-content: space-between; color: var(--mute); font-size: calc(10px * var(--panel-font-scale, 1)); margin-top: 2px;
+}
+#teamVolEditor .tv-actions {
+  display: flex; gap: 6px; margin-top: auto; padding-top: 10px;
+}
+#teamVolEditor .tv-actions button {
+  flex: 1; background: rgba(var(--accent-rgb), 0.14); border: 1px solid rgba(var(--accent-rgb), 0.3);
+  border-radius: 8px; color: var(--glow); padding: 6px 4px; cursor: default; font: inherit; font-size: calc(11px * var(--panel-font-scale, 1));
+}
+#teamVolEditor .tv-actions button:hover { background: rgba(var(--accent-rgb), 0.24); }
+
+/* —— 界面显示名（2026-12-02）：只改称呼，不动人格与代码 —— */
+#nameEditor {
+  position: absolute; inset: 0; padding: 12px 14px;
+  border-radius: 14px; display: none; flex-direction: column;
+  background: linear-gradient(160deg, var(--panel-solid-a), var(--panel-solid-b));
+  border: 1px solid rgba(var(--accent-rgb), 0.24);
+  z-index: 5;
+}
+#nameEditor.on { display: flex; }
+#nameEditor .head {
+  display: flex; justify-content: space-between; align-items: center;
+  color: var(--glow); font-size: calc(13px * var(--panel-font-scale, 1)); padding-bottom: 8px;
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.14);
+}
+#nameEditor .head button {
+  background: none; border: none; color: var(--mute); font-size: calc(16px * var(--panel-font-scale, 1));
+  cursor: default; padding: 0 4px; line-height: 1;
+}
+#nameEditor .head button:hover { color: var(--ink); }
+#nameEditor .ao-note { color: var(--mute); font-size: calc(11px * var(--panel-font-scale, 1)); line-height: 1.5; margin: 8px 0; }
+#nameEditor .ne-row { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+#nameEditor #nameInput {
+  flex: 1; min-width: 0; padding: 7px 10px; font-size: calc(12px * var(--panel-font-scale, 1));
+  background: rgba(0,0,0,.24); color: var(--glow);
+  border: 1px solid rgba(var(--accent-rgb), .3); border-radius: 8px; outline: none;
+}
+#nameEditor #nameInput:focus { border-color: rgba(var(--accent-rgb), .7); }
+#nameEditor #nameSave {
+  padding: 7px 12px; font-size: calc(12px * var(--panel-font-scale, 1)); cursor: default;
+  background: rgba(var(--accent-rgb), .24); color: var(--glow);
+  border: 1px solid rgba(var(--accent-rgb), .45); border-radius: 8px;
+}
+#nameEditor #nameSave:hover { background: rgba(var(--accent-rgb), .38); }
+
+/* —— 对话框外观：样式/颜色/字号（从气泡工具条收进「其他」） —— */
+#dialogueEditor {
+  position: absolute; inset: 0; padding: 12px 14px;
+  border-radius: 14px; display: none; flex-direction: column;
+  background: linear-gradient(160deg, var(--panel-solid-a), var(--panel-solid-b));
+  border: 1px solid rgba(var(--accent-rgb), 0.24);
+  z-index: 5;
+}
+#dialogueEditor.on { display: flex; }
+#dialogueEditor .head {
+  display: flex; justify-content: space-between; align-items: center;
+  color: var(--glow); font-size: calc(13px * var(--panel-font-scale, 1)); padding-bottom: 8px;
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.14);
+}
+#dialogueEditor .head button {
+  background: none; border: none; color: var(--mute); font-size: calc(16px * var(--panel-font-scale, 1));
+  cursor: default; padding: 0 4px; line-height: 1;
+}
+#dialogueEditor .head button:hover { color: var(--ink); }
+#dialogueEditor .de-note { color: var(--mute); font-size: calc(11px * var(--panel-font-scale, 1)); line-height: 1.5; margin: 8px 0; }
+#dialogueEditor .de-note b { color: var(--glow); font-weight: 500; }
+#dialogueEditor .de-row {
+  display: flex; align-items: center; gap: 8px; min-height: 32px;
+  color: var(--mute); font-size: calc(11px * var(--panel-font-scale, 1));
+}
+#dialogueEditor .de-row > span { flex: 0 0 34px; }
+#dialogueEditor .de-row select {
+  flex: 1; min-width: 0; background: rgba(0,0,0,.24); color: var(--glow);
+  border: 1px solid rgba(var(--accent-rgb), 0.3); border-radius: 8px;
+  padding: 5px 6px; font: inherit; font-size: calc(11px * var(--panel-font-scale, 1)); cursor: default;
+}
+
+/* 样式卡片：每款带缩略气泡预览，一眼看出长什么样 */
+#dialogueEditor .de-style-row { align-items: flex-start; }
+#dialogueEditor .de-style-row > span { padding-top: 10px; }
+#dialogueEditor .de-style-list { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; min-width: 0; }
+#dialogueEditor .de-style-list button {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 5px 2px; min-width: 0; border: 1px solid rgba(var(--accent-rgb), .2);
+  border-radius: 8px; background: rgba(0,0,0,.2); cursor: default;
+  font: inherit; -webkit-app-region: no-drag;
+}
+#dialogueEditor .de-style-list button:hover { border-color: rgba(var(--accent-rgb), .5); }
+#dialogueEditor .de-style-list button.on {
+  border-color: rgb(var(--accent-rgb)); background: rgba(var(--accent-rgb), .14);
+}
+#dialogueEditor .de-style-list em {
+  font-style: normal; font-size: calc(9px * var(--panel-font-scale, 1)); line-height: 1; color: var(--mute); white-space: nowrap;
+}
+#dialogueEditor .de-style-list button.on em { color: var(--glow); }
+#dialogueEditor .mini {
+  display: block; width: 34px; height: 20px; position: relative;
+  background: rgba(255,255,255,.92); border: 1.5px solid rgb(var(--accent-rgb));
+}
+#dialogueEditor .mini::after { /* 迷你文字线 */
+  content:""; position:absolute; left:20%; right:20%; top:44%; height:1.5px;
+  background: rgba(var(--accent-rgb), .7); border-radius: 2px;
+}
+#dialogueEditor .mini-b5 { border-radius: 50% / 60%; }
+#dialogueEditor .mini-b1 { border-radius: 2px; background: rgba(18,24,34,.95); border-color: var(--glow); }
+#dialogueEditor .mini-b1::after { background: var(--glow); }
+#dialogueEditor .mini-b3 { border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .55); }
+#dialogueEditor .mini-b3::before { content:""; position:absolute; top:-4px; right:2px; width:6px; height:6px; background: rgb(var(--accent-rgb)); }
+#dialogueEditor .mini-b03 { border-radius: 2px 2px 2px 8px; }
+#dialogueEditor .mini-b04 { border-radius: 55% 45% 50% 50% / 60% 55% 45% 40%; }
+#dialogueEditor .de-row input[type=color] {
+  width: 36px; height: 24px; padding: 0; border: none; background: none; cursor: default;
+}
+#dialogueEditor #dlgThemeBtn,
+#dialogueEditor .de-row > button {
+  flex: 1; min-width: 0; height: 24px; border: 1px solid rgba(var(--accent-rgb), .3);
+  border-radius: 8px; background: rgba(0,0,0,.24); color: var(--mute);
+  font: inherit; font-size: calc(11px * var(--panel-font-scale, 1)); cursor: default; -webkit-app-region: no-drag;
+}
+#dialogueEditor #dlgThemeBtn.on,
+#dialogueEditor .de-row > button.on {
+  color: var(--on-accent); background: rgba(var(--accent-rgb), .85); border-color: transparent;
+}
+#dialogueEditor .de-row input[type=range] {
+  flex: 1; min-width: 0; height: 22px; margin: 0; cursor: default;
+  accent-color: var(--glow); -webkit-app-region: no-drag;
+}
+#dialogueEditor .de-row b { flex: 0 0 22px; text-align: right; color: var(--glow); font-size: calc(11px * var(--panel-font-scale, 1)); }
+#dialogueEditor .de-row b.pct { flex: 0 0 38px; }
+#dialogueEditor #dlgToggleBtn { display: flex; align-items: center; justify-content: center; gap: 6px; }
+#dialogueEditor #dlgToggleBtn .dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--off, #4c7482); flex: 0 0 8px;
+}
+#dialogueEditor #dlgToggleBtn.on {
+  color: var(--on-accent); background: rgba(var(--accent-rgb), .88); border-color: transparent;
+}
+#dialogueEditor #dlgToggleBtn.on .dot { background: #06141a; box-shadow: 0 0 6px rgba(0,0,0,.4); }
+#dialogueEditor .tv-actions button {
+  flex: 1; background: rgba(var(--accent-rgb), 0.14); border: 1px solid rgba(var(--accent-rgb), 0.3);
+  border-radius: 8px; color: var(--glow); padding: 6px 4px; cursor: default; font: inherit; font-size: calc(11px * var(--panel-font-scale, 1));
+}
+#dialogueEditor .tv-actions button:hover { background: rgba(var(--accent-rgb), 0.24); }
+
+/* —— 径向盘 —— */
+#ring { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+body.mode-ring #ring { display: block; }
+body.mode-ring #card { display: none; }
+
+#ringSectors path.sector {
+  fill: var(--sector);
+  stroke: rgba(var(--accent-rgb), 0.16);
+  stroke-width: 1;
+  transition: fill 0.18s ease;
+}
+#ringSectors path.sector.empty { fill: var(--sector-empty); }
+#ringSectors path.sector.hot { fill: rgba(var(--accent-rgb), 0.2); }
+/* 盘的标签：17px 全主色 → 15px / 500。八个瓣同样大、同样重，等于没有层级；
+   降一档之后中心与扇区的关系才出来（2026-11-14）。 */
+#ringSectors text { fill: var(--ink); font-size: calc(15px * var(--panel-font-scale, 1)); font-weight: 500; text-anchor: middle; pointer-events: none; }
+#ringSectors text.sub { fill: var(--mute); font-size: calc(11px * var(--panel-font-scale, 1)); font-weight: 400; }
+#ringSectors text.danger { fill: var(--warn); font-weight: 600; }
+#ringSectors text.dim { fill: rgba(var(--mute-rgb), 0.42); }
+
+#ringCenterHit { cursor: default; stroke: rgba(var(--accent-rgb), 0.12); stroke-width: 1; }
+#ringCenterText { fill: var(--glow); font-size: calc(19px * var(--panel-font-scale, 1)); letter-spacing: 2px; pointer-events: none; }
+#ringCenterHint { fill: var(--mute); font-size: calc(12px * var(--panel-font-scale, 1)); pointer-events: none; }
+
+/* —— 魔法阵皮肤（style:'magic'）：同几何，只换装饰 —— */
+#ringSectors .decor { pointer-events: none; }
+.ring-line { fill: none; stroke: rgba(var(--accent-rgb), 0.34); stroke-width: 1.4; }
+.ring-line.thin { stroke: rgba(var(--accent-rgb), 0.16); stroke-width: 1; }
+.tick { stroke: rgba(var(--accent-rgb), 0.2); stroke-width: 1; }
+.tick.long { stroke: rgba(var(--accent-rgb), 0.5); stroke-width: 1.8; }
+.rune-dot { fill: rgba(var(--accent-rgb), 0.55); }
+
+.ring-spin {
+  fill: none;
+  stroke: rgba(var(--accent-rgb), 0.22);
+  stroke-width: 1;
+  stroke-dasharray: 3 10;
+  transform-box: view-box;
+  transform-origin: 350px 350px;
+  animation: ringSpin 90s linear infinite;
+}
+@keyframes ringSpin { to { transform: rotate(360deg); } }
+
+#ringSectors.magic .sector {
+  fill: var(--sector-magic);
+  stroke: rgba(var(--accent-rgb), 0.28);
+  filter: drop-shadow(0 0 6px rgba(var(--accent-rgb), 0.12));
+}
+#ringSectors.magic .sector.empty { fill: var(--sector-magic-empty); }
+#ringSectors.magic .sector.hot {
+  fill: rgba(var(--accent-rgb), 0.2);
+  filter: drop-shadow(0 0 10px rgba(var(--accent-rgb), 0.35));
+}
+
+/* —— 菜单编辑器（摆积木）—— */
+#editor {
+  position: absolute;
+  inset: 10px;
+  border-radius: 16px;
+  background: linear-gradient(165deg, var(--shell-a), var(--shell-b));
+  border: 1px solid rgba(var(--accent-rgb), 0.24);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
+  display: none;
+  flex-direction: column;
+  padding: 12px 14px;
+  z-index: 20;
+}
+#editor.on { display: flex; }
+
+#editor header {
+  display: flex; justify-content: space-between; align-items: baseline;
+  color: var(--glow); font-size: calc(13px * var(--panel-font-scale, 1)); padding-bottom: 8px;
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.14);
+}
+#editor header .hint { color: var(--mute); font-size: calc(10px * var(--panel-font-scale, 1)); }
+
+/* 子面板标题栏右侧操作区（2026-12-03 截图反馈）：字号滑块 / 置顶 / 关闭收成一组靠右，
+   不再被 header 的 space-between 拉散。 */
+.head-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; -webkit-app-region: no-drag; }
+.head-actions .panel-top-btn { margin-left: 0; }
+#memory header .hint, #history header .hint, #ledger header .hint, #editor header .hint { margin-right: auto; }
+
+/* 标题栏字号小滑块：拖动即调 100%–150%/5%，读数跟着走。 */
+.panel-font-step {
+  display: inline-flex; align-items: center; gap: 5px;
+  flex: 0 0 auto; margin-left: 0;
+  border: 1px solid rgba(var(--accent-rgb), .35);
+  background: transparent; color: var(--glow);
+  padding: 3px 6px; border-radius: 6px;
+  -webkit-app-region: no-drag;
+}
+.panel-font-step:hover { border-color: var(--glow); background: rgba(var(--accent-rgb), .1); }
+.panel-font-step.maxed { border-color: rgba(var(--accent-rgb), .6); }
+.panel-font-range {
+  -webkit-appearance: none; appearance: none;
+  width: 52px; height: 4px; outline: none; cursor: default;
+  border-radius: 999px; background: rgba(var(--accent-rgb), .25);
+  -webkit-app-region: no-drag;
+}
+.panel-font-range::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--glow); border: 1px solid rgba(0,0,0,.4);
+  box-shadow: 0 0 6px rgba(var(--accent-rgb), .7); cursor: default;
+}
+.panel-font-range::-webkit-slider-thumb:hover { transform: scale(1.18); }
+.panel-font-val {
+  min-width: 30px; text-align: right; white-space: nowrap;
+  font-size: calc(10px * var(--panel-font-scale, 1)); line-height: 1; color: var(--glow);
+}
+.panel-font-step.maxed .panel-font-val { color: var(--ink); }
+
+/* 面板置顶按钮（2026-12-03 13:47）：右上角跟字号按钮同款小胶囊，开启态高亮。
+   信息卡 #cardHeadBtns 里也用这个类，字体/内边距靠下面那条统一压小。 */
+.panel-top-btn {
+  flex: 0 0 auto; margin-left: 8px;
+  border: 1px solid rgba(var(--accent-rgb), .35);
+  background: transparent; color: var(--glow);
+  font: inherit; font-size: calc(11px * var(--panel-font-scale, 1)); line-height: 1;
+  padding: 4px 8px; border-radius: 6px; cursor: default;
+  -webkit-app-region: no-drag;
+}
+.panel-top-btn:hover { border-color: var(--glow); background: rgba(var(--accent-rgb), .1); }
+.panel-top-btn.on { color: var(--ink); border-color: rgba(var(--accent-rgb), .7); background: rgba(var(--accent-rgb), .18); }
+#cardHeadBtns .panel-top-btn { margin-left: 0; font-size: calc(11px * var(--panel-font-scale, 1)); padding: 3px 7px; }
+
+#editorRows {
+  flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+  padding: 10px 2px;
+}
+.ed-row {
+  border-radius: 10px; padding: 7px 9px;
+  background: var(--tint-soft);
+  border: 1px solid var(--line-2);
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+.ed-row.hot { border-color: rgba(var(--accent-rgb), 0.65); background: rgba(var(--accent-rgb), 0.1); }
+.ed-head { display: flex; align-items: center; gap: 8px; }
+.ed-name { font-size: calc(12px * var(--panel-font-scale, 1)); color: var(--ink); cursor: text; }
+.ed-count { font-size: calc(10px * var(--panel-font-scale, 1)); color: var(--mute); margin-left: auto; }
+.ed-del {
+  background: none; border: none; color: var(--mute); cursor: default;
+  font-size: calc(14px * var(--panel-font-scale, 1)); line-height: 1; padding: 0 2px;
+}
+.ed-del:hover { color: var(--bad); }
+.ed-rename {
+  font: inherit; font-size: calc(12px * var(--panel-font-scale, 1)); color: var(--ink);
+  background: var(--field-strong); border: 1px solid rgba(var(--accent-rgb), 0.5);
+  border-radius: 6px; padding: 1px 6px; outline: none; max-width: 60%;
+}
+
+.ed-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.ed-empty { font-size: calc(10px * var(--panel-font-scale, 1)); color: var(--off); }
+.ed-chip {
+  font-size: calc(11px * var(--panel-font-scale, 1)); padding: 3px 9px; border-radius: 999px;
+  color: var(--glow); background: rgba(var(--accent-rgb), 0.12);
+  border: 1px solid rgba(var(--accent-rgb), 0.3);
+  cursor: grab; touch-action: none;
+}
+.ed-chip:active { cursor: grabbing; }
+
+.ed-ghost {
+  position: fixed; z-index: 50; pointer-events: none;
+  font-size: calc(11px * var(--panel-font-scale, 1)); padding: 3px 9px; border-radius: 999px;
+  color: var(--on-accent); background: rgba(var(--accent-rgb), 0.9);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, -50%);
+}
+
+#editor footer {
+  display: flex; gap: 8px; align-items: center;
+  padding-top: 8px; border-top: 1px solid rgba(var(--accent-rgb), 0.14);
+}
+#editor footer .spacer { flex: 1; }
+#editor footer button {
+  font: inherit; font-size: calc(11px * var(--panel-font-scale, 1)); padding: 5px 10px; border-radius: 8px;
+  color: var(--ink); background: var(--tint);
+  border: 1px solid var(--line-2); cursor: default;
+}
+#editor footer button:hover { border-color: rgba(var(--accent-rgb), 0.35); }
+#editor footer button.primary { color: var(--on-accent); background: rgba(var(--accent-rgb), 0.85); border-color: transparent; }
+body.mode-ring #editor { display: none; }
+body.mode-ring #editor.on { display: flex; }
+
+/* —— 对话面板 —— */
+#chat {
+  position: absolute;
+  inset: 10px;
+  border-radius: 16px;
+  background: linear-gradient(165deg, var(--shell-a), var(--shell-b));
+  border: 1px solid rgba(var(--accent-rgb), 0.24);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
+  display: none;
+  flex-direction: column;
+  padding: 12px 14px;
+  z-index: 21;
+}
+#chat.on { display: flex; }
+/* 2026-12-02：跟他说面板换成 QQ 风消息流 —— 保留主题令牌，不用彩色卡片堆模块。
+   头部只放身份与收起，记录区占主区，附件条在输入栏上方，发送是唯一实心按钮。 */
+#chat header.chat-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 4px 12px; border-bottom: 1px solid rgba(var(--accent-rgb), 0.14);
+}
+.chat-peer { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.chat-peer-avatar {
+  position: relative;
+  width: 30px; height: 30px; flex: none; border-radius: 50%;
+  display: grid; place-items: center;
+  background: rgba(var(--accent-rgb), .18); color: var(--glow); font-weight: 600;
+  cursor: default; -webkit-app-region: no-drag;
+}
+.chat-peer-avatar:hover { filter: brightness(1.12); }
+/* 跟他说面板：头像与信息卡/桌面图标同一张图，换图标后三处一起变。 */
+#chatPeerAvatarImg, #chatLog .line-avatar .avatar-img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  border-radius: inherit; object-fit: cover; display: none;
+}
+body.has-dotimg #chatPeerAvatarImg { display: block; }
+body.has-dotimg .chat-peer-glyph { display: none; }
+/* 跟他说面板头像：同样把投影/内描边挂在框上，图片换了也不掉。 */
+body.has-dotimg #chatPeerAvatar { box-shadow: 0 3px 10px rgba(26, 44, 35, .22); }
+body.has-dotimg #chatPeerAvatar::after,
+body.has-dotimg #chatLog .line-row.her .line-avatar::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28), inset 0 1px 2px rgba(255, 255, 255, .12);
+}
+body.has-dotimg #chatLog .line-row.her .line-avatar { box-shadow: 0 2px 7px rgba(26, 44, 35, .2); }
+.chat-peer-meta { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.chat-peer-meta strong { font-size: calc(13px * var(--panel-font-scale, 1)); color: var(--ink); font-weight: 600; }
+.chat-peer-meta small { margin-top: 2px; font-size: calc(11px * var(--panel-font-scale, 1)); color: var(--mute); }
+#chat header.chat-head #chatClose {
+  border: 1px solid rgba(var(--mute-rgb, 150, 165, 180), .35);
+  background: transparent; color: var(--mute); font-size: calc(12px * var(--panel-font-scale, 1));
+  padding: 5px 11px; border-radius: 7px;
+}
+#chat header.chat-head #chatClose:hover { color: var(--bad); border-color: rgba(var(--bad-rgb), .55); }
+
+#chatLog {
+  flex: 1; min-height: 0; overflow-y: auto;
+  padding: 18px 4px; display: flex; flex-direction: column; gap: 16px;
+}
+#chatLog .line-row { display: flex; align-items: flex-start; gap: 8px; max-width: 100%; }
+#chatLog .line-row.me { flex-direction: row-reverse; }
+#chatLog .line-avatar {
+  position: relative;
+  flex: none; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; font-size: calc(11px * var(--panel-font-scale, 1));
+  background: rgba(var(--accent-rgb), .16); color: var(--glow);
+}
+body.has-dotimg #chatLog .line-row.her .line-avatar .avatar-img { display: block; }
+body.has-dotimg #chatLog .line-row.her .line-avatar .avatar-glyph { display: none; }
+#chatLog .line-row.me .line-avatar { background: rgba(var(--mute-rgb, 150, 165, 180), .12); color: var(--mute); }
+#chatLog .line {
+  font-size: calc(13px * var(--panel-font-scale, 1)); line-height: 1.55; padding: 9px 11px; border-radius: 12px;
+  max-width: min(78%, 320px); word-break: break-word;
+  background: var(--tint); color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
+}
+#chatLog .line.me { background: rgba(var(--accent-rgb), .16); }
+#chatLog .line.her { background: var(--tint); }
+#chatLog .line.err { background: rgba(var(--bad-rgb), .12); color: var(--bad); }
+#chatLog .line.pending {
+  background: transparent; color: var(--mute); font-size: calc(11px * var(--panel-font-scale, 1));
+  box-shadow: none; padding: 2px 4px;
+}
+/* 图片消息：缩略图来自 IPC data URL，点击进遮罩预览 */
+#chatLog .chat-img-wrap { display: inline-block; position: relative; max-width: 100%; vertical-align: middle; }
+#chatLog .chat-img {
+  display: block; max-width: 220px; max-height: 180px; width: auto; height: auto;
+  border-radius: 9px; border: 1px solid rgba(var(--accent-rgb), .28);
+  background: rgba(0,0,0,.2); object-fit: contain; cursor: zoom-in;
+}
+#chatLog .chat-img-wrap:not(.loaded) .chat-img { display: none; }
+#chatLog .chat-img-wrap.loaded .chat-img-fallback { display: none; }
+#chatLog .chat-img-fallback { color: var(--mute); font-size: calc(11px * var(--panel-font-scale, 1)); word-break: break-all; }
+/* 文件消息：扩展名徽标 + 名称 + 大小 + 打开，状态不只靠颜色 */
+.chat-file-card {
+  display: flex; align-items: center; gap: 9px; width: 250px; max-width: 100%;
+  padding: 9px; border-radius: 10px;
+  background: rgba(var(--accent-rgb), .09); border: 1px solid rgba(var(--accent-rgb), .18);
+}
+.chat-file-badge {
+  width: 32px; height: 32px; flex: none; border-radius: 8px;
+  display: grid; place-items: center; font-size: calc(10px * var(--panel-font-scale, 1)); font-weight: 600;
+  background: rgba(var(--accent-rgb), .18); color: var(--glow);
+}
+.chat-file-meta { min-width: 0; flex: 1; }
+.chat-file-name { display: block; font-size: calc(12px * var(--panel-font-scale, 1)); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-file-size { display: block; margin-top: 1px; color: var(--mute); font-size: calc(11px * var(--panel-font-scale, 1)); }
+.chat-file-open {
+  flex: none; border: 0; background: transparent; color: var(--glow);
+  padding: 5px 6px; border-radius: 7px; font-size: calc(12px * var(--panel-font-scale, 1));
+}
+.chat-file-open:hover { background: rgba(var(--accent-rgb), .16); }
+
+#chat .say { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid rgba(var(--accent-rgb), 0.14); }
+#chat .say-tools { display: flex; align-items: center; gap: 6px; }
+#chat .say-tools button {
+  border: 1px solid rgba(var(--accent-rgb), .24); background: transparent;
+  color: var(--glow); border-radius: 8px; font: inherit; cursor: default;
+  padding: 6px 10px; white-space: nowrap;
+}
+#chat .say-tools button:hover { border-color: rgba(var(--accent-rgb), .5); }
+#chat .say-tools #chatPick, #chat .say-tools #chatFilePick {
+  width: 32px; padding: 6px; display: grid; place-items: center;
+}
+#chat .say-tools svg { width: 18px; height: 18px; display: block; }
+#chat .say-tools #asrBtn.recording,
+#chat .say-tools #chatMicBtn.recording {
+  color: var(--bad); border-color: rgba(var(--bad-rgb), 0.6); background: rgba(var(--bad-rgb), 0.1);
+}
+#chat .say-tools #asrBtn:disabled,
+#chat .say-tools #chatMicBtn:disabled { opacity: 0.5; cursor: default; }
+/* 麦克风是「说完直接发给灵溪」，和「转文字」只填输入框明确区分；仍是描边次级按钮。 */
+#chat .say-tools #chatMicBtn {
+  display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px;
+}
+#chat .say-tools #chatMicBtn svg { width: 15px; height: 15px; }
+
+.chat-attachments { display: flex; flex-wrap: wrap; gap: 7px; padding-bottom: 2px; }
+.chat-chip {
+  display: flex; align-items: center; gap: 6px; max-width: 190px;
+  padding: 4px 5px 4px 4px; border-radius: 8px;
+  background: var(--tint-soft, rgba(255,255,255,.05)); border: 1px solid rgba(var(--accent-rgb), .18);
+}
+.chat-chip-thumb { width: 26px; height: 26px; flex: none; border-radius: 6px; object-fit: cover; background: rgba(0,0,0,.2); }
+.chat-chip-badge {
+  width: 26px; height: 26px; flex: none; border-radius: 6px;
+  display: grid; place-items: center; font-size: calc(9px * var(--panel-font-scale, 1)); font-weight: 600;
+  background: rgba(var(--accent-rgb), .18); color: var(--glow);
+}
+.chat-chip-name { min-width: 0; max-width: 118px; font-size: calc(11px * var(--panel-font-scale, 1)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-chip-remove {
+  flex: none; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--mute); line-height: 1;
+}
+.chat-chip-remove:hover { background: rgba(var(--accent-rgb), .18); color: var(--ink); }
+
+.chat-compose-row { display: flex; align-items: flex-end; gap: 8px; }
+#chatInput {
+  width: 100%; min-height: 40px; max-height: 96px; resize: none;
+  background: var(--field); border: 1px solid rgba(var(--accent-rgb), 0.2);
+  border-radius: 10px; color: var(--ink); padding: 9px 10px; font: inherit; outline: none;
+}
+#chatInput:focus { border-color: rgba(var(--accent-rgb), 0.5); box-shadow: 0 0 0 2px rgba(var(--accent-rgb), .12); }
+.chat-compose-row #chatSend {
+  flex: none; background: rgb(9, 114, 245); border: 1px solid rgb(9, 114, 245);
+  color: #fff; padding: 9px 18px; font-weight: 600; border-radius: 10px;
+}
+.chat-compose-row #chatSend:hover:not(:disabled) { background: rgba(9, 114, 245, .85); box-shadow: 0 2px 10px rgba(9, 114, 245, .35); }
+.chat-compose-row #chatSend:disabled { opacity: .45; cursor: not-allowed; }
+
+#chat .chat-drop[hidden], #chat .chat-lightbox[hidden] { display: none !important; }
+#chat .chat-drop {
+  position: absolute; inset: 64px 12px 118px; z-index: 30;
+  display: grid; place-items: center; pointer-events: none;
+  border: 2px dashed rgba(var(--accent-rgb), .45); border-radius: 12px;
+  background: rgba(8, 14, 20, .8); backdrop-filter: blur(2px);
+}
+#chat .chat-drop span {
+  padding: 10px 14px; border-radius: 9px; background: var(--panel-solid-a);
+  color: var(--glow); font-weight: 600;
+}
+#chat .chat-lightbox {
+  position: absolute; inset: 0; z-index: 40;
+  display: grid; place-items: center; gap: 10px; padding: 24px;
+  background: rgba(6, 10, 16, .8); border-radius: 16px;
+}
+#chat .chat-lightbox img {
+  max-width: 100%; max-height: 78%; object-fit: contain;
+  border-radius: 10px; box-shadow: 0 18px 48px rgba(0, 0, 0, .45);
+}
+#chat .chat-lightbox-caption { color: #e8eef4; font-size: calc(12px * var(--panel-font-scale, 1)); }
+
+/* 对话为空时给插画 + 引导 + 唯一入口，不丢空状态 */
+.chat-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; padding: 36px 8px; text-align: center; color: var(--mute); font-size: calc(12px * var(--panel-font-scale, 1));
+}
+.chat-empty-mark {
+  width: 54px; height: 54px; border-radius: 16px;
+  display: grid; place-items: center; font-size: calc(22px * var(--panel-font-scale, 1));
+  border: 1px solid rgba(var(--accent-rgb), .25); color: var(--glow);
+}
+.chat-empty-title { color: var(--ink); font-weight: 600; font-size: calc(14px * var(--panel-font-scale, 1)); }
+.chat-empty-btn {
+  margin-top: 6px; padding: 7px 14px; border-radius: 9px;
+  border: 1px solid rgba(var(--accent-rgb), .3); background: transparent;
+  color: var(--glow); font-size: calc(12px * var(--panel-font-scale, 1));
+}
+.chat-empty-btn:hover { background: rgba(var(--accent-rgb), .12); }
+/* 红灯格的修复确认条 */
+.cell.fixable { cursor: default; }
+.cell.fixable:hover { background: rgba(var(--accent-rgb), 0.08); }
+.cell.fixable::after { content: "↻"; position: absolute; right: 4px; top: 3px; font-size: calc(9px * var(--panel-font-scale, 1)); color: var(--mute); opacity: 0.7; }
+.cell { position: relative; }
+#fixbar {
+  display: flex; align-items: center; gap: 6px;
+  margin-top: 6px; padding: 5px 8px; border-radius: 8px;
+  background: rgba(var(--bad-rgb), 0.12); border: 1px solid rgba(var(--bad-rgb), 0.3);
+  font-size: calc(11px * var(--panel-font-scale, 1)); color: var(--ink);
+}
+#fixbar.hidden { display: none; }
+#fixbar span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#fixbar button {
+  border: none; border-radius: 6px; padding: 2px 8px; font: inherit; cursor: default;
+  background: rgba(var(--accent-rgb), 0.85); color: var(--on-accent);
+}
+#fixbar button#fixbarNo { background: var(--tint-strong); color: var(--ink); }
+/* 摘要行的「修一下」 */
+/* 摘要变大了，按钮得允许换行，否则长句会把两个按钮挤成两字一行 */
+#cardSummary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; margin-bottom: 0; }
+/* 动作单独一行：位置不随摘要字数变（真机 340px 宽时尤其明显） */
+#cardActions { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; }
+.fixbtn {
+  margin-left: auto; border: none; border-radius: 6px; padding: 1px 8px;
+  font: inherit; font-size: calc(10px * var(--panel-font-scale, 1)); cursor: default;
+  background: rgba(var(--accent-rgb), 0.85); color: var(--on-accent);
+}
+
+/* 2026-12-04：删掉 .chatbtn（跟她说已改用 #chatFab）/ .quitbtn（退出改到卡头右上角 #cardExit），
+   两个类全项目已无 DOM 引用。 */
+/* 卡片里的输入栏：输入框独占一行，发送/圈选/代说另起一行（他 2026-11-25 要的） */
+#cardChatRow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+#cardChatRow input {
+  flex: 1 1 100%; width: 100%; min-width: 0; background: var(--field); border: 1px solid rgba(var(--accent-rgb), 0.2);
+  border-radius: 8px; color: var(--ink); padding: 5px 8px; font: inherit; font-size: calc(12px * var(--panel-font-scale, 1)); outline: none;
+}
+/* 2026-12-02 从设计稿搬来：focus 不只换边框色，还加一圈主题色 ring —— 焦点一眼可见，
+   走 --accent-rgb 令牌，七套换肤照常跟随。 */
+#cardChatRow input:focus {
+  border-color: rgba(var(--accent-rgb), 0.5);
+  box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.14);
+}
+/* 按钮初始态统一成「▶ 播放」那种深色描边胶囊，只有开启态才高亮 */
+#cardChatRow button {
+  height: 28px; border: 1px solid rgba(var(--accent-rgb), 0.22); border-radius: 8px;
+  padding: 0 10px; font: inherit; font-size: calc(11.5px * var(--panel-font-scale, 1)); line-height: 1;
+  cursor: default; background: var(--tint-soft, rgba(255,255,255,.045)); color: var(--mute);
+}
+#cardChatRow button:hover { border-color: rgba(var(--accent-rgb), 0.45); color: var(--ink); }
+/* 2026-12-02 从设计稿搬来：发送是「动作」，比一排「开关」低调——透明底+更细描边，
+   按下有缩放反馈。全部走令牌，不写死色值，切主题不串色。 */
+#cardChatRow #cardChatSend {
+  background: transparent;
+  border-color: rgba(var(--accent-rgb), 0.16);
+  transition: transform 0.1s ease, background 0.12s ease, border-color 0.12s ease;
+}
+#cardChatRow #cardChatSend:hover {
+  background: rgba(var(--accent-rgb), 0.1);
+  border-color: rgba(var(--accent-rgb), 0.4);
+}
+#cardChatRow #cardChatSend:active { transform: scale(0.97); }
+/* 2026-12-02 用户定的统一启用样式：开关开启后都用主题色发光描边，
+   字体加粗 + 内发光 + 外光晕，一眼看出开着。之前代说/队友是实心填充、上排是弱高亮，
+   三套不一致；现在下排开关 + 上排 tgl 共用一套（上排规则见 #cardToggles 段）。 */
+/* 2026-12-04：字幕窗开着时，「字幕」按钮也跟代说/队友同款激活态（蓝框蓝字+竖条）。 */
+#cardChatRow #cardChatSpeak.on,
+#cardChatRow #cardTeamBtn.on,
+#cardChatRow #cardCaptionsBtn.on {
+  color: var(--ink);
+  font-weight: 700;
+  background: rgba(var(--accent-rgb), .3);
+  border-color: rgb(var(--accent-rgb));
+  text-shadow: 0 0 10px rgba(var(--accent-rgb), .8);
+  box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .6), 0 0 12px rgba(var(--accent-rgb), .5);
+}
+/* 2026-12-02 非颜色标识：开启态左侧加一根小竖条，色弱/强光下不靠青色也能分辨开/关。
+   currentColor 自动跟随主题，七个皮肤都不用单独改。 */
+#cardChatRow #cardChatSpeak.on::before,
+#cardChatRow #cardTeamBtn.on::before,
+#cardChatRow #cardCaptionsBtn.on::before,
+#cardToggles .tgl.on::before {
+  content: '';
+  display: inline-block;
+  width: 2px; height: 10px;
+  margin-right: 5px; vertical-align: -1px;
+  border-radius: 2px;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+}
+/* 模式切换进行中：按钮禁用态，防止连点把两套路由搅在一起 */
+#cardChatRow #cardTeamBtn:disabled { opacity: .55; cursor: wait; }
+/* 但开启态在等 VM 那几秒里也要保持高亮，别被禁用态的半透明压暗 */
+#cardChatRow #cardTeamBtn.on:disabled { opacity: 1; cursor: progress; }
+/* 记忆面板 */
+#memory {
+  position: absolute; inset: 10px; border-radius: 16px;
+  background: linear-gradient(165deg, var(--shell-a), var(--shell-b));
+  border: 1px solid rgba(var(--accent-rgb), 0.24);
+  display: none; flex-direction: column; padding: 12px 14px; z-index: 22;
+}
+#memory.on { display: flex; }
+#memory header { display: flex; justify-content: space-between; align-items: baseline; color: var(--glow); font-size: calc(13px * var(--panel-font-scale, 1)); padding-bottom: 8px; border-bottom: 1px solid rgba(var(--accent-rgb), 0.14); }
+#memory header .hint { color: var(--mute); font-size: calc(10px * var(--panel-font-scale, 1)); }
+#memList { flex: 1; overflow-y: auto; padding: 8px 0; display: flex; flex-direction: column; gap: 0; }
+/* 2026-11-14（refactoring-ui）：每行不再套一张带底色的卡片。
+   五条各一个盒子 = 五个框在抢注意力，内容反而退到第二位；改成无底行 + 一条极浅的分隔，
+   行高与字号一起抬（11 → 12.5px），读起来才不像表格。 */
+.mem-row { display: flex; gap: 8px; align-items: flex-start; font-size: calc(12.5px * var(--panel-font-scale, 1)); line-height: 1.5; padding: 7px 2px; border-radius: 0; background: none; }
+.mem-row:not(:last-child) { border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+.mem-row .txt { flex: 1; color: var(--ink); word-break: break-word; }
+.mem-row .meta { color: var(--mute); font-size: calc(10px * var(--panel-font-scale, 1)); white-space: nowrap; width: 38px; text-align: right; flex: none; }
+.mem-row .del { border: none; background: transparent; color: var(--mute); cursor: default; font-size: calc(13px * var(--panel-font-scale, 1)); padding: 0 2px; width: 18px; flex: none; text-align: center; }
+.mem-row .del:hover { color: var(--bad); }
+/* V2 #5：改 / 撤 两个小动作 —— 比 × 轻一档，字号更小，避免和「删」抢注意力 */
+.mem-row .act {
+  border: none; background: transparent; color: var(--mute); cursor: default;
+  font: inherit; font-size: calc(10.5px * var(--panel-font-scale, 1)); line-height: 1.6; padding: 0 3px; flex: none;
+}
+.mem-row .act:hover { color: var(--glow); }
+.mem-row .txt-edit {
+  flex: 1; min-width: 0; background: var(--field); border: 1px solid rgba(var(--accent-rgb), 0.35);
+  border-radius: 7px; color: var(--ink); padding: 5px 7px; font: inherit; font-size: calc(12.5px * var(--panel-font-scale, 1)); outline: none;
+}
+.mem-empty { color: var(--mute); font-size: calc(11px * var(--panel-font-scale, 1)); padding: 8px 4px; }
+
+/* 看历史（对话记录） */
+#history {
+  position: absolute; inset: 10px; border-radius: 16px;
+  background: linear-gradient(165deg, var(--shell-a), var(--shell-b));
+  border: 1px solid rgba(var(--accent-rgb), 0.24);
+  display: none; flex-direction: column; padding: 12px 14px; z-index: 23;
+}
+#history.on { display: flex; }
+#history header { display: flex; justify-content: space-between; align-items: baseline; color: var(--glow); font-size: calc(13px * var(--panel-font-scale, 1)); padding-bottom: 8px; border-bottom: 1px solid rgba(var(--accent-rgb), 0.14); }
+#history header .hint { color: var(--mute); font-size: calc(10px * var(--panel-font-scale, 1)); }
+#histList { flex: 1; overflow-y: auto; padding: 8px 0; display: flex; flex-direction: column; gap: 0; }
+.hist-row { display: flex; gap: 8px; align-items: flex-start; font-size: calc(12.5px * var(--panel-font-scale, 1)); line-height: 1.5; padding: 7px 2px; border-radius: 0; background: none; }
+.hist-row:not(:last-child) { border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+.hist-row.me { background: rgba(var(--accent-rgb), 0.04); }
+.hist-row .who { color: var(--glow); font-size: calc(10px * var(--panel-font-scale, 1)); white-space: nowrap; padding-top: 1px; }
+.hist-row.me .who { color: var(--mute); }
+.hist-row .txt { flex: 1; color: var(--ink); word-break: break-word; white-space: pre-wrap; }
+.hist-row .meta { color: var(--mute); font-size: calc(10px * var(--panel-font-scale, 1)); white-space: nowrap; width: 38px; text-align: right; flex: none; }
+
+/* 账本（V2 #5 界面入口）：目标 / 观察授权 / 待确认推断 / 浏览器只读。
+   四段共用一套行样式：不加底色的行 + 极浅分隔（和记忆面板同一套读法）。
+   主题差异走变量（--shell-* / --accent-rgb），不复制每个皮肤一份。 */
+#ledger {
+  position: absolute; inset: 10px; border-radius: 16px;
+  background: linear-gradient(165deg, var(--shell-a), var(--shell-b));
+  border: 1px solid rgba(var(--accent-rgb), 0.24);
+  display: none; flex-direction: column; padding: 12px 14px; z-index: 22;
+}
+#ledger.on { display: flex; }
+#ledger header { display: flex; justify-content: space-between; align-items: baseline; color: var(--glow); font-size: calc(13px * var(--panel-font-scale, 1)); padding-bottom: 8px; border-bottom: 1px solid rgba(var(--accent-rgb), 0.14); }
+#ledger header .hint { color: var(--mute); font-size: calc(10px * var(--panel-font-scale, 1)); }
+#ledgerBody { flex: 1; overflow-y: auto; padding: 4px 0 2px; }
+#ledgerBody::-webkit-scrollbar { width: 8px; }
+.lg-block { margin: 8px 0 14px; }
+.lg-block h3 {
+  margin: 0 0 4px; font-size: calc(11px * var(--panel-font-scale, 1)); font-weight: normal; letter-spacing: 1.2px;
+  color: var(--glow); display: flex; gap: 8px; align-items: baseline;
+}
+.lg-note { color: var(--mute); font-size: calc(10px * var(--panel-font-scale, 1)); letter-spacing: 0; }
+.lg-list { display: flex; flex-direction: column; }
+.lg-row { display: flex; gap: 6px; align-items: center; font-size: calc(12.5px * var(--panel-font-scale, 1)); line-height: 1.45; padding: 6px 2px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+.lg-row:last-child { border-bottom: none; }
+.lg-row .txt { flex: 1; color: var(--ink); word-break: break-word; min-width: 0; }
+.lg-row.off .txt { color: var(--off); }
+/* 目标这类「一行放不下按钮」的：标题独占一行，操作落到第二行右对齐 */
+.lg-row.goal { flex-wrap: wrap; align-items: flex-start; }
+.lg-main { flex: 1 1 100%; display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+.lg-ops { flex: 1 1 100%; display: flex; gap: 6px; justify-content: flex-end; align-items: center; padding-top: 3px; }
+.lg-ops .meta { margin-right: 2px; }
+.lg-row .tag { color: var(--glow); font-size: calc(10px * var(--panel-font-scale, 1)); white-space: nowrap; letter-spacing: 0.5px; }
+.lg-row .tag.warn { color: var(--warn); }
+.lg-row .tag.ok { color: var(--ok); }
+.lg-row .meta { color: var(--mute); font-size: calc(10px * var(--panel-font-scale, 1)); white-space: nowrap; }
+.lg-row button, .lg-add button {
+  background: rgba(var(--accent-rgb), 0.12); border: 1px solid rgba(var(--accent-rgb), 0.26);
+  border-radius: 7px; color: var(--glow); padding: 3px 8px; cursor: default;
+  font: inherit; font-size: calc(11px * var(--panel-font-scale, 1)); line-height: 1.5; white-space: nowrap;
+}
+.lg-row button:hover, .lg-add button:hover { background: rgba(var(--accent-rgb), 0.22); }
+.lg-row button.quiet { background: none; border-color: transparent; color: var(--mute); }
+.lg-row button.quiet:hover { color: var(--bad); border-color: rgba(var(--bad-rgb), 0.3); }
+.lg-row input[type="number"] {
+  width: 52px; background: var(--field); border: 1px solid rgba(var(--accent-rgb), 0.2);
+  border-radius: 6px; color: var(--ink); padding: 2px 4px; font: inherit; font-size: calc(11px * var(--panel-font-scale, 1)); outline: none;
+}
+.lg-add { display: flex; gap: 6px; margin-top: 7px; }
+.lg-add input {
+  flex: 1; background: var(--field); border: 1px solid rgba(var(--accent-rgb), 0.2);
+  border-radius: 8px; color: var(--ink); padding: 6px 8px; font: inherit; font-size: calc(12px * var(--panel-font-scale, 1)); outline: none;
+}
+.lg-add input:focus { border-color: rgba(var(--accent-rgb), 0.5); }
+.lg-empty { color: var(--mute); font-size: calc(11px * var(--panel-font-scale, 1)); padding: 6px 2px; }
+#ledgerConfirm {
+  display: flex; gap: 8px; align-items: center;
+  padding-top: 8px; border-top: 1px solid rgba(var(--accent-rgb), 0.14); font-size: calc(12px * var(--panel-font-scale, 1)); color: var(--ink);
+}
+#ledgerConfirm.hidden { display: none; }
+#ledgerConfirm span { flex: 1; }
+#ledgerConfirm button {
+  background: rgba(var(--accent-rgb), 0.14); border: 1px solid rgba(var(--accent-rgb), 0.3);
+  border-radius: 8px; color: var(--glow); padding: 4px 10px; cursor: default; font: inherit; font-size: calc(11px * var(--panel-font-scale, 1));
+}
+
+/* —— 聊天侧栏（贴在圆标旁边，不再盖住整个窗口）—— */
+body.mode-chat #chat {
+  inset: auto; left: 16px; top: 16px;
+  width: 360px; height: calc(100% - 32px);
+}
+body.mode-chat #dot, body.mode-chat #hint {
+  left: auto; right: 24px; top: 50%; margin-top: -32px;
+}
+#chatClose {
+  border: none; background: transparent; color: var(--mute);
+  font-size: calc(16px * var(--panel-font-scale, 1)); line-height: 1; cursor: default; padding: 0 4px;
+}
+#chatClose:hover { color: var(--bad); }
+
+/* —— 独立面板窗（A）—— */
+.pane-drag { height: 16px; margin: 0 0 6px; border-radius: 10px 10px 0 0; cursor: move;
+  -webkit-app-region: drag; background: linear-gradient(rgba(255,255,255,.06), transparent); }
+.pane-drag + * { margin-top: 0; }
+
+body:is([data-view="card"],[data-view="chat"],[data-view="memory"],[data-view="history"],[data-view="ledger"],[data-view="editor"]) :is(button,input,textarea,#memList,#histList,#goalList,#permList,#candList,#browserList,#chatLog) { -webkit-app-region: no-drag; }
+
+/* 主窗：只留圆标/盘；面板窗：只留对应面板 */
+body[data-view="main"] #card, body[data-view="main"] #chat,
+body[data-view="main"] #memory, body[data-view="main"] #history,
+body[data-view="main"] #ledger,
+body[data-view="main"] #editor { display: none !important; }
+body:is([data-view="card"],[data-view="chat"],[data-view="memory"],[data-view="history"],[data-view="ledger"],[data-view="editor"]) :is(#dot,#ring,#hint) { display: none !important; }
+body:is([data-view="card"],[data-view="chat"],[data-view="memory"],[data-view="history"],[data-view="ledger"],[data-view="editor"]) #stage { width: 100%; height: 100%; }
+body:is([data-view="card"],[data-view="chat"],[data-view="memory"],[data-view="history"],[data-view="ledger"],[data-view="editor"]) :is(#card,#chat,#memory,#history,#ledger,#editor) { width: auto; }
+/* 独立卡片窗：卡片填满窗口。拉高后由遥测/交互两个主分区吸收多余高度，
+   不再用 margin-top:auto 把空白全挤到主按钮上方；内容超高时自身滚动。
+   加入 bottom 让 absolute 的 height:auto 自动撑满。 */
+body[data-view="card"] #card {
+  left: 10px; right: 10px; top: 10px; bottom: 10px;
+  overflow-x: hidden; overflow-y: auto; min-height: 0;
+  /* 用户不要滚动条：滚动能力保留，滚动条视觉隐藏（换肤通用） */
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+body[data-view="card"] #card::-webkit-scrollbar { display: none; width: 0; height: 0; }
+/* token 那格要放「今天 X；上次 Y」，横跨两列 */
+/* token 已改为整行，不再跨列 */
+.cell[data-k="tokens"] .v { white-space: normal; }
+
+/* ==========================================================================
+   主题令牌：当前启用五套（cyber / mist / mint / slate / blush）。
+   只有这一节定义材质与颜色；上面的规则一律走变量。
+   ========================================================================== */
+
+:root {
+  /* 语义色（换肤时一起换，别只改 --glow） */
+  --mute-rgb: 147, 163, 179;
+  --ok-rgb: 127, 216, 168;
+  --warn-rgb: 255, 212, 121;
+  --bad-rgb: 255, 143, 143;
+
+  /* 材质：三套皮肤只改这一段 */
+  --font: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  --accent-rgb: 143, 208, 255;
+  --on-accent: #08202e;
+  --panel-a: rgba(24, 36, 46, 0.94);
+  --panel-b: rgba(10, 16, 22, 0.96);
+  --panel-solid-a: rgba(24, 36, 46, 0.985);
+  --panel-solid-b: rgba(10, 16, 22, 0.99);
+  --shell-a: rgba(18, 28, 38, 0.97);
+  --shell-b: rgba(9, 14, 20, 0.98);
+  --sector: rgba(24, 36, 46, 0.82);
+  --sector-empty: rgba(18, 26, 33, 0.55);
+  --sector-magic: rgba(18, 28, 40, 0.78);
+  --sector-magic-empty: rgba(14, 20, 28, 0.42);
+  --scrim: rgba(8, 14, 20, 0.86);
+  --scrim-soft: rgba(8, 14, 20, 0.6);
+  --field: rgba(0, 0, 0, 0.3);
+  --field-strong: rgba(0, 0, 0, 0.35);
+  --tint: rgba(255, 255, 255, 0.04);
+  --tint-soft: rgba(255, 255, 255, 0.035);
+  --tint-strong: rgba(255, 255, 255, 0.12);
+  --line-2: rgba(255, 255, 255, 0.06);
+  --sheen: rgba(255, 255, 255, 0.22);
+  --dot-core: #20303c;
+  --dot-edge: #0d151b;
+}
+
+/* 盘面细线色 */
+.star-dot { fill: rgba(255, 245, 220, 0.78); }
+
+/* 竹节的粗短刻线 */
+/* 法阵格线下的短刻线（名字沿用旧主题，规则仍由环面绘制使用） */
+.bamboo-knot { stroke: rgba(168, 216, 160, 0.85); stroke-width: 2.2; stroke-linecap: round; }
+
+/* ==========================================================================
+   2026-11-12：面板不要外阴影（窗口本身 hasShadow:false，这圈是 CSS 造的）
+   只留内阴影（材质感），去掉投到桌面上的那层。
+   ========================================================================== */
+#card, #memoEditor, #editor, #chat, #memory, #history {
+  box-shadow: none !important;
+}
+
+/* 便笺上的时间标签 */
+#memoList li .t .due { margin-left: 6px; color: var(--glow); font-size: calc(10px * var(--panel-font-scale, 1)); white-space: nowrap; }
+#memoList li.done .t .due { color: var(--off); }
+/* 音效开关与时间排一行 */
+#cardTimeBox { display: flex; align-items: center; gap: 4px; }
+#soundToggle {
+  border: none; background: transparent; color: var(--mute); cursor: default;
+  font-size: calc(12px * var(--panel-font-scale, 1)); line-height: 1; padding: 0 2px; -webkit-app-region: no-drag;
+}
+#soundToggle:hover { color: var(--glow); }
+#soundToggle.off { color: var(--off); opacity: 0.6; }
+/* 图标缩放（滚轮）：只缩放圆标本体，不改窗口 */
+#dot { transform: scale(var(--dot-scale, 1)); transform-origin: 50% 50%; }
+#hint { transform: scale(var(--dot-scale, 1)); transform-origin: 50% 50%; }
+
+/* ==========================================================================
+   2026-11-12：图标周围不要投影（外层那圈光晕/落影都去掉）
+   只保留贴在内壁的 inset（表盘的金属感靠它），外投影一律清掉。
+   ========================================================================== */
+#dot, #dot.offline { box-shadow: none !important; }
+
+/* ==========================================================================
+   径向盘开场动画
+   只在 body.mode-ring 时跑一次。要点：**盘从头到尾都是不透明的**——
+   任何 opacity 0 的过渡都会让「放大后的空窗口 + 圆标」露出来，看着就是闪一下别的东西。
+   ========================================================================== */
+#ring {
+  transform-origin: 50% 50%;
+  transform: scale(var(--ring-scale, 1));
+}
+/* 从圆心向外扩大：0.82 倍起步，末段留一丝回弹（1.2%） */
+body.mode-ring #ring {
+  will-change: transform;
+  animation: ringIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes ringIn {
+  from { opacity: 1; transform: scale(calc(var(--ring-scale, 1) * 0.82)); }
+  70%  { transform: scale(calc(var(--ring-scale, 1) * 1.012)); }
+  to   { opacity: 1; transform: scale(var(--ring-scale, 1)); }
+}
+
+/* ==========================================================================
+   2026-11-14 细节收尾（refactoring-ui 第 6 步：收细节）
+   放在文件最后，是为了让这些通用规则压过后面的皮肤覆盖；皮肤若另有要求可再写一段盖回来。
+   ========================================================================== */
+
+/* 1) 焦点环：只给键盘焦点画，鼠标点不画 —— 这个界面里全是小按钮，没焦点环就不知道选到哪 */
+:where(button, input):focus-visible {
+  outline: 2px solid rgba(var(--accent-rgb), 0.55);
+  outline-offset: 2px;
+}
+
+/* 2) 列表行的悬停：记忆每行都有「×」，指到哪一行得看得见，否则不知道删的是谁 */
+.mem-row:hover { background: rgba(255, 255, 255, 0.035); }
+.mem-row:hover .del { color: var(--ink); }
+.mem-row:hover .meta { color: var(--ink); }
+
+/* 3) 细滚动条：默认那根又粗又亮，在 300px 宽的面板里比内容还显眼 */
+#memList::-webkit-scrollbar, #histList::-webkit-scrollbar,
+#chatLog::-webkit-scrollbar, #memoList::-webkit-scrollbar { width: 8px; }
+#memList::-webkit-scrollbar-thumb, #histList::-webkit-scrollbar-thumb,
+#chatLog::-webkit-scrollbar-thumb, #memoList::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14); border-radius: 4px;
+  border: 2px solid transparent; background-clip: padding-box;
+}
+#memList:hover::-webkit-scrollbar-thumb, #histList:hover::-webkit-scrollbar-thumb,
+#chatLog:hover::-webkit-scrollbar-thumb, #memoList:hover::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.24); background-clip: padding-box;
+}
+
+/* 4) 三个面板的空状态用同一种声音（之前只有记忆有、字号还是 11px） */
+.mem-empty { color: var(--off); font-size: calc(12px * var(--panel-font-scale, 1)); line-height: 1.5; padding: 16px 4px; }
+
+/* ==========================================================================
+   法阵（rune）：环上一圈「小圆徽章」= 功能入口（2026-11-14 他定的结构）。
+   借参考图的形：圆徽章环 + 六芒星 + 密刻度带；颜色全用主题令牌。
+   ========================================================================== */
+/* 徽章底色必须**和主题扇区色混合**，不能直接叠低透明度 accent，
+   否则浅色主题下会盖掉 --sector，圆里变黑、深色字看不见。 */
+.medal-halo { fill: none; stroke: rgba(var(--accent-rgb), 0.16); stroke-width: 1; }
+.medal-ring { fill: none; stroke: rgba(var(--accent-rgb), 0.45); stroke-width: 1.2; }
+.medal-bg { fill: color-mix(in srgb, var(--sector) 86%, rgb(var(--accent-rgb))); }
+.medal-label { fill: var(--ink); font-size: calc(12px * var(--panel-font-scale, 1)); font-weight: 600; text-anchor: middle; pointer-events: none; }
+.medal-label.danger { fill: var(--warn); }
+.sector.medal { cursor: default; }
+.sector.medal.hot .medal-ring { stroke: rgba(var(--accent-rgb), 0.95); stroke-width: 2; }
+.sector.medal.hot .medal-bg { fill: color-mix(in srgb, var(--sector) 70%, rgb(var(--accent-rgb))); }
+.sector.medal.empty { cursor: default; }
+.sector.medal.empty .medal-ring { stroke: rgba(var(--accent-rgb), 0.14); }
+.sector.medal.empty .medal-bg { fill: color-mix(in srgb, var(--sector-empty) 97%, rgb(var(--accent-rgb))); }
+.rune-line { fill: none; stroke: rgba(var(--accent-rgb), 0.28); stroke-width: 1; }
+.rune-line.faint { stroke: rgba(var(--accent-rgb), 0.13); }
+.rune-tick { stroke: rgba(var(--accent-rgb), 0.2); stroke-width: 0.9; }
+.rune-tick.long { stroke: rgba(var(--accent-rgb), 0.38); stroke-width: 1.2; }
+.hex-line { fill: none; stroke: rgba(var(--accent-rgb), 0.14); stroke-width: 1; }
+.hex-dot { fill: rgba(var(--accent-rgb), 0.5); }
+
+
+/* X23：信息面板里不放对话面板本体；卡片自己那一行输入要留着（2026-11-20 他要求） */
+body[data-view="card"] #chat { display: none !important; }
+
+/* X24：对话入口固定在面板右下角 */
+.chat-fab {
+  position: absolute; right: 14px; bottom: 14px; z-index: 30;
+  padding: 6px 12px; border-radius: 999px;
+  background: var(--accent, #2f6b4f); color: #f2f7f3;
+  border: 1px solid rgba(255,255,255,.18); font-family: "Microsoft YaHei", sans-serif; font-size: calc(12px * var(--panel-font-scale, 1));
+  cursor: default; box-shadow: 0 6px 18px rgba(0,0,0,.35);
+}
+.chat-fab:hover { filter: brightness(1.12); }
+
+/* ===== 2026-11-17 astryx 令牌整理 =====
+   依据 astryx docs tokens/tokens-spacing 与 tokens/tokens-color：
+   4px 网格（--spacing-1..6）、状态色只用于状态、正文与弱化色两级。
+   只覆盖间距/层级/对齐，不换色板，主题照旧。 */
+
+:root {
+  --spacing-1: 0.25rem;   /* 4  */
+  --spacing-2: 0.5rem;    /* 8  */
+  --spacing-3: 0.75rem;   /* 12 */
+  --spacing-4: 1rem;      /* 16 */
+  --spacing-5: 1.25rem;   /* 20 */
+  --spacing-6: 1.5rem;    /* 24 */
+  --radius-panel: 16px;
+  --radius-row: 10px;
+  --radius-control: 9px;
+}
+
+/* —— 信息面板 —— */
+#card { padding: var(--spacing-4); border-radius: var(--radius-panel); }
+#cardHead {
+  font-size: calc(15px * var(--panel-font-scale, 1)); font-weight: 600; letter-spacing: .2px;
+  padding-bottom: var(--spacing-3);
+}
+#cardSummary {
+  margin: var(--spacing-3) 0 var(--spacing-4);
+  font-size: calc(14px * var(--panel-font-scale, 1)); font-weight: 500; line-height: 1.5;
+}
+#cardGrid { margin-top: 0; }
+.cell {
+  padding: var(--spacing-2) 0;
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.08);
+}
+.cell:last-child { border-bottom: none; }
+.cell .k { font-size: calc(12.5px * var(--panel-font-scale, 1)); letter-spacing: .2px; }
+.cell .v { max-width: 60%; }
+.cell[data-k="replies"] { margin-top: var(--spacing-3); }
+#cardFoot { margin-top: var(--spacing-2); font-size: calc(11px * var(--panel-font-scale, 1)); }
+#memoBar { margin-top: var(--spacing-2); border-radius: var(--radius-row); }
+
+/* —— 对话面板 —— */
+#chat { padding: var(--spacing-4); border-radius: var(--radius-panel); }
+#chat header { font-size: calc(14px * var(--panel-font-scale, 1)); font-weight: 600; padding-bottom: var(--spacing-3); }
+#chatLog { padding: var(--spacing-3) 0; gap: var(--spacing-2); }
+#chatLog .line {
+  font-size: calc(13px * var(--panel-font-scale, 1)); line-height: 1.6; padding: var(--spacing-2) var(--spacing-3);
+  border-radius: 12px; max-width: 82%;
+}
+#chat .say { gap: var(--spacing-2); padding-top: var(--spacing-3); }
+#chat .say input {
+  height: 36px; padding: 0 var(--spacing-3); border-radius: var(--radius-control); font-size: calc(13px * var(--panel-font-scale, 1));
+}
+#chat .say button {
+  height: 36px; padding: 0 var(--spacing-4); border-radius: var(--radius-control);
+  font-size: calc(13px * var(--panel-font-scale, 1)); font-weight: 500;
+}
+
+/* —— 右下角对话入口：小一号，别压住内容 —— */
+.chat-fab {
+  right: var(--spacing-3); bottom: var(--spacing-3);
+  height: 30px; padding: 0 var(--spacing-3); border-radius: 999px;
+  font-size: calc(12px * var(--panel-font-scale, 1)); opacity: .92;
+}
+.chat-fab:hover { opacity: 1; }
+
+/* 键盘可达：焦点环统一用强调色 */
+#chat .say input:focus-visible,
+#chat .say button:focus-visible,
+.chat-fab:focus-visible {
+  outline: 2px solid rgba(var(--accent-rgb), 0.7); outline-offset: 2px;
+}
+
+/* toast：贴着当前面板右下角，不飘到远处 */
+body.mode-card #toast,
+body.mode-chat #toast,
+body:is([data-view="card"],[data-view="chat"]) #toast {
+  left: auto; right: 12px; bottom: 56px; transform: none; max-width: 78%;
+}
+body.mode-card #toast.on, body.mode-chat #toast.on { transform: none; }
+
+/* 面板缩放手柄（无边框窗要靠自己画）
+   2026-11-28：8 个方向全开，锚点算法统一在 shell/ui/geometry.js；
+   以前藏掉 n/w/nw/ne/sw 是因为老算法把面板整块带走，现在不会再。 */
+.rz {
+  position: fixed; z-index: 200; -webkit-app-region: no-drag;
+  touch-action: none; user-select: none;
+}
+.rz::after {
+  content: ''; position: absolute; inset: 0; border-radius: 3px;
+  background: transparent; transition: background .12s ease;
+}
+.rz:hover::after, .rz.active::after { background: rgba(120, 180, 255, .34); }
+.rz-n { top: 0; left: 12px; right: 12px; height: 8px; cursor: ns-resize; }
+.rz-s { bottom: 0; left: 12px; right: 12px; height: 8px; cursor: ns-resize; }
+.rz-w { left: 0; top: 12px; bottom: 12px; width: 8px; cursor: ew-resize; }
+.rz-e { right: 0; top: 12px; bottom: 12px; width: 8px; cursor: ew-resize; }
+.rz-nw { left: 0; top: 0; width: 16px; height: 16px; cursor: nwse-resize; }
+.rz-ne { right: 0; top: 0; width: 16px; height: 16px; cursor: nesw-resize; }
+.rz-sw { left: 0; bottom: 0; width: 16px; height: 16px; cursor: nesw-resize; }
+.rz-se {
+  right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 45%, rgba(255,255,255,.22) 46%, rgba(255,255,255,.22) 54%, transparent 55%);
+}
+body[data-view="main"] .rz { display: none; }
+
+/* 底部：色调按钮做成看得见的胶囊，别再用小符号 */
+#cardFoot { display: flex; align-items: center; gap: 6px; }
+
+#cardFoot { padding-right: 64px; min-height: 22px; }
+/* 旧版只留 e/s/se 的规则已删：8 向统一走 geometry.resizeRect 的锚点算法 */
+
+/* 色块放状态左边，20px，带标签感 */
+#cardFoot { padding-right: 64px; gap: 8px; }
+
+/* 右下角被「跟她说」压住了：把按钮抬高，别让手柄吃掉点击 */
+#card .chat-fab { right: 12px; bottom: 42px; }
+/* 不透明面板：让卡片铺满窗口，方角（原生缩放换来的代价） */
+body[data-view="card"] #card,
+body[data-view="chat"] #chat,
+body[data-view="memory"] #memory,
+body[data-view="history"] #history,
+body[data-view="ledger"] #ledger,
+body[data-view="editor"] #editor {
+  inset: 0; left: 0; top: 0; width: 100%; height: 100%;
+  border-radius: 0; border: 0;
+}
+
+#cardFoot {
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 0 0; padding-right: 92px;
+  min-height: 26px;
+}
+#cardFoot #cardFootText { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(11px * var(--panel-font-scale, 1)); color: var(--mute); }
+#card .chat-fab { right: 12px; bottom: 10px; height: 28px; padding: 0 12px; font-size: calc(12px * var(--panel-font-scale, 1)); }
+/* 面板里的底栏：没有悬浮按钮，主题按钮贴右 */
+body[data-view="card"] #cardFoot,
+body[data-view="chat"] #cardFoot { padding-right: 12px; }
+
+/* 缩放时减少重排/重绘 */
+html, body { contain: layout paint; }
+
+#cardFoot { padding-right: 96px !important; }
+#card .chat-fab { right: 10px; bottom: 8px; }
+
+/* 预设主题 · 共用形状 */
+body[data-theme] #card,
+body[data-theme] #chat,
+body[data-theme] #memory,
+body[data-theme] #history,
+body[data-theme] #editor,
+body[data-theme] #ledger,
+body[data-theme] #memoEditor {
+  background: var(--panel-a);
+  border: 1px solid var(--line-2, rgba(255,255,255,.08));
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+/* 雾蓝清新（2026-12-02 用户提供配色）：浅底 + 雾蓝强调，跟设计稿一致 */
+body[data-theme="mist"] {
+  --mute-rgb: 120,137,158; --ok-rgb: 63,107,69; --warn-rgb: 165,106,42; --bad-rgb: 179,74,90;
+  --font: "Inter", "Microsoft YaHei", system-ui, sans-serif;
+  --accent-rgb: 129,153,189; --on-accent: #ffffff;
+  --ink:#34465d; --mute:#78899e; --glow:#526e96; --ok:#3f6b45; --warn:#a56a2a; --bad:#b34a5a; --off:#9aa8b9;
+  --panel-a: rgba(255,255,255,.98); --panel-b: rgba(238,243,249,.99);
+  --panel-solid-a:#ffffff; --panel-solid-b:#f2f6fa;
+  --shell-a: rgba(255,255,255,.98); --shell-b: rgba(242,246,250,.99);
+  --sector: rgba(233,239,248,.94); --sector-empty: rgba(226,234,244,.72);
+  --sector-magic: rgba(233,239,248,.94); --sector-magic-empty: rgba(222,231,242,.7);
+  --scrim: rgba(247,250,253,.96); --scrim-soft: rgba(247,250,253,.8);
+  --field: rgba(255,255,255,.85); --field-strong: rgba(248,250,253,.95);
+  --tint: rgba(52,70,93,.05); --tint-soft: rgba(52,70,93,.035); --tint-strong: rgba(52,70,93,.1);
+  --line-2: rgba(129,153,189,.2); --sheen: rgba(255,255,255,.75);
+  --dot-core:#e9eff8; --dot-edge:#c9d8e8;
+}
+/* 薄荷清新（2026-12-02 用户提供配色）：浅底 + 薄荷绿强调 */
+body[data-theme="mint"] {
+  --mute-rgb: 113,133,121; --ok-rgb: 63,107,69; --warn-rgb: 165,106,42; --bad-rgb: 179,74,90;
+  --font: "Inter", "Microsoft YaHei", system-ui, sans-serif;
+  --accent-rgb: 111,159,134; --on-accent: #ffffff;
+  --ink:#30483a; --mute:#718579; --glow:#426b51; --ok:#3f6b45; --warn:#a56a2a; --bad:#b34a5a; --off:#9aaa9f;
+  --panel-a: rgba(255,255,255,.98); --panel-b: rgba(240,246,241,.99);
+  --panel-solid-a:#ffffff; --panel-solid-b:#f3f8f5;
+  --shell-a: rgba(255,255,255,.98); --shell-b: rgba(243,248,245,.99);
+  --sector: rgba(233,244,238,.94); --sector-empty: rgba(226,238,230,.72);
+  --sector-magic: rgba(230,242,233,.94); --sector-magic-empty: rgba(222,236,226,.7);
+  --scrim: rgba(248,251,249,.96); --scrim-soft: rgba(248,251,249,.8);
+  --field: rgba(255,255,255,.85); --field-strong: rgba(247,251,248,.95);
+  --tint: rgba(48,72,58,.05); --tint-soft: rgba(48,72,58,.035); --tint-strong: rgba(48,72,58,.1);
+  --line-2: rgba(111,159,134,.2); --sheen: rgba(255,255,255,.75);
+  --dot-core:#e6f2e9; --dot-edge:#c4dccb;
+}
+/* 蓝灰（2026-12-03 23:46：用户截图新增）：冷蓝灰底 + 雾蓝字，按钮/横线偏钢蓝。 */
+body[data-theme="slate"] {
+  --mute-rgb: 108,131,153; --ok-rgb: 79,154,114; --warn-rgb: 165,106,42; --bad-rgb: 179,74,90;
+  --font: "Inter", "Microsoft YaHei", system-ui, sans-serif;
+  --accent-rgb: 91,143,188; --on-accent: #ffffff;
+  --ink:#243b54; --mute:#6c8399; --glow:#3f709e; --ok:#4f9a72; --warn:#a56a2a; --bad:#b34a5a; --off:#94a7b8;
+  --panel-a: rgba(218,228,238,.98); --panel-b: rgba(207,219,231,.99);
+  --panel-solid-a:#dae4ee; --panel-solid-b:#d3dfea;
+  --shell-a: rgba(216,226,236,.98); --shell-b: rgba(205,217,229,.99);
+  --sector: rgba(224,233,242,.94); --sector-empty: rgba(216,227,238,.74);
+  --sector-magic: rgba(222,232,241,.94); --sector-magic-empty: rgba(213,225,236,.72);
+  --scrim: rgba(214,225,236,.96); --scrim-soft: rgba(214,225,236,.82);
+  --field: rgba(255,255,255,.78); --field-strong: rgba(246,250,253,.92);
+  --tint: rgba(36,59,84,.06); --tint-soft: rgba(36,59,84,.04); --tint-strong: rgba(36,59,84,.12);
+  --line-2: rgba(91,143,188,.24); --sheen: rgba(255,255,255,.62);
+  --dot-core:#dbe8f4; --dot-edge:#a9c2d8;
+}
+/* 粉樱（2026-12-03 23:46：用户截图新增）：奶粉底 + 樱粉描边，保留绿色状态点。 */
+body[data-theme="blush"] {
+  --mute-rgb: 156,106,122; --ok-rgb: 79,169,111; --warn-rgb: 201,123,66; --bad-rgb: 255,95,125;
+  --font: "Inter", "Microsoft YaHei", system-ui, sans-serif;
+  --accent-rgb: 245,124,154; --on-accent: #ffffff;
+  --ink:#6b3543; --mute:#9c6a7a; --glow:#e05b7b; --ok:#4fa96f; --warn:#c97b42; --bad:#ff5f7d; --off:#c390a0;
+  --panel-a: rgba(255,240,243,.98); --panel-b: rgba(255,228,234,.99);
+  --panel-solid-a:#fff0f3; --panel-solid-b:#ffe6ec;
+  --shell-a: rgba(255,238,242,.98); --shell-b: rgba(255,226,233,.99);
+  --sector: rgba(255,232,238,.94); --sector-empty: rgba(255,224,232,.74);
+  --sector-magic: rgba(255,229,236,.94); --sector-magic-empty: rgba(255,220,229,.72);
+  --scrim: rgba(255,240,243,.96); --scrim-soft: rgba(255,240,243,.82);
+  --field: rgba(255,255,255,.86); --field-strong: rgba(255,248,250,.95);
+  --tint: rgba(107,53,67,.05); --tint-soft: rgba(107,53,67,.035); --tint-strong: rgba(107,53,67,.1);
+  --line-2: rgba(245,124,154,.26); --sheen: rgba(255,255,255,.85);
+  --dot-core:#ffe4eb; --dot-edge:#f3b4c4;
+}
+
+/* 2026-11-20：对话要能选中复制 —— 只放开正文，不放开整个壳 */
+#chatLog, #chatLog .line { user-select: text; -webkit-user-select: text; cursor: auto; }
+
+/* 2026-11-25：划词右键菜单（复制 / 粘贴 / 搜索）。对话面板不再右键返回菜单。 */
+.chat-text-menu {
+  position: fixed; z-index: 60; display: flex; gap: 2px; padding: 4px;
+  background: var(--shell-a, #13161c); border: 1px solid rgba(var(--accent-rgb), 0.38);
+  border-radius: 9px; box-shadow: 0 8px 24px rgba(0,0,0,.45);
+}
+.chat-text-menu[hidden] { display: none; }
+.chat-text-menu button {
+  border: 0; border-radius: 6px; padding: 5px 10px; font: inherit; font-size: calc(11.5px * var(--panel-font-scale, 1));
+  background: transparent; color: var(--ink); cursor: default; white-space: nowrap;
+}
+.chat-text-menu button:hover:not(:disabled) { background: rgba(var(--accent-rgb), 0.18); color: var(--glow); }
+.chat-text-menu button:disabled { color: var(--mute); opacity: .5; cursor: default; }
+
+/* ==========================================================================
+   2026-11-24：贴边收纳态从「半圆」换成「小胶囊条」。
+   只改外观、不改几何：窗口仍以圆标中心为锚（350,350），主进程的贴边/滑出/
+   收回逻辑一律不动。胶囊中心必须留在原位，所以 margin 按新尺寸重算：
+     竖边（left/right）→ 14×70 竖胶囊，margin -7 / -35
+     横边（top/bottom）→ 70×14 横胶囊，margin -35 / -7
+   背景渐变/边框沿用 #dot，只把圆角从 50% 收到短边一半，看着像一枚小胶囊；
+   #dotImg 跟着变圆角，#glyph（溪字）在细条里放不下，藏掉；#hint 虚线圈同理。
+   ========================================================================== */
+body.mode-collapsed #dot,
+body.mode-collapsed #dotAvatarFrame,
+body.mode-collapsed #dotImg {
+  /* 形变过渡：胶囊↔整圆不再瞬间跳变。width/height/margin/border-radius 一起走，
+     中心才不会在形变中偏移；transform(scale) 不列，避免和 --dot-scale 打架。
+     时长对齐主进程窗口滑动（弹出≈162ms / 收回≈108ms），用统一 150ms 折中。 */
+  transition:
+    width 0.15s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.15s cubic-bezier(0.22, 1, 0.36, 1),
+    margin-left 0.15s cubic-bezier(0.22, 1, 0.36, 1),
+    margin-top 0.15s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.15s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.12s ease;
+}
+body.mode-collapsed #glyph,
+body.mode-collapsed #hint {
+  transition: opacity 0.1s ease, transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+body.mode-collapsed.dock-pill #dot {
+  width: 14px; height: 70px;
+  margin-left: -7px; margin-top: -35px;
+  border-radius: 7px;
+}
+body.mode-collapsed.dock-pill.dock-h #dot {
+  width: 70px; height: 14px;
+  margin-left: -35px; margin-top: -7px;
+}
+body.mode-collapsed.dock-pill #dotAvatarFrame,
+body.mode-collapsed.dock-pill #dotImg { border-radius: 7px; }
+/* 字形与虚线圈用透明+缩放淡出，不直接 display:none —— 才能跟着形变一起过渡 */
+body.mode-collapsed.dock-pill #glyph { opacity: 0; transform: scale(0.4); }
+body.mode-collapsed.dock-pill #hint { opacity: 0; transform: scale(calc(var(--dot-scale, 1) * 0.5)); }
+
+/* ===== 2026-11-25 信息卡重排：输入框下方三个切换 + 「其他」浮层 + 跟她说居中 ===== */
+#cardToggles {
+  display: flex; gap: 6px; margin-top: 8px;
+  -webkit-app-region: no-drag;
+}
+#cardToggles .tgl {
+  flex: 1 1 0; min-width: 0;
+  height: 28px; padding: 0 8px;
+  border: 1px solid rgba(var(--accent-rgb), 0.22);
+  border-radius: 8px; background: var(--tint-soft, rgba(255,255,255,.04));
+  color: var(--mute); font: inherit; font-size: calc(11.5px * var(--panel-font-scale, 1)); line-height: 1;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  cursor: default;
+}
+#cardToggles .tgl:hover { border-color: rgba(var(--accent-rgb), 0.45); color: var(--ink); }
+/* 2026-12-02 启用态统一样式：跟下排 #cardChatRow 三个开关同款发光描边 */
+#cardToggles .tgl.on {
+  color: var(--ink);
+  font-weight: 700;
+  background: rgba(var(--accent-rgb), .3);
+  border-color: rgb(var(--accent-rgb));
+  text-shadow: 0 0 10px rgba(var(--accent-rgb), .8);
+  box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .6), 0 0 12px rgba(var(--accent-rgb), .5);
+}
+/* 权限·全：用户要「保持全黄」——连发光带光晕都走黄色系，不用主题青。
+   注意 .warn 必须排在 .on 之后，否则同权重下被 .on 的青色盖掉。 */
+#cardToggles .tgl.on.warn {
+  color: var(--warn);
+  background: rgba(var(--warn-rgb), .3);
+  border-color: rgb(var(--warn-rgb));
+  text-shadow: 0 0 10px rgba(var(--warn-rgb), .8);
+  box-shadow: 0 0 0 1px rgba(var(--warn-rgb), .6), 0 0 12px rgba(var(--warn-rgb), .5);
+}
+
+/* 「其他」浮层：2026-11-28 按他给的截图重排 —— 径向盘变成的七行状态面板就落在这里。
+   紧凑、深色半透明、左标签右值、细分隔线；能切的行仍可点进去选。 */
+#otherEditor {
+  position: absolute; inset: 0; padding: 10px 12px 8px;
+  border-radius: 10px; display: none; flex-direction: column;
+  /* 2026-12-02：原来写死深蓝底 + 浅蓝字，雾蓝/薄荷浅主题下子面板还是一块黑板，
+     连信息卡底下的字都透出来。改成和 memoEditor 同一套面板令牌，换肤时一起变。 */
+  background: linear-gradient(160deg, var(--panel-solid-a), var(--panel-solid-b));
+  border: 1px solid var(--line-2, rgba(var(--accent-rgb), .28));
+  box-shadow: inset 0 0 18px rgba(var(--accent-rgb), .045);
+  backdrop-filter: blur(3px);
+  z-index: 5;
+  font-family: "Microsoft YaHei", sans-serif; font-size: calc(12px * var(--panel-font-scale, 1)); line-height: 1.45;
+}
+#otherEditor.on { display: flex; }
+#otherEditor .head {
+  display: flex; justify-content: space-between; align-items: center;
+  color: var(--glow); font-size: calc(12px * var(--panel-font-scale, 1)); padding-bottom: 6px;
+  border-bottom: 1px solid rgba(var(--accent-rgb), .14);
+}
+#otherEditor .head button {
+  background: none; border: none; color: var(--mute); font-size: calc(16px * var(--panel-font-scale, 1));
+  cursor: default; padding: 0 4px; line-height: 1;
+}
+#otherEditor .head button:hover { color: var(--ink); }
+#otherMain {
+  display: flex; flex-direction: column; flex: 1; min-height: 0;
+  margin-top: 2px; overflow-y: auto;
+}
+#otherEditor [hidden] { display: none !important; }
+/* 2026-11-28 再排：状态七行与菜单花瓣合并成一张连续清单，不再有「菜单」分组标题。
+   两种行共用同一套 左标签 / 右值 / 分隔线 / 箭头，右侧列宽也统一。 */
+#otherList, #petalActionList {
+  display: flex; flex-direction: column;
+}
+#otherList button, #petalActionList button {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  width: 100%; text-align: left; background: none; border: none;
+  border-bottom: 1px solid rgba(var(--accent-rgb), .10);
+  border-radius: 0; color: var(--ink); padding: 0 2px;
+  /* 2026-12-03：行高跟「列表行高」滑块走，不再写死 27px —— 之前改了滑块这里没反应。 */
+  flex: 0 0 var(--list-row-h); height: var(--list-row-h); min-height: 0;
+  cursor: default; font: inherit; font-size: calc(var(--list-row-font) * var(--panel-font-scale, 1));
+}
+#otherList button:hover, #petalActionList button:hover { background: rgba(var(--accent-rgb), .08); }
+#otherList button:last-child, #petalActionList button:last-child { border-bottom: 0; }
+#otherList button .k, #petalActionList button .k {
+  color: var(--mute); white-space: nowrap; flex: 1 1 auto; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis;
+}
+/* 左标签一律不加「·」前缀：状态行与菜单行混排时前缀会露馅（有的有、有的没有），
+   行类型改由右侧值 vs › 区分，左标签整体对齐。 */
+#petalActionList .petal-back { color: var(--glow) !important; justify-content: flex-start; }
+#otherList button .v, #petalActionList button .v {
+  color: var(--ink); text-align: right; min-width: 0; flex: 0 0 40%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* 面板字号 / 列表行高：行内滑块，左半边点击仍可展开预设档位，滑块自己拦冒泡 */
+#otherList button.range-row .v {
+  flex: 0 0 62%; display: flex; align-items: center; gap: 8px;
+  overflow: visible; white-space: nowrap;
+}
+#otherList button.range-row .v::after { content: none; }
+#otherList .range-val {
+  flex: 0 0 42px; text-align: right; font-size: calc(11px * var(--panel-font-scale, 1)); color: var(--glow);
+  font-variant-numeric: tabular-nums;
+}
+#otherList button.selectable .v::after { content: " ›"; color: var(--mute); font-size: calc(11px * var(--panel-font-scale, 1)); }
+#otherList button.on .v { color: var(--ok, #4cb782); }
+#otherList button.warn .v, #petalActionList button.warn .v { color: var(--warn); }
+/* 2026-12-04 三次反馈：分类收起 + 点击进一个新面板。
+   主视图每个分类一行（分类名 + 项数 + ›），点开进 #petalActionList 二级面板；
+   分类头复用 #otherList button 的标准行样式，只把标签色调成强调色、右侧值标成项数。 */
+#otherList button.other-group-head .k { color: var(--glow); }
+#otherList button.other-group-head .v { color: var(--mute); }
+/* 常用区最后一行后面紧跟着分类头，去掉它的分隔线避免叠线。 */
+#otherList > button:nth-last-child(1 of button) { border-bottom: 0; }
+#petalActionList button:disabled { cursor: default; opacity: .7; }
+#petalActionList button:disabled:hover { background: none; }
+
+/* 跟她说：从右下角移到底部居中（他 2026-11-25 要的），给底栏留出文字空间 */
+#card .chat-fab { left: 50%; right: auto; transform: translateX(-50%); bottom: 8px; }
+
+/* 子面板头部的「右键返回」提示：让退回菜单这个操作可发现 */
+#memoEditor .head .back-hint,
+#audioOutEditor .head .back-hint,
+#teamVolEditor .head .back-hint,
+#dialogueEditor .head .back-hint,
+#setOptEditor .head .back-hint,
+#otherEditor .head .back-hint {
+  margin-left: auto; margin-right: 8px; color: var(--mute);
+  font-size: calc(10px * var(--panel-font-scale, 1)); font-weight: 400; opacity: .75; pointer-events: none;
+}
+
+/* ==========================================================================
+   赛博 HUD（2026-11-25，按他给的设计稿定版）
+   青霓虹 + 四角括号 + 波形装饰；同一套令牌驱动圆标/盘/卡/面板，结构交互不变。
+   ========================================================================== */
+/* 退出按钮：任何主题都可见。
+   2026-11-25 复核修：以前这里写的是 display:none，只有赛博主题单独放它出来 ——
+   切回别的皮肤后卡片上就找不到退出入口了（还能走径向盘 / 快捷键，但不该靠记）。 */
+/* 2026-12-02 危险操作常驻红框：灰字 + 红描边，指上去再加深底色。
+   用 --bad-rgb / --bad 令牌，七个主题换色照常跟随。 */
+#cardExit {
+  display: inline-block; -webkit-app-region: no-drag; cursor: default;
+  font-family: "Microsoft YaHei", sans-serif; font-size: calc(11px * var(--panel-font-scale, 1)); color: var(--bad);
+  background: transparent; border: 1px solid rgba(var(--bad-rgb), 0.55);
+  border-radius: 4px; padding: 2px 9px; margin-left: 8px; align-self: center;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+#cardExit:hover {
+  color: var(--bad);
+  background: rgba(var(--bad-rgb), 0.16);
+  border-color: rgba(var(--bad-rgb), 0.95);
+}
+/* 关闭信息卡：和退出并排，但只收卡不动中枢 */
+#cardHeadBtns { display: inline-flex; align-items: center; align-self: center; }
+#cardClose {
+  display: inline-block; -webkit-app-region: no-drag; cursor: default;
+  font-family: "Microsoft YaHei", sans-serif; font-size: calc(14px * var(--panel-font-scale, 1)); line-height: 1; color: var(--mute);
+  background: none; border: 1px solid transparent; border-radius: 4px;
+  padding: 1px 6px; margin-left: 8px;
+}
+#cardClose:hover { color: var(--ink); background: rgba(var(--accent-rgb), 0.18); }
+
+body[data-theme="cyber"] {
+  --mute-rgb: 111, 167, 184;
+  --ok-rgb: 70, 242, 168;
+  --warn-rgb: 255, 201, 94;
+  --bad-rgb: 255, 106, 77;
+  --accent-rgb: 53, 224, 240;
+  --on-accent: #04121a;
+  --font: "Bahnschrift", "Microsoft YaHei", system-ui, sans-serif;
+  --ink: #d9f7ff; --mute: #6fa7b8; --glow: #45e6f5;
+  --ok: #46f2a8; --warn: #ffc95e; --bad: #ff6a4d; --off: #4c7482;
+  --panel-a: rgba(4, 20, 28, .96); --panel-b: rgba(2, 11, 17, .985);
+  --panel-solid-a: rgba(4, 20, 28, .99); --panel-solid-b: rgba(2, 11, 17, .995);
+  --shell-a: rgba(3, 17, 24, .98); --shell-b: rgba(1, 9, 14, .99);
+  --sector: rgba(10, 45, 56, .9); --sector-empty: rgba(5, 24, 32, .65);
+  --sector-magic: rgba(12, 55, 66, .92); --sector-magic-empty: rgba(6, 28, 36, .6);
+  --scrim: rgba(2, 12, 18, .94); --scrim-soft: rgba(2, 12, 18, .76);
+  --field: rgba(6, 35, 49, .9); --field-strong: rgba(8, 42, 56, .95);
+  --tint: rgba(69, 230, 245, .05); --tint-soft: rgba(69, 230, 245, .035); --tint-strong: rgba(69, 230, 245, .12);
+  --line-2: rgba(69, 230, 245, .18);
+  --sheen: rgba(69, 230, 245, .16);
+  --dot-core: #06303c; --dot-edge: #02131b;
+}
+
+/* 所有面板：扫描线底 + 霓虹细边 */
+body[data-theme="cyber"] #card,
+body[data-theme="cyber"] #chat,
+body[data-theme="cyber"] #memory,
+body[data-theme="cyber"] #history,
+body[data-theme="cyber"] #editor,
+body[data-theme="cyber"] #ledger,
+body[data-theme="cyber"] #memoEditor,
+body[data-theme="cyber"] #setOptEditor,
+body[data-theme="cyber"] #otherEditor,
+body[data-theme="cyber"] #audioOutEditor,
+body[data-theme="cyber"] #teamVolEditor,
+body[data-theme="cyber"] #dialogueEditor {
+  border: 1px solid rgba(53, 224, 240, .42);
+  border-radius: 4px;
+  background: repeating-linear-gradient(0deg, rgba(53,224,240,.022) 0 1px, transparent 1px 4px),
+              linear-gradient(160deg, var(--panel-a), var(--panel-b));
+  box-shadow: 0 0 0 1px rgba(0,0,0,.55), 0 0 24px rgba(53,224,240,.12), inset 0 0 30px rgba(53,224,240,.04);
+}
+
+/* 2026-12-02 用户截图定：信息卡改成圆角 + 青描边，不再是四角括号的直角。
+   只动 #card；状态网格仍保留角标（那是有意的科技感小格，不是用户说的「直角面板」）。 */
+body[data-theme="cyber"] #card {
+  position: relative; padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(53, 224, 240, .42);
+}
+/* 状态网格：四角括号（保留） */
+body[data-theme="cyber"] #cardGrid { position: relative; margin-top: 8px; padding: 6px 8px; border: 1px solid rgba(53,224,240,.22); background: repeating-linear-gradient(90deg, rgba(53,224,240,.025) 0 1px, transparent 1px 14px); }
+body[data-theme="cyber"] #cardGrid::before,
+body[data-theme="cyber"] #cardGrid::after {
+  content: ""; position: absolute; width: 16px; height: 16px; pointer-events: none; z-index: 4;
+}
+body[data-theme="cyber"] #cardGrid::before { top: -1px; left: -1px; border-top: 2px solid var(--glow); border-left: 2px solid var(--glow); }
+body[data-theme="cyber"] #cardGrid::after { bottom: -1px; right: -1px; border-bottom: 2px solid var(--glow); border-right: 2px solid var(--glow); }
+
+/* 顶部：标题发光 + 时间 + 可点退出 */
+body[data-theme="cyber"] #cardHead { align-items: center; border-bottom: 1px solid rgba(53,224,240,.3); padding-bottom: 8px; }
+body[data-theme="cyber"] #cardTitle { font-size: calc(17px * var(--panel-font-scale, 1)); font-weight: 700; letter-spacing: 3px; color: var(--glow); text-shadow: 0 0 12px rgba(53,224,240,.6); }
+body[data-theme="cyber"] #cardTimeBox { margin-left: auto; margin-right: 4px; }
+body[data-theme="cyber"] #cardTimeBox button { background: none; border: 0; color: var(--glow); }
+body[data-theme="cyber"] #cardTime { color: #9fe9f5; font-family: Consolas, monospace; }
+/* 2026-12-02 退出常驻红框：cyber 也跟其他主题一致 */
+body[data-theme="cyber"] #cardExit {
+  color: var(--bad); background: transparent;
+  border: 1px solid rgba(var(--bad-rgb), 0.7); border-radius: 4px; box-shadow: none;
+}
+body[data-theme="cyber"] #cardExit:hover {
+  color: var(--bad); background: rgba(var(--bad-rgb), 0.14);
+  border-color: rgba(var(--bad-rgb), 0.4); box-shadow: 0 0 10px rgba(var(--bad-rgb), 0.18);
+}
+body[data-theme="cyber"] #cardSummary { display: none; }
+
+/* 状态行：图标用 CSS 画，不引图片资源 */
+body[data-theme="cyber"] #cardGrid .cell { padding: 7px 2px; border-bottom: 1px solid rgba(53,224,240,.12); }
+body[data-theme="cyber"] #cardGrid .cell:last-child { border-bottom: 0; }
+body[data-theme="cyber"] #cardGrid .cell .k { color: #79b3c4; font-size: calc(12px * var(--panel-font-scale, 1)); letter-spacing: .4px; }
+body[data-theme="cyber"] #cardGrid .cell .v { color: #e6faff; font-size: calc(12.5px * var(--panel-font-scale, 1)); font-family: "Bahnschrift", Consolas, "Microsoft YaHei", sans-serif; }
+body[data-theme="cyber"] #cardGrid .cell[data-k="brain.model"] .v::before { content: "◉ "; color: var(--glow); text-shadow: 0 0 8px rgba(53,224,240,.7); }
+body[data-theme="cyber"] #cardGrid .cell[data-k="qq"] .v::before { content: "⚭ "; color: var(--glow); }
+body[data-theme="cyber"] #cardGrid .cell[data-k="last"] .v::before { content: "✓ "; color: var(--ok); }
+
+/* 提醒条：干净的青色描边（不要右侧波形） */
+body[data-theme="cyber"] #memoBar {
+  position: relative; margin-top: 12px; padding: 7px 10px;
+  border: 1px solid rgba(53,224,240,.5); border-radius: 3px;
+  background: rgba(53,224,240,.05); box-shadow: 0 0 12px rgba(53,224,240,.1);
+}
+body[data-theme="cyber"] #memoBar .tag { color: var(--glow); font-weight: 600; }
+
+/* 输入行与按钮：霓虹描边，开启态才填充 */
+body[data-theme="cyber"] #cardChatRow { margin-top: 10px; }
+body[data-theme="cyber"] #cardChatRow input {
+  background: #062331; border: 1px solid rgba(53,224,240,.45); border-radius: 3px; color: var(--ink);
+}
+body[data-theme="cyber"] #cardChatRow input::placeholder { color: #5a8b9a; }
+body[data-theme="cyber"] #cardChatRow button,
+body[data-theme="cyber"] #cardToggles .tgl {
+  border: 1px solid rgba(53,224,240,.55); border-radius: 3px;
+  background: linear-gradient(180deg, rgba(53,224,240,.12), rgba(53,224,240,.03));
+  color: var(--glow); box-shadow: inset 0 0 10px rgba(53,224,240,.06), 0 0 8px rgba(53,224,240,.08);
+}
+body[data-theme="cyber"] #cardChatRow button:hover,
+body[data-theme="cyber"] #cardToggles .tgl:hover { background: rgba(53,224,240,.2); color: #eaffff; }
+/* 2026-12-02 发送降描边：cyber 下同样走「动作按钮」低调态，令牌跟随主题 */
+body[data-theme="cyber"] #cardChatRow #cardChatSend {
+  background: transparent; border-color: rgba(var(--accent-rgb), .3);
+  box-shadow: none; color: var(--glow);
+}
+body[data-theme="cyber"] #cardChatRow #cardChatSend:hover {
+  background: rgba(var(--accent-rgb), .14); border-color: rgba(var(--accent-rgb), .55); color: #eaffff;
+}
+body[data-theme="cyber"] #cardChatRow input:focus { box-shadow: 0 0 0 2px rgba(var(--accent-rgb), .18); }
+/* 2026-12-02 统一样式后：cyber 下三排开关同款发光描边；权限·全仍走黄色系 */
+body[data-theme="cyber"] #cardChatRow #cardChatSpeak.on,
+body[data-theme="cyber"] #cardChatRow #cardTeamBtn.on,
+body[data-theme="cyber"] #cardToggles .tgl.on {
+  background: rgba(53,224,240,.3); color: #eaffff; border-color: #45e6f5;
+  text-shadow: 0 0 10px rgba(53,224,240,.8);
+  box-shadow: 0 0 0 1px rgba(53,224,240,.6), 0 0 12px rgba(53,224,240,.5);
+}
+body[data-theme="cyber"] #cardToggles .tgl.on.warn {
+  color: var(--warn); background: rgba(var(--warn-rgb),.3); border-color: rgb(var(--warn-rgb));
+  text-shadow: 0 0 10px rgba(var(--warn-rgb),.8);
+  box-shadow: 0 0 0 1px rgba(var(--warn-rgb),.6), 0 0 12px rgba(var(--warn-rgb),.5);
+}
+body[data-theme="cyber"] #cardToggles { margin-top: 10px; }
+
+/* 设置行：»»» 指向当前值 */
+body[data-theme="cyber"] #cardSettings { border-top: 1px solid rgba(53,224,240,.3); margin-top: 14px; padding-top: 6px; }
+body[data-theme="cyber"] .cell.setting { padding: 8px 2px; border-bottom: 1px solid rgba(53,224,240,.12); }
+body[data-theme="cyber"] .cell.setting .k { color: #79b3c4; }
+body[data-theme="cyber"] .cell.setting .v { color: #e6faff; font-family: "Bahnschrift", Consolas, "Microsoft YaHei", sans-serif; }
+body[data-theme="cyber"] .cell.setting .v::before { content: "»»» "; color: var(--glow); letter-spacing: 2px; text-shadow: 0 0 6px rgba(53,224,240,.5); }
+body[data-theme="cyber"] .cell.setting .v::after { content: " ›"; color: var(--glow); }
+
+/* 底部「跟她说」：绿色胶囊（不加两侧波形） */
+body[data-theme="cyber"] #card .chat-fab {
+  border: 1px solid rgba(70,242,168,.85); border-radius: 999px;
+  background: radial-gradient(circle at 50% 0%, rgba(70,242,168,.3), rgba(70,242,168,.08));
+  color: #9effcf; font-weight: 600; letter-spacing: 1px;
+  box-shadow: 0 0 18px rgba(70,242,168,.35), inset 0 0 12px rgba(70,242,168,.18);
+  text-shadow: 0 0 10px rgba(70,242,168,.6);
+}
+body[data-theme="cyber"] #card .chat-fab:hover { filter: brightness(1.2); }
+body[data-theme="cyber"] #cardFoot { color: #4c7482; font-size: calc(10px * var(--panel-font-scale, 1)); }
+
+/* 圆标与径向盘同色 */
+body[data-theme="cyber"] #dot { border-color: rgba(53,224,240,.55); box-shadow: 0 0 0 1px rgba(0,0,0,.6), 0 0 24px rgba(53,224,240,.3); }
+body[data-theme="cyber"] #glyph { color: #8ff6ff; text-shadow: 0 0 14px rgba(53,224,240,.7); }
+body[data-theme="cyber"] #hint { border-color: rgba(53,224,240,.35); }
+body[data-theme="cyber"] #ringSectors path.sector { stroke: rgba(53,224,240,.35); }
+body[data-theme="cyber"] #ringSectors path.sector.hot { stroke: rgba(53,224,240,.85); }
+body[data-theme="cyber"] #ringCenterText { fill: #8ff6ff; }
+
+/* —— 2026-11-27 V1.1：跑代码确认条的多行摘要 + 完整代码查看 —— */
+#fixbar span#fixbarText { white-space: pre-line; overflow: visible; text-overflow: clip; line-height: 1.5; }
+#fixbar button#fixbarCodeBtn { background: rgba(var(--accent-rgb), 0.18); color: var(--ink); border: 1px solid rgba(var(--accent-rgb), 0.4); }
+#fixbar button#fixbarCodeBtn.hidden { display: none; }
+#codeViewMask {
+  position: fixed; inset: 0; z-index: 95; display: grid; place-items: center;
+  background: rgba(0, 0, 0, 0.42); pointer-events: auto;
+}
+#codeViewMask.hidden { display: none; }
+#codeViewMask .box {
+  width: min(560px, calc(100% - 28px)); max-height: 80vh; display: flex; flex-direction: column;
+  padding: 14px 16px 12px; border-radius: 14px;
+  background: linear-gradient(160deg, var(--panel-solid-a), var(--panel-solid-b));
+  border: 1px solid rgba(var(--accent-rgb), 0.34); color: var(--ink);
+}
+#codeViewMask .head { font-size: calc(13px * var(--panel-font-scale, 1)); font-weight: 600; color: var(--glow); padding-bottom: 8px; border-bottom: 1px solid rgba(var(--accent-rgb), 0.16); }
+#codeViewMask .head .hint { display: block; font-size: calc(10px * var(--panel-font-scale, 1)); font-weight: 400; color: var(--mute); line-height: 1.5; margin-top: 4px; }
+#codeViewText {
+  flex: 1; overflow: auto; margin: 10px 0; padding: 10px;
+  font-family: ui-monospace, Consolas, monospace; font-size: calc(11px * var(--panel-font-scale, 1)); line-height: 1.55; white-space: pre-wrap; word-break: break-all;
+  background: rgba(0, 0, 0, 0.28); border-radius: 8px; color: var(--ink);
+}
+#codeViewMask .foot { display: flex; justify-content: flex-end; }
+#codeViewMask .foot button {
+  font: inherit; font-size: calc(11px * var(--panel-font-scale, 1)); padding: 6px 14px; border-radius: 8px; cursor: default;
+  color: var(--on-accent); background: rgba(var(--accent-rgb), 0.85); border: none;
+}
+
+/* ============================================================
+   2026-12-02 贴近设计稿 code_artifact.html（末尾高优先级覆盖）
+   原则：只搬结构与留白理念，全部走主题令牌，7 套换肤照常跟随。
+   新增结构：头像+在线徽章、分区标题；chatFab 从右下角小钮放大为底部主按钮。
+   ============================================================ */
+/* —— 顶部身份：两行文字（名字/徽章 + 时间）；头像与音效按钮按用户反馈移除 —— */
+#cardHead { align-items: center; }
+#cardIdent { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+#cardIdentText { display: inline-flex; flex-direction: column; gap: 2px; min-width: 0; }
+#cardTitleLine { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+#cardTitle { font-size: calc(15px * var(--panel-font-scale, 1)); font-weight: 700; letter-spacing: 1px; }
+/* 2026-12-03 22:57：#hubChip「中枢：在线」胶囊已撤，在线状态只由头像右下小绿点表达。 */
+#cardTimeBox { font-size: calc(14px * var(--panel-font-scale, 1)); }
+/* 用户反馈：日期时间、关闭 ×、退出按钮都放大 */
+#cardTime { font-size: calc(17px * var(--panel-font-scale, 1)); font-weight: 600; }
+#cardClose { font-size: calc(20px * var(--panel-font-scale, 1)); line-height: 1; padding: 2px 9px; }
+#cardExit { font-size: calc(14px * var(--panel-font-scale, 1)); padding: 4px 12px; }
+#cardHeadBtns { margin-left: auto; gap: 2px; }
+/* ♪ = 灵溪静音开关（2026-12-03 恢复）：时间旁原位，只把音量调到 0，不打断播放 */
+
+/* —— 分区标题：左侧竖条 + 标题 + 右侧角标 —— */
+.cardSecHead {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 12px 0 6px; padding-left: 7px; position: relative;
+}
+.cardSecHead::before {
+  content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 11px; border-radius: 2px; background: rgb(var(--accent-rgb));
+}
+.csh-title { font-size: calc(11px * var(--panel-font-scale, 1)); font-weight: 600; color: var(--glow); }
+.csh-meta { font-size: calc(10px * var(--panel-font-scale, 1)); color: var(--mute); white-space: nowrap; }
+#telemetryHead { margin-top: 4px; }
+
+/* —— 状态网格两列卡片化：前两项（大脑/语音）并排，其余整行 —— */
+#cardGrid { grid-template-columns: 1fr 1fr; gap: 6px; }
+#cardGrid .cell {
+  padding: 6px 8px; border-radius: 8px; gap: 6px;
+  background: rgba(var(--accent-rgb), 0.05); border: 1px solid rgba(var(--accent-rgb), 0.1);
+}
+#cardGrid .cell .k { font-size: calc(11px * var(--panel-font-scale, 1)); }
+#cardGrid .cell .v { font-size: calc(12px * var(--panel-font-scale, 1)); max-width: none; }
+#cardGrid .cell[data-k="brain.model"],
+#cardGrid .cell[data-k="voice.impl"],
+#cardGrid .cell[data-k="voice.model"] { grid-column: span 1; flex-direction: column; align-items: flex-start; gap: 2px; }
+#cardGrid .cell[data-k="qq"],
+#cardGrid .cell[data-k="wallet"],
+#cardGrid .cell[data-k="last"] { grid-column: 1 / -1; }
+
+/* —— 底部「跟她说」主按钮：从绝对小钮放大成文档流里的宽胶囊 —— */
+#card .chat-fab {
+  position: static; left: auto; right: auto; bottom: auto; transform: none;
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  width: 100%; height: 36px; margin-top: 12px;
+  border-radius: 999px; font-size: calc(13px * var(--panel-font-scale, 1)); font-weight: 600; letter-spacing: 2px;
+  background: rgba(var(--accent-rgb), 0.16); color: var(--glow);
+  border: 1px solid rgba(var(--accent-rgb), 0.55);
+  box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.16), inset 0 0 10px rgba(var(--accent-rgb), 0.08);
+  -webkit-app-region: no-drag;
+}
+#card .chat-fab::before {
+  content: ''; width: 7px; height: 7px; border-radius: 50%;
+  background: currentColor; box-shadow: 0 0 8px currentColor;
+}
+#card .chat-fab:hover { background: rgba(var(--accent-rgb), 0.26); filter: none; }
+#cardFoot { padding-right: 12px !important; }
+
+/* 底部主按钮走「成功绿」令牌（设计稿同款），每个主题都有自己的 --ok，换肤照常跟随 */
+#card .chat-fab {
+  background: rgba(var(--ok-rgb, 76,183,130), 0.16); color: var(--ok, #4cb782);
+  border-color: rgba(var(--ok-rgb, 76,183,130), 0.55);
+  box-shadow: 0 0 14px rgba(var(--ok-rgb, 76,183,130), 0.16), inset 0 0 10px rgba(var(--ok-rgb, 76,183,130), 0.08);
+}
+#card .chat-fab:hover { background: rgba(var(--ok-rgb, 76,183,130), 0.26); }
+
+/* ============================================================
+   2026-12-02 信息卡按 code_artifact.html 重做（最高优先级）
+   保留全部既有 id 与功能，只把骨架换成设计稿的 HUD 分层：
+   头像身份栏 / 遥测分区 / 提醒横幅 / 胶囊开关 / 音量滑块 / 脉冲主按钮。
+   全部走主题令牌，换肤照常跟随。
+   ============================================================ */
+#cardSummary { display: none; }
+#card {
+  width: 340px; padding: 0; overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid rgba(var(--accent-rgb), .34);
+  background: linear-gradient(165deg, var(--panel-a), var(--panel-b));
+  box-shadow: 0 24px 60px -12px rgba(0,0,0,.85), 0 0 32px rgba(var(--accent-rgb), .08), inset 0 1px 0 rgba(255,255,255,.06);
+  backdrop-filter: blur(18px);
+}
+
+/* —— 顶部身份栏 —— */
+#cardHead {
+  align-items: center; gap: 8px; padding: 12px 14px;
+  border-bottom: 1px solid rgba(var(--accent-rgb), .24);
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), .13), transparent 45%, rgba(var(--accent-rgb), .07));
+}
+#cardIdent { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+#cardAvatar {
+  position: relative; flex: none; width: 34px; height: 34px;
+  display: grid; place-items: center; border-radius: 10px;
+  background: rgba(var(--accent-rgb), .16); border: 1px solid rgba(var(--accent-rgb), .5);
+  box-shadow: 0 0 12px rgba(var(--accent-rgb), .2);
+  cursor: default; -webkit-app-region: no-drag;
+}
+#cardAvatar:hover { filter: brightness(1.15); }
+#cardAvatar .av-glyph { font-size: calc(15px * var(--panel-font-scale, 1)); font-weight: 700; color: var(--glow); text-shadow: 0 0 12px rgba(var(--accent-rgb), .5); }
+/* 2026-12-02：头像位置显示桌面图标缩略图（和 #dotImg 同源）；
+   2026-12-03：恢复右下小圆点，只用来显示中枢在线/连接中/离线。 */
+#cardAvatarImg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  border-radius: 9px; object-fit: cover; display: none;
+}
+body.has-dotimg #cardAvatarImg { display: block; }
+body.has-dotimg #cardAvatar .av-glyph { display: none; }
+/* 信息卡头像：投影与内描边挂在框上，换图不丢。 */
+body.has-dotimg #cardAvatar {
+  box-shadow: 0 0 12px rgba(var(--accent-rgb), .2), 0 3px 10px rgba(26, 44, 35, .22);
+}
+body.has-dotimg #cardAvatar::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28), inset 0 1px 2px rgba(255, 255, 255, .12);
+}
+#cardIdentText { gap: 3px; }
+#cardTitle { font-size: calc(16px * var(--panel-font-scale, 1)); letter-spacing: 1px; }
+#cardTimeBox { font-family: Consolas, "Microsoft YaHei", monospace; font-size: calc(11px * var(--panel-font-scale, 1)); line-height: 1.4; color: var(--mute); }
+/* 2026-12-04：删掉 .time-note（原 ♪ 静音开关已换成 #soundToggle + SVG）。 */
+/* 右上角三枚按钮（2026-12-03 21:00 用户要求放大）：置顶 / × / 退出。
+   字号仍乘 panel-font-scale，这里只把基准加大，三枚一起看更清楚。 */
+#cardHeadBtns { gap: 6px; flex: 0 0 auto; }
+#cardHeadBtns button { flex: 0 0 auto; white-space: nowrap; }
+#cardHeadBtns .panel-top-btn {
+  font-size: calc(13px * var(--panel-font-scale, 1)); padding: 5px 11px; border-radius: 7px;
+}
+#cardClose {
+  width: 34px; height: 34px; padding: 0; display: grid; place-items: center;
+  font-size: calc(22px * var(--panel-font-scale, 1)); border-radius: 8px; margin-left: 4px;
+  background: rgba(var(--accent-rgb), .08); border: 1px solid rgba(var(--accent-rgb), .25);
+}
+#cardExit {
+  font-size: calc(14px * var(--panel-font-scale, 1)); padding: 5px 13px; border-radius: 8px;
+}
+
+/* —— HUD 子分区：半透明底 + 细描边 + 四角准星 + 网格底纹 —— */
+#card > #telemetryPanel, #card > #relayPanel, #card > #memoBar,
+#card > #cardSettings, #card > #fixbar, #card > #cardActions {
+  margin-left: 12px; margin-right: 12px;
+}
+.hud-panel {
+  position: relative; padding: 10px; border-radius: 12px;
+  background: rgba(var(--accent-rgb), .035);
+  border: 1px solid rgba(var(--accent-rgb), .12);
+}
+.corner-ticks::before, .corner-ticks::after {
+  content: ''; position: absolute; width: 8px; height: 8px; pointer-events: none; opacity: .75;
+  border-color: var(--glow);
+}
+.corner-ticks::before { top: -1px; left: -1px; border-top: 2px solid; border-left: 2px solid; border-top-left-radius: 6px; }
+.corner-ticks::after { bottom: -1px; right: -1px; border-bottom: 2px solid; border-right: 2px solid; border-bottom-right-radius: 6px; }
+.tech-grid-bg {
+  background-image:
+    linear-gradient(rgba(var(--accent-rgb), .05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--accent-rgb), .05) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+#cardGrid::before, #cardGrid::after { display: none; }   /* 准星挪到遥测分区外框 */
+/* 00:07：卡头分割线到「系统遥测与账户」卡片之间别留大块空白，收紧到 4px 让上下连贯。 */
+#telemetryPanel { margin-top:2px; }
+.cardSecHead { margin: 0 0 8px; }
+#cardGrid { gap: 6px; }
+#cardGrid .cell { padding: 7px 8px; background: rgba(var(--accent-rgb), .06); border-color: rgba(var(--accent-rgb), .1); }
+#cardGrid .cell .k { color: var(--mute); font-size: calc(11px * var(--panel-font-scale, 1)); }
+#cardGrid .cell .v { color: var(--ink); font-size: calc(12px * var(--panel-font-scale, 1)); font-family: Consolas, "Microsoft YaHei", monospace; }
+
+/* —— 提醒横幅 —— */
+#memoBar {
+  display: flex; align-items: center; gap: 8px; min-height: 36px;
+  margin-top: 10px; padding: 8px 10px; border-radius: 10px;
+  background: rgba(var(--accent-rgb), .05); border: 1px solid rgba(var(--accent-rgb), .18);
+}
+#memoBar .tag {
+  flex: none; padding: 2px 6px; border-radius: 5px; font-weight: 600;
+  background: rgba(var(--accent-rgb), .2); border: 1px solid rgba(var(--accent-rgb), .35); color: var(--glow);
+}
+#memoBar .txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-size: calc(12px * var(--panel-font-scale, 1)); }
+.memo-chev { color: var(--glow); font-size: calc(14px * var(--panel-font-scale, 1)); line-height: 1; }
+
+/* —— 代说面板：输入行 + 两排胶囊 —— */
+#relayPanel { margin-top: 10px; }
+#relayHead .csh-meta { color: var(--ok, #4cb782); }
+#cardChatRow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 2px; }
+#cardChatLine { grid-column: 1 / -1; display: flex; gap: 6px; }
+#cardChatRow input {
+  flex: 1; min-width: 0; height: 36px; padding: 0 10px; border-radius: 8px;
+  background: rgba(0,0,0,.26); border: 1px solid rgba(var(--accent-rgb), .32); color: var(--ink);
+}
+#cardChatRow input::placeholder { color: var(--off, #6b8790); }
+#cardChatRow #cardChatSend {
+  flex: none; padding: 0 14px; height: 36px; border-radius: 8px;
+  background: transparent; border: 1px solid rgba(var(--accent-rgb), .42); color: var(--glow);
+}
+#cardChatRow > button, #cardToggles .tgl {
+  min-width: 0; padding: 7px 2px; border-radius: 8px; font-size: calc(12px * var(--panel-font-scale, 1)); text-align: center;
+}
+#cardToggles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+
+/* —— VRM清理按钮（原显存/内存游戏模式按钮）——
+   2026-12-04 二次反馈：用户不要激活态（蓝框/竖条/发光），两种状态都用默认外观，
+   像「队友」未开时那样。所以这里不再写任何颜色/边框/阴影规则，完全继承
+   #cardChatRow button 的默认态 —— 换肤时也跟其它按钮一起变，不会单独突兀。
+   状态只靠文字（VRM清理 / VRM·已让出）和 title 表达。 */
+#cardChatRow #gameModeBtn { -webkit-app-region: no-drag; }
+
+/* —— 设置区：队友音量直接给滑块，其他保持 »»» 行 —— */
+#cardSettings { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(var(--accent-rgb), .2); }
+#teamVolBtn { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; cursor: default; }
+#teamVolBtn .v::before { content: ''; }
+#cardVolRange {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 5px; outline: none; cursor: default;
+  border-radius: 999px; background: rgba(var(--accent-rgb), .2);
+}
+#cardVolRange::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--glow); border: 2px solid rgba(0,0,0,.55);
+  box-shadow: 0 0 10px rgba(var(--accent-rgb), .8); cursor: default;
+}
+#cardVolRange::-webkit-slider-thumb:hover { transform: scale(1.18); }
+
+/* —— 面板字号 / 列表行高（2026-12-03）：入口收进「其他」清单，滑块内嵌在行里 —— */
+#otherList .range-input {
+  -webkit-appearance: none; appearance: none; flex: 1 1 auto; min-width: 0;
+  height: 5px; outline: none; cursor: default;
+  border-radius: 999px; background: rgba(var(--accent-rgb), .2); -webkit-app-region: no-drag;
+}
+#otherList .range-input::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--glow); border: 2px solid rgba(0,0,0,.55);
+  box-shadow: 0 0 8px rgba(var(--accent-rgb), .8); cursor: default;
+}
+#otherList .range-input::-webkit-slider-thumb:hover { transform: scale(1.18); }
+
+/* —— 底部「跟她说」主按钮：脉冲胶囊，排在状态行之前 —— */
+#card .chat-fab {
+  order: 98; width: calc(100% - 24px); height: 40px; margin: 12px auto 4px;
+  border-radius: 999px; font-size: calc(13px * var(--panel-font-scale, 1)); font-weight: 600; letter-spacing: 2px;
+  background: linear-gradient(90deg, rgba(var(--ok-rgb), .26), rgba(var(--accent-rgb), .18));
+  color: var(--ok, #4cb782); border: 1px solid rgba(var(--ok-rgb), .6);
+  animation: hudPulse 2.6s infinite;
+}
+@keyframes hudPulse {
+  0%   { box-shadow: 0 0 0 0 rgba(var(--ok-rgb), .38); }
+  70%  { box-shadow: 0 0 0 12px rgba(var(--ok-rgb), 0); }
+  100% { box-shadow: 0 0 0 0 rgba(var(--ok-rgb), 0); }
+}
+/* 2026-12-02：「跟他说」只在信息面板本体显示。子面板是半透明盖层，
+   不藏的话按钮会从「提醒事项 / 其他 / 音量 / 名字 / 对话框」底下透出来。 */
+#card:has(> #memoEditor.on, > #otherEditor.on, > #setOptEditor.on,
+          > #audioOutEditor.on, > #teamVolEditor.on, > #nameEditor.on,
+          > #dialogueEditor.on, > #voiceAddEditor.on, > #codeViewMask:not(.hidden)) > .chat-fab {
+  display: none !important;
+}
+#cardFoot { order: 99; padding: 0 14px 10px; }
+
+/* —— 2026-12-03 22:00：卡片内容随窗口尺寸自适应 ——
+   放在主题块之后，避免赛博主题的 overflow:hidden 把滚动能力盖掉。
+   两个内容分区可伸可缩（flex: 1 1 auto + min-height:0）：窗口拉高时吸收多余高度，
+   窗口压矮时优先收缩分区内部空白，而不是把设置行/底栏顶出窗口（滚动条隐藏，顶出去就看不见了）。
+   头部、设置行、主按钮、底栏固定高度，不参与伸缩。列表行高仍由滑块决定。 */
+body[data-view="card"] #card { overflow-x: hidden; overflow-y: auto; }
+body[data-view="card"] #card > #cardHead,
+body[data-view="card"] #card > #cardSettings,
+body[data-view="card"] #card > .chat-fab,
+body[data-view="card"] #card > #cardFoot { flex: 0 0 auto; }
+body[data-view="card"] #card > #telemetryPanel,
+body[data-view="card"] #card > #relayPanel {
+  flex: 1 1 auto; min-height: 0;
+  display: flex; flex-direction: column; justify-content: space-evenly;
+  /* 窗口压得很小时分区内部可滚，滚动条视觉隐藏（和卡片一致），
+     别让设置行/主按钮被顶出视口却看不到滚动条。 */
+  overflow-y: auto; scrollbar-width: none; -ms-overflow-style: none;
+}
+body[data-view="card"] #card > #telemetryPanel::-webkit-scrollbar,
+body[data-view="card"] #card > #relayPanel::-webkit-scrollbar { display: none; }
+body[data-view="card"] #card > .chat-fab { margin-top: 12px; }
+
+/* 读数别被省略号吃掉；音色没有数据时整行显示，避免遥测区留半行空格 */
+#teamVolBtn .v { max-width: none; min-width: 56px; overflow: visible; white-space: nowrap; text-align: right; }
+#cardGrid .cell[data-k="voice.model"] { grid-column: 1 / -1; }
+
+/* ============================================================
+   2026-12-02 雾蓝清新 / 薄荷清新：两套浅色主题的面板层精修。
+   令牌已在上面给出（浅底深字）；这里把 HUD 设计块里为赛博写死的
+   重黑阴影 / 黑底输入框 / 黑边滑块拇指改成浅色同款，避免深字掉进黑底。
+   ============================================================ */
+body[data-theme="slate"] #card,
+body[data-theme="slate"] #chat,
+body[data-theme="slate"] #memory,
+body[data-theme="slate"] #history,
+body[data-theme="slate"] #editor,
+body[data-theme="slate"] #memoEditor,
+body[data-theme="slate"] #setOptEditor,
+body[data-theme="slate"] #otherEditor,
+body[data-theme="blush"] #card,
+body[data-theme="blush"] #chat,
+body[data-theme="blush"] #memory,
+body[data-theme="blush"] #history,
+body[data-theme="blush"] #editor,
+body[data-theme="blush"] #memoEditor,
+body[data-theme="blush"] #setOptEditor,
+body[data-theme="blush"] #otherEditor,
+body[data-theme="mist"] #card,
+body[data-theme="mist"] #chat,
+body[data-theme="mist"] #memory,
+body[data-theme="mist"] #history,
+body[data-theme="mist"] #editor,
+body[data-theme="mist"] #memoEditor,
+body[data-theme="mist"] #setOptEditor,
+body[data-theme="mist"] #otherEditor,
+body[data-theme="mint"] #card,
+body[data-theme="mint"] #chat,
+body[data-theme="mint"] #memory,
+body[data-theme="mint"] #history,
+body[data-theme="mint"] #editor,
+body[data-theme="mint"] #memoEditor,
+body[data-theme="mint"] #setOptEditor,
+body[data-theme="mint"] #otherEditor {
+  border-radius: 18px;
+  box-shadow: 0 18px 50px rgba(40,60,65,.10), 0 0 20px rgba(var(--accent-rgb), .10), inset 0 1px 0 rgba(255,255,255,.9);
+  backdrop-filter: none;
+}
+body[data-theme="slate"] #cardHead,
+body[data-theme="blush"] #cardHead,
+body[data-theme="mist"] #cardHead,
+body[data-theme="mint"] #cardHead {
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), .10), transparent 55%, rgba(var(--accent-rgb), .06));
+}
+body[data-theme="slate"] #cardChatRow input,
+body[data-theme="blush"] #cardChatRow input,
+body[data-theme="mist"] #cardChatRow input,
+body[data-theme="mint"] #cardChatRow input {
+  background: rgba(255,255,255,.82);
+  border-color: rgba(var(--accent-rgb), .28);
+}
+body[data-theme="slate"] #cardVolRange::-webkit-slider-thumb,
+body[data-theme="slate"] #otherList .range-input::-webkit-slider-thumb,
+body[data-theme="blush"] #cardVolRange::-webkit-slider-thumb,
+body[data-theme="blush"] #otherList .range-input::-webkit-slider-thumb,
+body[data-theme="mist"] #cardVolRange::-webkit-slider-thumb,
+body[data-theme="mist"] #otherList .range-input::-webkit-slider-thumb,
+body[data-theme="mint"] #cardVolRange::-webkit-slider-thumb,
+body[data-theme="mint"] #otherList .range-input::-webkit-slider-thumb {
+  border-color: #ffffff;
+  box-shadow: 0 0 8px rgba(var(--accent-rgb), .45);
+}
+body[data-theme="slate"] #card > .chat-fab,
+body[data-theme="blush"] #card > .chat-fab,
+body[data-theme="mist"] #card > .chat-fab,
+body[data-theme="mint"] #card > .chat-fab {
+  animation: none;
+  box-shadow: 0 0 0 0 rgba(var(--ok-rgb), 0);
+}
+body[data-theme="slate"] #ringCenterText,
+body[data-theme="blush"] #ringCenterText,
+body[data-theme="mist"] #ringCenterText,
+body[data-theme="mint"] #ringCenterText { fill: var(--glow); }
+
+/* 两套新主题的发送/主按钮：蓝灰走浅绿、粉樱走樱粉填充，跟截图一致。 */
+body[data-theme="slate"] #cardChatRow #cardChatSend {
+  background: rgba(var(--ok-rgb), .14); border-color: rgba(var(--ok-rgb), .5); color: var(--ok);
+}
+body[data-theme="blush"] #cardChatRow #cardChatSend {
+  background: rgba(var(--accent-rgb), .22); border-color: rgba(var(--accent-rgb), .55); color: var(--glow);
+}
+body[data-theme="blush"] #card > .chat-fab {
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), .34), rgba(var(--accent-rgb), .52));
+  border-color: rgba(var(--accent-rgb), .62); color: #ffffff;
+  box-shadow: 0 8px 18px rgba(var(--accent-rgb), .28);
+}
+body[data-theme="blush"] #card > .chat-fab::before {
+  background: var(--ok); box-shadow: 0 0 8px var(--ok);
+}
+
+/* ============================================================
+   2026-12-03 23:16：信息卡顶部按用户截图重排（最高优先级，盖住各主题旧布局）
+   左：圆形头像 + 右下小绿点（在线状态）/ 名字·身份 / 时间
+   中：竖分隔    右：图钉置顶 · 静音 · 关闭 · 退出同款淡底按钮 + 下方浅色说明
+   ============================================================ */
+body[data-view="card"] #card #cardHead {
+  display: flex; align-items: center; gap: 10px;
+  /* 00:24：左侧留白再加 10px，头像整组继续往右挪。 */
+  padding: 12px 8px 10px 36px; min-height: 82px;
+  border-bottom: 1px solid rgba(var(--accent-rgb), .24);
+}
+body[data-view="card"] #card #cardIdent { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 12px; }
+/* 23:42：头像框再放大一点点（宽窗 60→64、窄窗 38→42），同时收紧卡头留白给文字让位。 */
+body[data-view="card"] #card #cardAvatar { width: 84px; height: 84px; border-radius: 50%; }
+body[data-view="card"] #card #cardAvatarImg { border-radius: 50%; }
+body[data-view="card"] #card #cardAvatar .av-glyph { font-size: calc(18px * var(--panel-font-scale, 1)); }
+/* 23:16：绿点再缩小，只当状态指示灯，不抢头像视觉。 */
+body[data-view="card"] #card #cardAvatar .av-dot {
+  position: absolute; right: 3px; bottom: 3px; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--ok, #4cb782); border: 1px solid var(--panel-solid-a, #fff);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.08);
+}
+body.hub-connecting[data-view="card"] #card #cardAvatar .av-dot { background: var(--warn, #e1be6e); }
+body.hub-offline[data-view="card"] #card #cardAvatar .av-dot { background: var(--bad, #ff6b6b); }
+
+/* 23:29：名字放在日期时间正上方居中；两行都撑满身份列再居中，宽/窄窗一致。 */
+body[data-view="card"] #card #cardIdentText { display: inline-flex; flex: 1 1 auto; flex-direction: column; align-items: center; gap: 3px; min-width: 0; text-align: center; }
+body[data-view="card"] #card #cardTitleLine { display: inline-flex; width: 100%; justify-content: center; align-items: center; gap: 7px; min-width: 0; }
+body[data-view="card"] #card #cardTitle { font-size: calc(20px * var(--panel-font-scale, 1)); letter-spacing: .5px; }
+body[data-view="card"] #card .card-role {
+  font-size: calc(11px * var(--panel-font-scale, 1)); color: var(--mute);
+  padding-left: 7px; border-left: 1px solid rgba(var(--accent-rgb), .3); white-space: nowrap;
+}
+body[data-view="card"] #card #cardTimeBox {
+  display: inline-flex; width: 100%; justify-content: center; align-items: center; gap: 6px;
+  font-size: calc(14px * var(--panel-font-scale, 1)); color: var(--mute); line-height: 1.4;
+}
+/* 2026-12-04：按用户要求去掉时钟图标；#cardTimeBox 是 justify-content:center，去掉后日期时间自动居中 */
+body[data-view="card"] #card .time-clock { display: none; }
+body[data-view="card"] #card #cardTime { font-size: calc(15px * var(--panel-font-scale, 1)); font-weight: 600; }
+
+body[data-view="card"] #card .card-head-sep {
+  flex: 0 0 1px; align-self: stretch; min-height: 58px;
+  background: linear-gradient(180deg, transparent, rgba(var(--accent-rgb), .35), transparent);
+}
+body[data-view="card"] #card #cardHeadActions { flex: 0 0 auto; display: inline-flex; flex-direction: column; align-items: stretch; gap: 7px; }
+body[data-view="card"] #card #cardHeadBtns { display: inline-flex; align-items: center; justify-content: flex-end; gap: 7px; margin-left: 0; }
+body[data-view="card"] #card #cardHeadBtns button {
+  flex: 0 0 auto; white-space: nowrap; cursor: default;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  border-radius: 9px; font: inherit; line-height: 1;
+}
+body[data-view="card"] #card #cardHeadBtns .btn-icon { width: 16px; height: 16px; flex: none; }
+/* 23:16：置顶只留一枚图钉，点击照旧切换置顶；开启态靠高亮 + 斜置表达，不写字。 */
+body[data-view="card"] #card #cardHeadBtns #cardTopBtn.pin-only {
+  width: 36px; height: 36px; padding: 0; margin-left: 0;
+  border: 1px solid rgba(var(--accent-rgb), .28);
+  background: rgba(var(--accent-rgb), .08); color: var(--glow);
+}
+body[data-view="card"] #card #cardHeadBtns #cardTopBtn.pin-only .btn-icon { width: 17px; height: 17px; }
+body[data-view="card"] #card #cardHeadBtns #cardTopBtn.pin-only.on {
+  background: rgba(var(--accent-rgb), .2); border-color: rgba(var(--accent-rgb), .6); color: var(--ink);
+}
+body[data-view="card"] #card #cardHeadBtns #cardTopBtn.pin-only.on .btn-icon { transform: rotate(35deg); }
+body[data-view="card"] #card #cardHeadBtns .head-icon-btn,
+body[data-view="card"] #card #cardHeadBtns #cardClose {
+  width: 36px; height: 36px; padding: 0; margin-left: 0;
+  border: 1px solid rgba(var(--accent-rgb), .28);
+  background: rgba(var(--accent-rgb), .08); color: var(--ink);
+}
+body[data-view="card"] #card #cardHeadBtns #cardClose { font-size: calc(23px * var(--panel-font-scale, 1)); }
+/* 23:16：× 与退出统一成面板同款淡底 + 主题描边，默认中性，hover 才加强；危险操作仍有确认框兜底。
+   23:29：用户不要加重字体，显式回落到常规字重（button 默认会继承更粗的字重）。 */
+body[data-view="card"] #card #cardHeadBtns #cardClose,
+body[data-view="card"] #card #cardHeadBtns #cardExit {
+  color: var(--ink);
+  border: 1px solid rgba(var(--accent-rgb), .28);
+  background: rgba(var(--accent-rgb), .08);
+  font-weight: 400;
+}
+body[data-view="card"] #card #cardHeadBtns #cardClose:hover,
+body[data-view="card"] #card #cardHeadBtns #cardExit:hover {
+  background: rgba(var(--accent-rgb), .16);
+  border-color: rgba(var(--accent-rgb), .5);
+}
+body[data-view="card"] #card #soundToggle { position: relative; }
+body[data-view="card"] #card #soundToggle .sound-off { display: none; }
+body[data-view="card"] #card #soundToggle.off .sound-on { display: none; }
+body[data-view="card"] #card #soundToggle.off .sound-off { display: inline-block; }
+body[data-view="card"] #card #soundToggle.off { color: var(--mute); opacity: .65; }
+body[data-view="card"] #card #soundToggle.off::after {
+  content: ''; position: absolute; width: 19px; height: 1px; background: currentColor; transform: rotate(-45deg);
+}
+body[data-view="card"] #card #cardExit {
+  padding: 8px 13px; font-size: calc(14px * var(--panel-font-scale, 1));
+}
+body[data-view="card"] #card #cardExit .btn-icon { width: 16px; height: 16px; }
+
+body[data-view="card"] #card .card-head-caption {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: calc(10px * var(--panel-font-scale, 1)); color: var(--mute); opacity: .78; white-space: nowrap;
+}
+body[data-view="card"] #card .card-head-caption i {
+  flex: 1 1 12px; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(var(--accent-rgb), .32));
+}
+body[data-view="card"] #card .card-head-caption i:last-child {
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), .32), transparent);
+}
+
+/* 340px 默认窄窗：收紧留白、隐藏说明行/身份后缀，保证四枚按钮不被挤出卡片。 */
+@media (max-width: 430px) {
+  body[data-view="card"] #card #cardHead { gap: 5px; padding: 8px 4px 8px 26px; min-height: 58px; }
+  body[data-view="card"] #card #cardIdent { gap: 5px; }
+  body[data-view="card"] #card #cardAvatar { width: 42px; height: 42px; }
+  body[data-view="card"] #card #cardTitle { font-size: calc(14px * var(--panel-font-scale, 1)); }
+  body[data-view="card"] #card .card-role { display: none; }
+  body[data-view="card"] #card #cardTimeBox { font-size: calc(12px * var(--panel-font-scale, 1)); }
+  body[data-view="card"] #card #cardTime { font-size: calc(12px * var(--panel-font-scale, 1)); }
+  body[data-view="card"] #card .time-clock { width: 12px; height: 12px; }
+  body[data-view="card"] #card .card-head-sep { min-height: 46px; }
+  body[data-view="card"] #card #cardHeadBtns { gap: 4px; }
+  body[data-view="card"] #card #cardHeadBtns #cardTopBtn.pin-only {
+    width: 26px; height: 26px;
+  }
+  body[data-view="card"] #card #cardHeadBtns #cardTopBtn.pin-only .btn-icon { width: 11px; height: 11px; }
+  body[data-view="card"] #card #cardHeadBtns .head-icon-btn,
+  body[data-view="card"] #card #cardHeadBtns #cardClose { width: 26px; height: 26px; }
+  body[data-view="card"] #card #cardClose { font-size: calc(18px * var(--panel-font-scale, 1)); }
+  body[data-view="card"] #card #cardExit { padding: 4px 7px; font-size: calc(10px * var(--panel-font-scale, 1)); }
+  body[data-view="card"] #card #cardHeadBtns .btn-icon { width: 11px; height: 11px; }
+  body[data-view="card"] #card #soundToggle.off::after { width: 14px; }
+  body[data-view="card"] #card .card-head-caption { display: none; }
+}

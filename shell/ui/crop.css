@@ -1,0 +1,50 @@
+﻿/* 图标裁剪窗：固定取景框 + 图自由变换（照 dsh-whale-desk 的思路，样式自己写） */
+
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%;
+  background: #0e151b; color: #e8eef3; overflow: hidden;
+  font: 12px/1.45 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  user-select: none; -webkit-user-select: none;
+}
+
+header {
+  -webkit-app-region: drag;
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 10px 14px 8px; font-size: 13px; color: #8fd0ff;
+  border-bottom: 1px solid rgba(143, 208, 255, 0.16);
+}
+header .hint { font-size: 10px; color: #93a3b3; }
+header button, header input { -webkit-app-region: no-drag; }
+
+#stage {
+  position: relative; width: 300px; height: 300px; margin: 12px auto 8px;
+  border-radius: 10px; overflow: hidden;
+  background: repeating-conic-gradient(#1a232c 0 25%, #151c24 0 50%) 0 0 / 16px 16px;
+}
+#crop { display: block; width: 300px; height: 300px; cursor: grab; }
+#crop:active { cursor: grabbing; }
+
+#frame {
+  position: absolute; inset: 0; pointer-events: none;
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.55) inset;
+  border: 1px solid rgba(143, 208, 255, 0.5);
+}
+#frame.round { border-radius: 50%; }
+
+.row { display: flex; align-items: center; gap: 8px; padding: 4px 14px; }
+.row .lab { font-size: 10px; color: #93a3b3; white-space: nowrap; }
+.row input[type=range] { flex: 1; min-width: 0; accent-color: #8fd0ff; }
+
+button {
+  font: inherit; font-size: 11px; padding: 4px 10px; border-radius: 6px; cursor: default;
+  color: #e8eef3; background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(143, 208, 255, 0.25);
+}
+button:hover { border-color: rgba(143, 208, 255, 0.55); }
+button.primary { background: rgba(143, 208, 255, 0.85); color: #08202e; border-color: transparent; }
+
+footer {
+  display: flex; justify-content: flex-end; gap: 8px;
+  padding: 10px 14px 12px; border-top: 1px solid rgba(143, 208, 255, 0.14);
+  margin-top: 6px;
+}

@@ -1,0 +1,13 @@
+{
+  "steps": {
+    "ready": true,
+    "editOpened": true,
+    "edited": true,
+    "restored": true,
+    "retracted": true
+  },
+  "retractedText": "走查种子乙（自检）",
+  "rows": [
+    "走查种子甲（自检）改撤×"
+  ]
+}

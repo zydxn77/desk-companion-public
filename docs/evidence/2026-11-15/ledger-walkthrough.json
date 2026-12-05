@@ -1,0 +1,59 @@
+{
+  "ts": "2026-11-15T14:40:08.394Z",
+  "replacedRunning": {
+    "shells": 1,
+    "hubs": 1
+  },
+  "passes": [
+    {
+      "label": "账本",
+      "ok": true,
+      "missing": [],
+      "walk": {
+        "steps": {
+          "ready": true,
+          "proposed": true,
+          "confirmed": true,
+          "active": true,
+          "progress": true,
+          "confirmBar": true,
+          "granted": true,
+          "revoked": true,
+          "grantedAgain": true
+        },
+        "goals": [
+          "把 V2 的最后一刀切完进行中40%进度记暂停完成放弃"
+        ],
+        "perms": [
+          "读当前标签页（active_tab）剩 30 分钟撤销",
+          "读页面正文（page_content）未授权授 30 分钟最多 30 分钟",
+          "读前台窗口（window）未授权授 30 分钟"
+        ],
+        "browser": "没连 —— 连上只读标签页，不点不输连上"
+      }
+    },
+    {
+      "label": "记忆",
+      "ok": true,
+      "missing": [],
+      "walk": {
+        "steps": {
+          "ready": true,
+          "editOpened": true,
+          "edited": true,
+          "restored": true,
+          "retracted": true
+        },
+        "retractedText": "走查种子乙（自检）",
+        "rows": [
+          "走查种子甲（自检）改撤×"
+        ]
+      }
+    }
+  ],
+  "shots": [
+    "I:\\desk-companion\\docs\\evidence\\2026-11-15\\ledger-panel.png",
+    "I:\\desk-companion\\docs\\evidence\\2026-11-15\\memory-panel.png"
+  ],
+  "ok": true
+}

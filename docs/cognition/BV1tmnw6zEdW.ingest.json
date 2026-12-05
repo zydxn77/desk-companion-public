@@ -1,0 +1,187 @@
+{
+  "sources": [
+    {
+      "id": "src_6f232f4f",
+      "kind": "video",
+      "ref": "BV1tmnw6zEdW",
+      "title": "当代婚姻迷思之谁更需要结婚",
+      "author": "羊徽瑜___crystal",
+      "publishedAt": "2026-10-20",
+      "capturedAt": 1794929957513,
+      "trustLevel": "low",
+      "contentHash": "b5d7781545b592c2",
+      "meta": {
+        "transcript": {
+          "file": "C:\\Users\\<用户名>\\OneDrive\\文档\\deepseek-harness\\default-workspace\\系列素材\\BV1tmnw6zEdW-ai-zh-plain.txt",
+          "sha256": "b5d7781545b592c2",
+          "sentences": 90
+        }
+      }
+    }
+  ],
+  "claims": [
+    {
+      "id": "c-BV1tmnw6zEdW-s2",
+      "text": "谁更需要结婚男性比女性多3000万这是多年以来通过无数重复报道而几乎定格为中国社会常识的一个数字",
+      "source": {
+        "kind": "web",
+        "ref": "BV1tmnw6zEdW"
+      },
+      "sourceRefs": [
+        "src_6f232f4f"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "src_6f232f4f"
+      },
+      "stance": "asserts",
+      "scope": "婚姻·人口",
+      "status": "proposed",
+      "approval": null,
+      "confidence": 0.5,
+      "contextScope": [],
+      "memoryRefs": []
+    },
+    {
+      "id": "c-BV1tmnw6zEdW-s10",
+      "text": "继续寻找下一个交配对象6000余种哺乳动物中雄性参与抚育者仅约5%婚姻制度之所以被发明",
+      "source": {
+        "kind": "web",
+        "ref": "BV1tmnw6zEdW"
+      },
+      "sourceRefs": [
+        "src_6f232f4f"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "src_6f232f4f"
+      },
+      "stance": "asserts",
+      "scope": "婚姻·人口",
+      "status": "proposed",
+      "approval": null,
+      "confidence": 0.5,
+      "contextScope": [],
+      "memoryRefs": []
+    },
+    {
+      "id": "c-BV1tmnw6zEdW-s22",
+      "text": "其次统计数据显示2025年中国女性劳动参与率为59.15%20岁至45岁主要劳动年龄",
+      "source": {
+        "kind": "web",
+        "ref": "BV1tmnw6zEdW"
+      },
+      "sourceRefs": [
+        "src_6f232f4f"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "src_6f232f4f"
+      },
+      "stance": "asserts",
+      "scope": "婚姻·人口",
+      "status": "proposed",
+      "approval": null,
+      "confidence": 0.5,
+      "contextScope": [],
+      "memoryRefs": []
+    },
+    {
+      "id": "c-BV1tmnw6zEdW-s23",
+      "text": "女性劳动参与率更低于40%这意味着随着社会的发展当代中国女性的经济独立能力不升反降",
+      "source": {
+        "kind": "web",
+        "ref": "BV1tmnw6zEdW"
+      },
+      "sourceRefs": [
+        "src_6f232f4f"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "src_6f232f4f"
+      },
+      "stance": "asserts",
+      "scope": "婚姻·人口",
+      "status": "proposed",
+      "approval": null,
+      "confidence": 0.5,
+      "contextScope": [],
+      "memoryRefs": []
+    },
+    {
+      "id": "c-BV1tmnw6zEdW-s86",
+      "text": "通过这种堆积事实得到证明循环就此闭合其持续运作的结果首先是中国结婚登记数量的10年腰斩",
+      "source": {
+        "kind": "web",
+        "ref": "BV1tmnw6zEdW"
+      },
+      "sourceRefs": [
+        "src_6f232f4f"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "src_6f232f4f"
+      },
+      "stance": "asserts",
+      "scope": "婚姻·人口",
+      "status": "proposed",
+      "approval": null,
+      "confidence": 0.5,
+      "contextScope": [],
+      "memoryRefs": []
+    }
+  ],
+  "evidence": [
+    {
+      "id": "e-BV1tmnw6zEdW-s2",
+      "claimId": "c-BV1tmnw6zEdW-s2",
+      "kind": "web",
+      "ref": "BV1tmnw6zEdW",
+      "sourceRef": "src_6f232f4f",
+      "locator": "字幕 第5–9句",
+      "excerpt": "谁更需要结婚男性比女性多3000万这是多年以来通过无数重复报道而几乎定格为中国社会常识的一个数字",
+      "contentHash": "b5d7781545b592c2"
+    },
+    {
+      "id": "e-BV1tmnw6zEdW-s10",
+      "claimId": "c-BV1tmnw6zEdW-s10",
+      "kind": "web",
+      "ref": "BV1tmnw6zEdW",
+      "sourceRef": "src_6f232f4f",
+      "locator": "字幕 第43–46句",
+      "excerpt": "继续寻找下一个交配对象6000余种哺乳动物中雄性参与抚育者仅约5%婚姻制度之所以被发明",
+      "contentHash": "b5d7781545b592c2"
+    },
+    {
+      "id": "e-BV1tmnw6zEdW-s22",
+      "claimId": "c-BV1tmnw6zEdW-s22",
+      "kind": "web",
+      "ref": "BV1tmnw6zEdW",
+      "sourceRef": "src_6f232f4f",
+      "locator": "字幕 第92–96句",
+      "excerpt": "其次统计数据显示2025年中国女性劳动参与率为59.15%20岁至45岁主要劳动年龄",
+      "contentHash": "b5d7781545b592c2"
+    },
+    {
+      "id": "e-BV1tmnw6zEdW-s23",
+      "claimId": "c-BV1tmnw6zEdW-s23",
+      "kind": "web",
+      "ref": "BV1tmnw6zEdW",
+      "sourceRef": "src_6f232f4f",
+      "locator": "字幕 第97–100句",
+      "excerpt": "女性劳动参与率更低于40%这意味着随着社会的发展当代中国女性的经济独立能力不升反降",
+      "contentHash": "b5d7781545b592c2"
+    },
+    {
+      "id": "e-BV1tmnw6zEdW-s86",
+      "claimId": "c-BV1tmnw6zEdW-s86",
+      "kind": "web",
+      "ref": "BV1tmnw6zEdW",
+      "sourceRef": "src_6f232f4f",
+      "locator": "字幕 第368–371句",
+      "excerpt": "通过这种堆积事实得到证明循环就此闭合其持续运作的结果首先是中国结婚登记数量的10年腰斩",
+      "contentHash": "b5d7781545b592c2"
+    }
+  ],
+  "relations": []
+}

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>翻译</title>
+<link rel="stylesheet" href="float-theme.css">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;background:transparent;font:13px/1.6 "Microsoft YaHei",sans-serif;color:var(--float-ink)}
+  #box{max-height:240px;overflow:auto;background:var(--float-bg-soft);border:1px solid var(--float-line);border-radius:9px;padding:9px 11px;box-shadow:var(--float-shadow)}
+  #head{display:flex;justify-content:space-between;align-items:center;color:var(--float-ink-soft);font-size:12px;margin-bottom:4px}
+  #x{cursor:default;color:var(--float-ink-faint);padding:0 4px}
+  #src{color:var(--float-ink-faint);font-size:12px;border-bottom:1px dashed var(--float-line);padding-bottom:5px;margin-bottom:6px;max-height:48px;overflow:hidden}
+  #out{white-space:pre-wrap;word-break:break-word}
+</style>
+</head>
+<body>
+<div id="box">
+  <div id="head"><span>翻译</span><span id="x">×</span></div>
+  <div id="src"></div>
+  <div id="out">…</div>
+</div>
+<script>
+const q = new URLSearchParams(location.search);
+const FLOAT_THEMES = ['cyber', 'mist', 'mint', 'slate', 'blush'];
+function applyFloatTheme(t) {
+  document.documentElement.dataset.theme = FLOAT_THEMES.includes(t) ? t : 'cyber';
+}
+applyFloatTheme(q.get('theme'));
+window.selTransApi?.onTheme?.(applyFloatTheme);
+document.getElementById('src').textContent = (q.get('src') ?? '').slice(0, 120);
+document.getElementById('out').textContent = q.get('out') ?? '';
+document.getElementById('x').onclick = () => window.selTransApi?.close();
+addEventListener('keydown', (e) => { if (e.key === 'Escape') window.selTransApi?.close(); });
+</script>
+</body>
+</html>

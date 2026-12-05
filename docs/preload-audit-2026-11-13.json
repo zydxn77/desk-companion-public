@@ -1,0 +1,191 @@
+{
+  "file": "shell\\preload.cjs",
+  "ts": "2026-11-13T04:35:25.354Z",
+  "count": 44,
+  "apis": [
+    {
+      "name": "setPassthrough",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "dragMove",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "quit",
+      "risk": "可直接退出应用（低风险，预期）"
+    },
+    {
+      "name": "moveToDisplay",
+      "risk": "可移动窗口"
+    },
+    {
+      "name": "setLayout",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "onLayoutSide",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "onLayout",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "sendAction",
+      "risk": "可让中枢执行动作（受 ActionManager 治理）"
+    },
+    {
+      "name": "sendControl",
+      "risk": "可发控制消息（confirm/cancel）"
+    },
+    {
+      "name": "memoOp",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "onMemos",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "getMenuLayout",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "saveMenuLayout",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "resetMenuLayout",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "getStatus",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "reportCardHeight",
+      "risk": "只影响窗口高度"
+    },
+    {
+      "name": "pickIcon",
+      "risk": "可改圆标图标路径"
+    },
+    {
+      "name": "setDotScale",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "getTheme",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "setTheme",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "onTheme",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "saveChatImage",
+      "risk": "可写 data/images（仅图片）"
+    },
+    {
+      "name": "pickChatImage",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "onNoAck",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "onDotImage",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "memoryList",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "onMemory",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "chatHistory",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "onChatHistory",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "autostartGet",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "autostartSet",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "onStatus",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "onSnapshot",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "onEvent",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "onMenu",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "onLayoutChanged",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "panelOpen",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "diagCopy",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "restartHub",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "panelToggle",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "panelClose",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "panelResize",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "onPanelMode",
+      "risk": "只读/展示类"
+    },
+    {
+      "name": "onDebug",
+      "risk": "只读/展示类"
+    }
+  ],
+  "dangerous": [
+    "quit",
+    "sendAction",
+    "sendControl",
+    "pickIcon",
+    "saveChatImage"
+  ],
+  "ok": true
+}

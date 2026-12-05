@@ -1,0 +1,283 @@
+{
+  "sources": [
+    {
+      "id": "src_e462f4a5",
+      "kind": "video",
+      "ref": "BV1fixz63EPu",
+      "title": "当代婚姻迷思之谁更需要生育",
+      "author": "羊徽瑜___crystal",
+      "publishedAt": "2026-10-31",
+      "capturedAt": 1794929957783,
+      "trustLevel": "low",
+      "contentHash": "9d69e93a48450878",
+      "meta": {
+        "transcript": {
+          "file": "C:\\Users\\<用户名>\\OneDrive\\文档\\deepseek-harness\\default-workspace\\系列素材\\BV1fixz63EPu-ai-zh-plain.txt",
+          "sha256": "9d69e93a48450878",
+          "sentences": 90
+        }
+      }
+    }
+  ],
+  "claims": [
+    {
+      "id": "c-BV1fixz63EPu-s10",
+      "text": "使得人类的婚姻家庭形态自始至终被父系主导然而历史事实恰好相反在占据人类历史99%以上时长",
+      "source": {
+        "kind": "web",
+        "ref": "BV1fixz63EPu"
+      },
+      "sourceRefs": [
+        "src_e462f4a5"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "src_e462f4a5"
+      },
+      "stance": "asserts",
+      "scope": "婚姻·生育",
+      "status": "proposed",
+      "approval": null,
+      "confidence": 0.5,
+      "contextScope": [],
+      "memoryRefs": []
+    },
+    {
+      "id": "c-BV1fixz63EPu-s25",
+      "text": "基于与中国家庭追踪调查2014年数据的实证研究对这种机制进行了确认宗族文化强度每提升一个标准差",
+      "source": {
+        "kind": "web",
+        "ref": "BV1fixz63EPu"
+      },
+      "sourceRefs": [
+        "src_e462f4a5"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "src_e462f4a5"
+      },
+      "stance": "asserts",
+      "scope": "婚姻·生育",
+      "status": "proposed",
+      "approval": null,
+      "confidence": 0.5,
+      "contextScope": [],
+      "memoryRefs": []
+    },
+    {
+      "id": "c-BV1fixz63EPu-s41",
+      "text": "更根本的差异还体现在养老时长方面世界人口展望2024版数据显示中国男性平均死亡年龄约70.95岁",
+      "source": {
+        "kind": "web",
+        "ref": "BV1fixz63EPu"
+      },
+      "sourceRefs": [
+        "src_e462f4a5"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "src_e462f4a5"
+      },
+      "stance": "asserts",
+      "scope": "婚姻·生育",
+      "status": "proposed",
+      "approval": null,
+      "confidence": 0.5,
+      "contextScope": [],
+      "memoryRefs": []
+    },
+    {
+      "id": "c-BV1fixz63EPu-s42",
+      "text": "女性约75.87岁这意味着在退休后女性约存在20年养老保障期间男性则只存在不到8年",
+      "source": {
+        "kind": "web",
+        "ref": "BV1fixz63EPu"
+      },
+      "sourceRefs": [
+        "src_e462f4a5"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "src_e462f4a5"
+      },
+      "stance": "asserts",
+      "scope": "婚姻·生育",
+      "status": "proposed",
+      "approval": null,
+      "confidence": 0.5,
+      "contextScope": [],
+      "memoryRefs": []
+    },
+    {
+      "id": "c-BV1fixz63EPu-s46",
+      "text": "更关键的是女性的生育能力并非匀速衰退而是存在一个陡峭的加速期25~30岁缓慢下降",
+      "source": {
+        "kind": "web",
+        "ref": "BV1fixz63EPu"
+      },
+      "sourceRefs": [
+        "src_e462f4a5"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "src_e462f4a5"
+      },
+      "stance": "asserts",
+      "scope": "婚姻·生育",
+      "status": "proposed",
+      "approval": null,
+      "confidence": 0.5,
+      "contextScope": [],
+      "memoryRefs": []
+    },
+    {
+      "id": "c-BV1fixz63EPu-s47",
+      "text": "30~35岁加速35岁后呈断崖式下降45岁后基本丧失自然受孕可能这条曲线意味着女性必须在有限的时间窗口内完成生育决策",
+      "source": {
+        "kind": "web",
+        "ref": "BV1fixz63EPu"
+      },
+      "sourceRefs": [
+        "src_e462f4a5"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "src_e462f4a5"
+      },
+      "stance": "asserts",
+      "scope": "婚姻·生育",
+      "status": "proposed",
+      "approval": null,
+      "confidence": 0.5,
+      "contextScope": [],
+      "memoryRefs": []
+    },
+    {
+      "id": "c-BV1fixz63EPu-s57",
+      "text": "仍有1655万死后才转为加速下滑原因在于制度构建起来的规则和社会意识从来不能立刻达成预期结果",
+      "source": {
+        "kind": "web",
+        "ref": "BV1fixz63EPu"
+      },
+      "sourceRefs": [
+        "src_e462f4a5"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "src_e462f4a5"
+      },
+      "stance": "asserts",
+      "scope": "婚姻·生育",
+      "status": "proposed",
+      "approval": null,
+      "confidence": 0.5,
+      "contextScope": [],
+      "memoryRefs": []
+    },
+    {
+      "id": "c-BV1fixz63EPu-s75",
+      "text": "课外班与升学竞争的长期投入2024年的统计显示全国养育一个孩子到18岁的平均成本为58万元",
+      "source": {
+        "kind": "web",
+        "ref": "BV1fixz63EPu"
+      },
+      "sourceRefs": [
+        "src_e462f4a5"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "src_e462f4a5"
+      },
+      "stance": "asserts",
+      "scope": "婚姻·生育",
+      "status": "proposed",
+      "approval": null,
+      "confidence": 0.5,
+      "contextScope": [],
+      "memoryRefs": []
+    }
+  ],
+  "evidence": [
+    {
+      "id": "e-BV1fixz63EPu-s10",
+      "claimId": "c-BV1fixz63EPu-s10",
+      "kind": "web",
+      "ref": "BV1fixz63EPu",
+      "sourceRef": "src_e462f4a5",
+      "locator": "字幕 第39–41句",
+      "excerpt": "使得人类的婚姻家庭形态自始至终被父系主导然而历史事实恰好相反在占据人类历史99%以上时长",
+      "contentHash": "9d69e93a48450878"
+    },
+    {
+      "id": "e-BV1fixz63EPu-s25",
+      "claimId": "c-BV1fixz63EPu-s25",
+      "kind": "web",
+      "ref": "BV1fixz63EPu",
+      "sourceRef": "src_e462f4a5",
+      "locator": "字幕 第107–110句",
+      "excerpt": "基于与中国家庭追踪调查2014年数据的实证研究对这种机制进行了确认宗族文化强度每提升一个标准差",
+      "contentHash": "9d69e93a48450878"
+    },
+    {
+      "id": "e-BV1fixz63EPu-s41",
+      "claimId": "c-BV1fixz63EPu-s41",
+      "kind": "web",
+      "ref": "BV1fixz63EPu",
+      "sourceRef": "src_e462f4a5",
+      "locator": "字幕 第170–172句",
+      "excerpt": "更根本的差异还体现在养老时长方面世界人口展望2024版数据显示中国男性平均死亡年龄约70.95岁",
+      "contentHash": "9d69e93a48450878"
+    },
+    {
+      "id": "e-BV1fixz63EPu-s42",
+      "claimId": "c-BV1fixz63EPu-s42",
+      "kind": "web",
+      "ref": "BV1fixz63EPu",
+      "sourceRef": "src_e462f4a5",
+      "locator": "字幕 第173–177句",
+      "excerpt": "女性约75.87岁这意味着在退休后女性约存在20年养老保障期间男性则只存在不到8年",
+      "contentHash": "9d69e93a48450878"
+    },
+    {
+      "id": "e-BV1fixz63EPu-s46",
+      "claimId": "c-BV1fixz63EPu-s46",
+      "kind": "web",
+      "ref": "BV1fixz63EPu",
+      "sourceRef": "src_e462f4a5",
+      "locator": "字幕 第190–193句",
+      "excerpt": "更关键的是女性的生育能力并非匀速衰退而是存在一个陡峭的加速期25~30岁缓慢下降",
+      "contentHash": "9d69e93a48450878"
+    },
+    {
+      "id": "e-BV1fixz63EPu-s47",
+      "claimId": "c-BV1fixz63EPu-s47",
+      "kind": "web",
+      "ref": "BV1fixz63EPu",
+      "sourceRef": "src_e462f4a5",
+      "locator": "字幕 第194–198句",
+      "excerpt": "30~35岁加速35岁后呈断崖式下降45岁后基本丧失自然受孕可能这条曲线意味着女性必须在有限的时间窗口内完成生育决策",
+      "contentHash": "9d69e93a48450878"
+    },
+    {
+      "id": "e-BV1fixz63EPu-s57",
+      "claimId": "c-BV1fixz63EPu-s57",
+      "kind": "web",
+      "ref": "BV1fixz63EPu",
+      "sourceRef": "src_e462f4a5",
+      "locator": "字幕 第236–239句",
+      "excerpt": "仍有1655万死后才转为加速下滑原因在于制度构建起来的规则和社会意识从来不能立刻达成预期结果",
+      "contentHash": "9d69e93a48450878"
+    },
+    {
+      "id": "e-BV1fixz63EPu-s75",
+      "claimId": "c-BV1fixz63EPu-s75",
+      "kind": "web",
+      "ref": "BV1fixz63EPu",
+      "sourceRef": "src_e462f4a5",
+      "locator": "字幕 第313–316句",
+      "excerpt": "课外班与升学竞争的长期投入2024年的统计显示全国养育一个孩子到18岁的平均成本为58万元",
+      "contentHash": "9d69e93a48450878"
+    }
+  ],
+  "relations": []
+}

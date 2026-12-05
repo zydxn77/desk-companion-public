@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>灵溪 · 对话框</title>
+<style>
+  /* ===== 配色 ===== */
+  :root {
+    /* 主题配色直接取 style.css 对应主题的 --glow / --panel-solid-a / --ink：
+       描边和引号用主题主色，气泡底用面板底色，文字用面板亮字，跟主程序一个材质。 */
+    --theme-accent: #45e6f5;  /* cyber 默认青色 */
+    --bubble-ink: var(--theme-accent);
+    --ink: var(--theme-accent);
+    --bubble-bg: #04141c;     /* 与 cyber 面板 --panel-solid-a 同色 */
+    --text: #d9f7ff;          /* 与 cyber 面板 --ink 同色 */
+    --quote-ink: #0a1218;     /* 亮色引号块上用深字，手动选深色时由 JS 翻成亮字 */
+    --dlg-font: 22px;        /* 对话文字字号，可在「其他 → 对话框」改 */
+    --dlg-scale: 1;          /* 整体气泡大小 0%~200%，由设置面板下发 */
+  }
+  /* 主题色表对齐 THEMES（2026-12-03 23:46 起五套）。
+     气泡底取面板底色，字取面板主字色，描边/引号取主题主色。 */
+  body[data-theme="mist"] { --theme-accent: #8199bd; --bubble-bg: #f7f9fc; --text: #34465d; }
+  body[data-theme="mint"] { --theme-accent: #6f9f86; --bubble-bg: #f7fbf8; --text: #30483a; }
+  body[data-theme="slate"] { --theme-accent: #5b8fbc; --bubble-bg: #dae4ee; --text: #243b54; }
+  body[data-theme="blush"] { --theme-accent: #f57c9a; --bubble-bg: #fff0f3; --text: #6b3543; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:transparent; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+    color: var(--text);
+    user-select: none; -webkit-user-select: none;
+    background: transparent; border: 0; border-radius: 0; box-shadow: none;
+    -webkit-app-region: drag;   /* 整个气泡区域都能拖，游戏里挪位置方便 */
+  }
+
+  /* 样式/颜色/字号已移到主程序「其他」浮层；气泡上只留拖拽 + Esc 关闭 */
+  #stage {
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px;
+    padding: 4px 6px 10px;
+  }
+  /* 气泡宽度按自身内容走，不随窗口宽度变，否则「窗口贴合气泡」会互相拉扯 */
+  .entry {
+    display:flex; width:max-content; max-width:none; align-items:center; justify-content:center;
+    opacity:1; transform:translateY(0) scale(1);
+    transition: opacity .28s ease, transform .28s ease;
+  }
+  /* 整体缩放只作用在气泡本体，不碰 .entry 的入场/退场动画 */
+  .entry > div { transform: scale(var(--dlg-scale)); transform-origin: center center; }
+  .entry.enter { animation: bubbleIn .24s ease-out; }
+  /* 退场气泡脱离文档流、留在原位向上滑走，别把新句挤下去 */
+  .entry.fading { position:absolute; opacity:0; transform:translateY(-28px) scale(.96); pointer-events:none; }
+  @keyframes bubbleIn { from { opacity:0; transform:translateY(18px) scale(.97); } to { opacity:1; transform:translateY(0) scale(1); } }
+
+  /* 统一文字：打字机光标 */
+  .text {
+    font-size: var(--dlg-font); line-height: 1.6; word-break: break-word;
+    max-width: 100%; position: relative; z-index: 2; color: var(--text);
+    text-align: center; white-space: pre-wrap;
+    font-weight: 600;
+  }
+  .caret::after {
+    content: "▌"; margin-left: 2px; color: var(--ink);
+    animation: blink .8s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  .q {
+    font-family: Georgia, "Times New Roman", serif; font-size: 34px; font-weight: bold;
+    line-height: 1; color: var(--ink); z-index: 3; pointer-events: none;
+  }
+
+  /* 01 方框角标：底色同样跟随主题面板 */
+  .b1 { position:relative; width:460px; max-width:none; min-height:150px; padding: 26px 30px;
+        background: var(--bubble-bg); border-radius: 6px;
+        display:flex; align-items:center; justify-content:center; text-align:center; }
+  .b1 .frame { position:absolute; inset:0; border:3px solid var(--ink); border-radius: 6px; }
+  .b1 .frame::before, .b1 .frame::after { content:""; position:absolute; background: var(--bubble-bg); }
+  .b1 .frame::before { left:50%; top:-3px; width:46%; height:3px; transform:translateX(-50%); }
+  .b1 .frame::after  { left:50%; bottom:-3px; width:46%; height:3px; transform:translateX(-50%); }
+  .b1 .q1 { position:absolute; top:-14px; right:6px; }
+  .b1 .q2 { position:absolute; bottom:-20px; left:6px; }
+  .b1 .text { color: var(--text); }
+  .b1 .q { color: var(--ink); }
+
+  /* 02 横向长条 */
+  .b3 { position:relative; width:460px; max-width:none; min-height:150px;
+        border:3px solid var(--ink); border-radius:60px; padding: 30px 40px;
+        display:flex; align-items:center; justify-content:center; text-align:center;
+        background: var(--bubble-bg); }
+  .b3::before { content:""; position:absolute; inset:4px; border:1.5px solid var(--ink); border-radius:56px; pointer-events:none; }
+  /* 角标引号：色块用主题色，字色按色块明暗自动翻（见 dialogue.js 的 --quote-ink） */
+  .b3 .q1, .b3 .q2 { color: var(--quote-ink); background: var(--ink); }
+  .b3 .q1 { position:absolute; top:-18px; right:48px; padding:0 8px; }
+  .b3 .q2 { position:absolute; bottom:-20px; left:48px; padding:0 8px; }
+
+  /* SVG 款公共 */
+  .bubble { position:relative; width:440px; max-width:none; height:100%; min-height:200px;
+            display:flex; align-items:center; justify-content:center; }
+  .bubble .shape { position:absolute; inset:0; width:100%; height:100%; color:var(--ink); pointer-events:none; }
+  /* SVG 里的白色填充随主题走（03/04 款），CSS 覆盖属性里的 fill="#fff" */
+  .bubble .shape path[fill="#fff"], .bubble .shape circle[fill="#fff"] { fill: var(--bubble-bg); }
+  .bubble .text { max-width:74%; font-size: calc(var(--dlg-font) * .82); }
+  .b04 .text { max-width:42%; font-size: calc(var(--dlg-font) * .72); }
+
+  /* 05 漫画对话泡：主题色底椭圆 + 主题色描边 + 右下小尖角 */
+  .b5 {
+    position:relative; width:max-content; max-width:270px; min-width:132px; min-height:96px;
+    padding: 22px 38px 26px;
+    background:var(--bubble-bg); border:3px solid var(--bubble-ink);
+    border-radius: 46% 46% 46% 46% / 50% 50% 50% 50%;
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    filter: drop-shadow(0 3px 7px rgba(0,0,0,.38));
+  }
+  /* 尖角：黑大三角 + 白小三角叠出连续描边，顶端压进椭圆边缘避免断开 */
+  .b5::after { content:""; position:absolute; right:26px; bottom:-6px; width:0; height:0;
+               border-left:22px solid transparent; border-top:22px solid var(--bubble-ink); }
+  .b5::before { content:""; position:absolute; right:32px; bottom:0; width:0; height:0; z-index:1;
+                border-left:16px solid transparent; border-top:17px solid var(--bubble-bg); }
+  .b5 .text { color:var(--text); font-weight:800; line-height:1.5; font-size: var(--dlg-font); }
+  .b5 .caret::after { content:""; display:inline-block; width:2px; height:1em; margin-left:2px;
+                      background:var(--text); vertical-align:-.14em; animation:blink .8s steps(1) infinite; }
+
+  /* 系统提示（连接异常等）：走警示色令牌，不写死红；不用引号气泡那套，简洁横条 */
+  .entry.sys > div {
+    background: var(--bubble-bg); color: var(--sys-ink, #f0a86a);
+    border: 2px solid var(--sys-ink, #f0a86a); border-radius: 12px;
+    padding: 12px 18px; font-size: calc(var(--dlg-font) * .64); font-weight: 600;
+    box-shadow: 0 3px 10px rgba(0,0,0,.36);
+  }
+  .entry.sys .text { color: var(--sys-ink, #f0a86a); }
+  /* 系统提示分级配色：走主题令牌，换肤跟随；默认 info 保持原警示色 */
+  .entry.sys.lvl-bad  { --sys-ink: var(--bad, #ff6b6b); }
+  .entry.sys.lvl-warn { --sys-ink: var(--warn, #f0a86a); }
+  .entry.sys.lvl-ok   { --sys-ink: var(--ok, #4cb782); }
+  .entry.sys.lvl-info { --sys-ink: var(--glow, #7ef0d0); }
+  /* 空态不显示任何提示：窗口缩到最小，完全透明、不挡游戏 */
+  #empty { display:none; }
+  body.idle #stage { opacity:0; }
+</style>
+</head>
+<body>
+  <div id="stage">
+    <div id="empty"></div>
+
+    <!-- 每句话克隆一份模板，生成独立气泡 -->
+    <!-- 05 漫画对话泡（默认） -->
+    <template id="tpl-b5">
+      <div class="entry" data-slot="b5">
+        <div class="b5"><div class="text"></div></div>
+      </div>
+    </template>
+
+    <!-- 01 方框角标 -->
+    <template id="tpl-b1">
+      <div class="entry" data-slot="b1">
+        <div class="b1">
+          <div class="frame"></div>
+          <span class="q q1">”</span><span class="q q2">“</span>
+          <div class="text"></div>
+        </div>
+      </div>
+    </template>
+
+    <!-- 02 横向长条 -->
+    <template id="tpl-b3">
+      <div class="entry" data-slot="b3">
+        <div class="b3">
+          <span class="q q1">”</span><span class="q q2">“</span>
+          <div class="text"></div>
+        </div>
+      </div>
+    </template>
+
+    <!-- 03 方框角线 -->
+    <template id="tpl-b03">
+      <div class="entry" data-slot="b03">
+        <div class="bubble b03">
+          <svg class="shape" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid meet">
+            <path d="M28 24 H366 V176 H272 L248 218 L224 176 H28 Z" fill="#fff" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M372 30 V182 M28 182 H218" fill="none" stroke="currentColor" stroke-width="3" opacity=".35"/>
+            <path d="M44 42 V62 M44 42 H64 M350 42 V62 M350 42 H330 M44 158 V138 M44 158 H64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <div class="text"></div>
+        </div>
+      </div>
+    </template>
+
+    <!-- 04 云朵思考泡 -->
+    <template id="tpl-b04">
+      <div class="entry" data-slot="b04">
+        <div class="bubble b04">
+          <svg class="shape" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid meet">
+            <path d="M112 158 C86 158 70 140 74 118 C76 98 94 86 114 88 C118 64 142 50 164 58 C182 38 216 40 230 62 C256 54 280 70 280 94 C304 98 316 120 304 138 C314 156 298 174 276 170 C264 186 236 188 220 174 C202 190 174 186 162 168 C144 182 112 178 112 158 Z" fill="#fff" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M100 116 A40 40 0 0 1 128 94" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="324" cy="196" r="9" fill="#fff" stroke="currentColor" stroke-width="3"/>
+            <circle cx="350" cy="220" r="4.5" fill="#fff" stroke="currentColor" stroke-width="2.5"/>
+          </svg>
+          <div class="text"></div>
+        </div>
+      </div>
+    </template>
+  </div>
+
+  <script src="dialogue.js"></script>
+</body>
+</html>

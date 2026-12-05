@@ -1,0 +1,20 @@
+{
+  "ts": "2026-11-15T16:06:15.237Z",
+  "dataDir": "I:\\desk-companion\\data",
+  "snapshot": "20261115160615-082-drill",
+  "files": 22,
+  "integrity": true,
+  "manifestLines": {
+    "actions.jsonl": 581,
+    "brain\\facts.jsonl": 23,
+    "brain\\memory.jsonl": 53,
+    "personality\\log.jsonl": 5
+  },
+  "loaded": {
+    "memory": 52,
+    "goals": 0,
+    "expectedActive": 52
+  },
+  "ms": 155,
+  "ok": true
+}

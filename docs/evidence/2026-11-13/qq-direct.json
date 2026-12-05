@@ -1,0 +1,41 @@
+{
+  "ts": "2026-11-13T14:33:10.802Z",
+  "port": 8792,
+  "results": [
+    {
+      "name": "私聊·白名单 → 有回复",
+      "pass": true,
+      "detail": "「在。」"
+    },
+    {
+      "name": "私聊·非白名单 → 不回",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "重复 message_id → 不回",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "群·没 @ → 不回",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "群·@ 但群对话关 → 不回",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "群·非白名单 → 不回",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "出口正文无内部标记",
+      "pass": true,
+      "detail": ""
+    }
+  ]
+}

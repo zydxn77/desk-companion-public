@@ -1,0 +1,445 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>__TITLE__</title>
+<style>
+  :root{
+    --bg:#0d1117; --ink:#e6edf3; --dim:#8b949e; --line:#222a33; --panel:#141a22;
+    --src:#d9a441; --claim:#79d1c0; --prop:#c9c26b; --rej:#6b7280;
+    --ev:#3d4753; --sup:#5fb3a1; --con:#d9776a; --unres:#8a5a52;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.5 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;overflow:hidden}
+  #bar{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:#0b0f14;flex-wrap:wrap}
+  #bar h1{font-size:14px;margin:0;font-weight:600;letter-spacing:.02em}
+  #bar .meta{color:var(--dim);font-size:12px}
+  #bar .sp{flex:1}
+  .legend{display:flex;gap:12px;color:var(--dim);font-size:12px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+  .ctrl{display:flex;gap:10px;align-items:center;color:var(--dim);font-size:12px}
+  .ctrl label{display:flex;gap:5px;align-items:center;cursor:pointer}
+  input[type=search]{background:#0b0f14;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:4px 8px;width:170px;outline:none}
+  button{background:#1a222c;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px}
+  button:hover{border-color:#3a4a5a}
+  #wrap{display:flex;height:calc(100% - 44px)}
+  #canvasBox{flex:1;position:relative;min-width:0}
+  canvas{display:block;width:100%;height:100%;cursor:grab}
+  canvas.dragging{cursor:grabbing}
+  #hint{position:absolute;left:14px;bottom:12px;color:#55606b;font-size:11px;pointer-events:none}
+  #panel{width:340px;border-left:1px solid var(--line);background:var(--panel);padding:14px;overflow:auto;display:none}
+  #panel.on{display:block}
+  #panel h2{font-size:13px;margin:0 0 6px;color:var(--ink);line-height:1.5}
+  #panel .tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:4px;background:#1e2732;color:var(--dim);margin:0 6px 6px 0}
+  #panel .body{color:#c9d1d9;font-size:12.5px;line-height:1.65;white-space:pre-wrap}
+  #panel hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+  #panel .k{color:var(--dim);font-size:11px;margin:10px 0 4px;text-transform:uppercase;letter-spacing:.06em}
+  #panel .q{border-left:2px solid var(--ev);padding-left:8px;color:#9aa7b4;font-size:12px;margin:6px 0}
+  #panel .rel{font-size:12px;margin:4px 0;color:#b9c4cf}
+  #panel .rel b{font-weight:600;color:var(--sup)}
+  #panel .rel.bad b{color:var(--con)}
+  #foot{position:absolute;right:12px;bottom:10px;color:#55606b;font-size:11px}
+</style>
+</head>
+<body>
+<div id="bar">
+  <h1>__TITLE__</h1>
+  <span class="meta">__META__</span>
+  <span class="sp"></span>
+  <span class="legend">
+    <span><i style="background:var(--src)"></i>来源</span>
+    <span><i style="background:var(--claim)"></i>已接受</span>
+    <span><i style="background:var(--prop)"></i>待审</span>
+    <span><i style="background:var(--rej)"></i>已拒</span>
+    <span><i style="background:var(--sup)"></i>支持</span>
+    <span><i style="background:var(--con)"></i>冲突</span>
+  </span>
+  <span class="ctrl">
+    <label><input type="checkbox" id="fEv" checked>证据边</label>
+    <label><input type="checkbox" id="fRel" checked>关系边</label>
+    <label><input type="checkbox" id="fAcc">只看已接受</label>
+    <input type="search" id="q" placeholder="搜观点 / 来源…">
+    <button id="fit">适应</button>
+    <button id="png">存图</button>
+  </span>
+</div>
+<div id="wrap">
+  <div id="canvasBox">
+    <canvas id="c"></canvas>
+    <div id="hint">拖动节点可挪位置 · 滚轮缩放 · 点节点看细节</div>
+    <div id="foot"></div>
+  </div>
+  <aside id="panel"></aside>
+</div>
+<script>
+const DATA = __DATA__;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const panel = document.getElementById('panel');
+const box = document.getElementById('canvasBox');
+const $ = (id) => document.getElementById(id);
+
+const COLOR = {
+  source:'#d9a441', accepted:'#79d1c0', proposed:'#c9c26b', rejected:'#6b7280',
+  evidence:'#3d4753', SUPPORTS:'#5fb3a1', CONTRADICTS:'#d9776a'
+};
+
+const nodes = DATA.nodes.map((n, i) => Object.assign(n, {
+  x: 0, y: 0, vx: 0, vy: 0,
+  r: n.kind === 'source' ? 16 : 11,
+  idx: i
+}));
+const byId = new Map(nodes.map((n) => [n.id, n]));
+const links = DATA.links.filter((l) => byId.has(l.from) && byId.has(l.to));
+
+// —— 初始位置：来源一圈、观点一圈 ——
+const sources = nodes.filter((n) => n.kind === 'source');
+const claims = nodes.filter((n) => n.kind === 'claim');
+sources.forEach((n, i) => {
+  const a = (i / Math.max(1, sources.length)) * Math.PI * 2 - Math.PI / 2;
+  n.x = Math.cos(a) * 340; n.y = Math.sin(a) * 300;
+});
+claims.forEach((n, i) => {
+  const a = (i / Math.max(1, claims.length)) * Math.PI * 2 + 0.4;
+  const rr = 110 + (i % 3) * 46;
+  n.x = Math.cos(a) * rr; n.y = Math.sin(a) * rr;
+});
+
+// —— 力导向（一次性算稳） ——
+function simulate(iters) {
+  for (let t = 0; t < iters; t++) {
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i];
+      for (let j = i + 1; j < nodes.length; j++) {
+        const b = nodes[j];
+        let dx = b.x - a.x, dy = b.y - a.y;
+        let d2 = dx * dx + dy * dy;
+        if (d2 < 1) { d2 = 1; dx = Math.random() - .5; dy = Math.random() - .5; }
+        const d = Math.sqrt(d2);
+        const rep = 6200 / d2;
+        const ux = dx / d, uy = dy / d;
+        a.vx -= ux * rep; a.vy -= uy * rep;
+        b.vx += ux * rep; b.vy += uy * rep;
+      }
+    }
+    for (const l of links) {
+      const a = byId.get(l.from), b = byId.get(l.to);
+      const len = l.type === 'relation' ? 165 : 125;
+      let dx = b.x - a.x, dy = b.y - a.y;
+      const d = Math.max(1, Math.hypot(dx, dy));
+      const f = (d - len) * (l.type === 'relation' ? 0.012 : 0.02);
+      const ux = dx / d, uy = dy / d;
+      a.vx += ux * f; a.vy += uy * f;
+      b.vx -= ux * f; b.vy -= uy * f;
+    }
+    for (const n of nodes) {
+      n.vx -= n.x * 0.0025; n.vy -= n.y * 0.0025;
+      n.x += n.vx; n.y += n.vy;
+      n.vx *= 0.82; n.vy *= 0.82;
+      if (n.rx !== undefined) { n.x = n.rx; n.y = n.ry; n.vx = 0; n.vy = 0; }
+    }
+  }
+}
+simulate(700);
+
+// 让内容一开始就铺满视口（不是固定 1 倍）
+function fitView() {
+  if (!nodes.length) return;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const n of nodes) {
+    minX = Math.min(minX, n.x - n.r); maxX = Math.max(maxX, n.x + n.r);
+    minY = Math.min(minY, n.y - n.r); maxY = Math.max(maxY, n.y + n.r);
+  }
+  const bw = Math.max(1, maxX - minX), bh = Math.max(1, maxY - minY);
+  scale = Math.max(0.85, Math.min(1.7, Math.min((W * 0.86) / bw, (H * 0.82) / bh)));
+  panX = -((minX + maxX) / 2) * scale;
+  panY = -((minY + maxY) / 2) * scale;
+}
+
+// —— 视图变换 ——
+let scale = 1, panX = 0, panY = 0;
+let hover = null, selected = null, dragging = null, panning = null;
+let W = 1, H = 1;
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  W = box.clientWidth; H = box.clientHeight;
+  cv.width = Math.max(1, Math.floor(W * dpr));
+  cv.height = Math.max(1, Math.floor(H * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+window.addEventListener('resize', resize);
+
+function toWorld(px, py) { return { x: (px - W / 2 - panX) / scale, y: (py - H / 2 - panY) / scale }; }
+function toScreen(x, y) { return { x: x * scale + W / 2 + panX, y: y * scale + H / 2 + panY }; }
+
+function visible(link) {
+  if (link.type === 'evidence' && !$('fEv').checked) return false;
+  if (link.type === 'relation' && !$('fRel').checked) return false;
+  if ($('fAcc').checked) {
+    const a = byId.get(link.from), b = byId.get(link.to);
+    const okNode = (n) => n.kind === 'source' || n.status === 'accepted';
+    if (!okNode(a) || !okNode(b)) return false;
+  }
+  return true;
+}
+function nodeVisible(n) {
+  if (!$('fAcc').checked) return true;
+  return n.kind === 'source' || n.status === 'accepted';
+}
+
+function truncate(text, maxW, font) {
+  ctx.font = font;
+  if (ctx.measureText(text).width <= maxW) return text;
+  let t = text;
+  while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+  return t + '…';
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  ctx.translate(W / 2 + panX, H / 2 + panY);
+  ctx.scale(scale, scale);
+
+  const q = ($('q').value || '').trim().toLowerCase();
+  const match = (n) => !q || (n.label + ' ' + (n.sub || '')).toLowerCase().includes(q);
+
+  // 边
+  for (const l of links) {
+    if (!visible(l)) continue;
+    const a = byId.get(l.from), b = byId.get(l.to);
+    if (!nodeVisible(a) || !nodeVisible(b)) continue;
+    const dim = (selected && a !== selected && b !== selected) || (q && !match(a) && !match(b));
+    ctx.globalAlpha = dim ? 0.16 : 1;
+    if (l.type === 'evidence') {
+      ctx.strokeStyle = COLOR.evidence;
+      ctx.setLineDash([2, 4]); ctx.lineWidth = 1;
+    } else {
+      const c = l.relation === 'SUPPORTS' ? COLOR.SUPPORTS : COLOR.CONTRADICTS;
+      ctx.strokeStyle = c;
+      ctx.setLineDash(l.status === 'unresolved' ? [6, 5] : []);
+      ctx.lineWidth = l.status === 'unresolved' ? 1.2 : 1.8;
+    }
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    if (l.type === 'relation' && l.status !== 'unresolved') {
+      // 箭头
+      const ang = Math.atan2(b.y - a.y, b.x - a.x);
+      const x = b.x - Math.cos(ang) * (b.r + 3), y = b.y - Math.sin(ang) * (b.r + 3);
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - Math.cos(ang - 0.4) * 8, y - Math.sin(ang - 0.4) * 8);
+      ctx.lineTo(x - Math.cos(ang + 0.4) * 8, y - Math.sin(ang + 0.4) * 8);
+      ctx.closePath(); ctx.fillStyle = ctx.strokeStyle; ctx.fill();
+    }
+  }
+  ctx.setLineDash([]); ctx.globalAlpha = 1;
+
+  // 节点
+  for (const n of nodes) {
+    if (!nodeVisible(n)) continue;
+    const dim = (selected && n !== selected) || (q && !match(n));
+    ctx.globalAlpha = dim ? 0.25 : 1;
+    let fill = COLOR.source;
+    if (n.kind === 'claim') fill = COLOR[n.status] || COLOR.proposed;
+
+    if (n === selected) {
+      ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 7, 0, Math.PI * 2);
+      ctx.strokeStyle = '#e6edf3'; ctx.lineWidth = 1.2; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+    ctx.fillStyle = fill; ctx.fill();
+    if (n.kind === 'source') {
+      ctx.strokeStyle = '#0d1117'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(n.x, n.y, n.r - 5, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(13,17,23,.55)'; ctx.lineWidth = 1.5; ctx.stroke();
+    } else if (n.status === 'rejected') {
+      ctx.strokeStyle = '#0d1117'; ctx.lineWidth = 2; ctx.stroke();
+    }
+  }
+
+  // 标签：后画、带避让。来源优先占位；观点从大到小（选中/悬停/搜索命中优先）。
+  const font = '11px "Microsoft YaHei",sans-serif';
+  ctx.font = font;
+  const placed = nodes.filter((n) => nodeVisible(n)).map((n) => ({ x1: n.x - n.r - 2, x2: n.x + n.r + 2, y1: n.y - n.r - 2, y2: n.y + n.r + 2 }));
+  const overlaps = (r) => placed.some((p) => !(r.x2 < p.x1 || r.x1 > p.x2 || r.y2 < p.y1 || r.y1 > p.y2));
+  function labelOf(n) {
+    const maxW = n.kind === 'source' ? 165 : 175;
+    return truncate(n.label, maxW, font);
+  }
+  function tryLabel(n, color) {
+    if (!nodeVisible(n)) return;
+    const text = labelOf(n);
+    const w = ctx.measureText(text).width;
+    // 观点：先试下方，再试上方；来源：先上方
+    const above = n.kind === 'source';
+    const cands = above
+      ? [[n.x, n.y - n.r - 6], [n.x, n.y + n.r + 5]]
+      : [[n.x, n.y + n.r + 5], [n.x, n.y - n.r - 6]];
+    for (const [x, yBase] of cands) {
+      const y1 = above ? yBase - 12 : yBase;
+      const y2 = above ? yBase : yBase + 12;
+      const r = { x1: x - w / 2 - 3, x2: x + w / 2 + 3, y1, y2 };
+      if (overlaps(r)) continue;
+      placed.push(r);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = above ? 'bottom' : 'top';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(13,17,23,.92)';
+      ctx.lineWidth = 3;
+      ctx.strokeText(text, x, yBase);
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, yBase);
+      return;
+    }
+  }
+
+  const srcNodes = nodes.filter((n) => n.kind === 'source');
+  for (const n of srcNodes) tryLabel(n, n === selected || n === hover ? '#ffffff' : '#d8b978');
+  const claimNodes = nodes
+    .filter((n) => n.kind === 'claim')
+    .sort((a, b) => (b === selected) - (a === selected) || (b === hover) - (a === hover));
+  for (const n of claimNodes) {
+    const forced = n === selected || n === hover || (q && match(n));
+    if (!forced && scale < 0.6) continue;
+    tryLabel(n, n === selected || n === hover ? '#ffffff' : '#b6c2cf');
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  $('foot').textContent = `${DATA.counts.sources} 来源 · ${DATA.counts.claims} 观点 · ${DATA.counts.evidence} 证据 · ${DATA.counts.relations} 关系`;
+}
+
+// —— 交互 ——
+function pick(px, py) {
+  const w = toWorld(px, py);
+  let best = null, bd = Infinity;
+  for (const n of nodes) {
+    if (!nodeVisible(n)) continue;
+    const d = Math.hypot(n.x - w.x, n.y - w.y);
+    const hit = Math.max(n.r + 6, 10 / scale);
+    if (d < hit && d < bd) { bd = d; best = n; }
+  }
+  return best;
+}
+
+cv.addEventListener('pointerdown', (e) => {
+  const rect = cv.getBoundingClientRect();
+  const px = e.clientX - rect.left, py = e.clientY - rect.top;
+  const hit = pick(px, py);
+  if (hit) {
+    dragging = hit;
+    hit.rx = hit.x; hit.ry = hit.y;
+    cv.classList.add('dragging');
+  } else {
+    panning = { x: e.clientX, y: e.clientY, px: panX, py: panY };
+  }
+});
+window.addEventListener('pointermove', (e) => {
+  const rect = cv.getBoundingClientRect();
+  const px = e.clientX - rect.left, py = e.clientY - rect.top;
+  if (dragging) {
+    const w = toWorld(px, py);
+    dragging.x = w.x; dragging.y = w.y; dragging.rx = w.x; dragging.ry = w.y;
+    draw();
+    return;
+  }
+  if (panning) {
+    panX = panning.px + (e.clientX - panning.x);
+    panY = panning.py + (e.clientY - panning.y);
+    draw();
+    return;
+  }
+  const hit = pick(px, py);
+  if (hit !== hover) { hover = hit; cv.style.cursor = hit ? 'pointer' : 'grab'; draw(); }
+});
+window.addEventListener('pointerup', () => {
+  if (dragging) {
+    const n = dragging;
+    dragging = null; cv.classList.remove('dragging');
+    if (n.rx !== undefined) { delete n.rx; delete n.ry; }
+    simulate(120);
+  }
+  panning = null;
+});
+cv.addEventListener('click', (e) => {
+  const rect = cv.getBoundingClientRect();
+  const hit = pick(e.clientX - rect.left, e.clientY - rect.top);
+  selected = hit || null;
+  renderPanel();
+  draw();
+});
+cv.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const rect = cv.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const before = toWorld(mx, my);
+  scale = Math.max(0.35, Math.min(3, scale * (e.deltaY < 0 ? 1.1 : 0.9)));
+  const after = toWorld(mx, my);
+  panX += (after.x - before.x) * scale;
+  panY += (after.y - before.y) * scale;
+  draw();
+}, { passive: false });
+
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+function renderPanel() {
+  if (!selected) { panel.classList.remove('on'); panel.innerHTML = ''; return; }
+  const n = selected;
+  const h = [];
+  if (n.kind === 'source') {
+    const d = n.detail;
+    h.push(`<h2>${esc(d.title || n.label)}</h2>`);
+    h.push(`<span class="tag">来源</span><span class="tag">${esc(d.kind || '')}</span><span class="tag">信任 ${esc(d.trust || '')}</span>`);
+    h.push(`<div class="k">出处</div><div class="body">${esc(d.author || '')}${d.date ? ' · ' + esc(String(d.date).slice(0, 10)) : ''}</div>`);
+    if (d.ref) h.push(`<div class="k">引用号</div><div class="body">${esc(d.ref)}</div>`);
+  } else {
+    const d = n.detail;
+    h.push(`<h2>${esc(d.text)}</h2>`);
+    h.push(`<span class="tag">${d.status === 'accepted' ? '已接受' : d.status === 'rejected' ? '已拒' : '待审'}</span>`);
+    if (d.scope) h.push(`<span class="tag">${esc(d.scope)}</span>`);
+    if (d.confidence != null) h.push(`<span class="tag">置信 ${esc(d.confidence)}</span>`);
+    if (d.attribution) h.push(`<div class="k">谁说的</div><div class="body">${d.attribution.kind === 'self' ? '她自己' : d.attribution.kind === 'user' ? '他' : '来源（' + esc(d.attribution.ref) + '）'}</div>`);
+    const evs = links.filter((l) => l.type === 'evidence' && l.from === n.id);
+    if (evs.length) {
+      h.push('<div class="k">证据</div>');
+      for (const e of evs) {
+        const src = byId.get(e.to);
+        h.push(`<div class="q">${esc(e.excerpt || '(无原文)')}${e.locator ? '<br><span style="color:#6b7785">' + esc(e.locator) + ' · ' + esc(src ? src.label : '') + '</span>' : ''}</div>`);
+      }
+    }
+    const rels = links.filter((l) => l.type === 'relation' && (l.from === n.id || l.to === n.id));
+    if (rels.length) {
+      h.push('<div class="k">关系</div>');
+      for (const r of rels) {
+        const other = byId.get(r.from === n.id ? r.to : r.from);
+        const dir = r.from === n.id ? '→' : '←';
+        h.push(`<div class="rel ${r.relation === 'CONTRADICTS' ? 'bad' : ''}"><b>${esc(r.relation)}</b> ${dir} ${esc(other ? other.label : '')}${r.status === 'unresolved' ? '（未定案）' : ''}${r.scopeNote ? '<br><span style="color:#6b7785">' + esc(r.scopeNote) + '</span>' : ''}</div>`);
+      }
+    }
+  }
+  panel.innerHTML = h.join('');
+  panel.classList.add('on');
+}
+
+$('q').addEventListener('input', draw);
+$('fEv').addEventListener('change', draw);
+$('fRel').addEventListener('change', draw);
+$('fAcc').addEventListener('change', draw);
+$('fit').addEventListener('click', () => { fitView(); draw(); });
+$('png').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.download = 'lingxi-cognition-graph.png';
+  a.href = cv.toDataURL('image/png');
+  a.click();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { selected = null; renderPanel(); draw(); } });
+
+resize();
+fitView();
+draw();
+</script>
+</body>
+</html>

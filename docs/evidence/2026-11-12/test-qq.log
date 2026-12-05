@@ -1,0 +1,9 @@
+✅ 白名单私聊：收到并回 send_private_msg
+✅ 白名单外的人：不回
+✅ 群里没 @ 她：不回；@ 了她：回 group
+✅ 主动消息：sendText 能直接发出去
+✅ 图片：下载到 data/images 并把路径交给大脑
+✅ 去重：同一个 message_id 只回一次
+✅ 限流：一分钟超过 ratePerMinute 的消息被丢掉
+
+7/7 通过

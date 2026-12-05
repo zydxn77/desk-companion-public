@@ -1,0 +1,63 @@
+# 鏉╂劘顢戦弮鏈甸獓閻椻晪绱伴弮銉ョ箶閵嗕線鏀ｉ妴涔紀ken 閳ユ柡鈧?缂佹繀绗夐崗銉ョ氨
+node_modules/
+data/
+*.tgz
+
+# 閹舵挸褰?/ 娑撳瓨妞傛禍褏澧?_tmp-*/
+_temp/
+*.log
+# 证据日志要进仓库（盖过上面的 *.log）
+!docs/evidence/**/*.log
+
+# 缂傛牞绶崳?/ 缁崵绮?.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+out/
+
+private/
+# 第三方解包目录（解压即用，既不进仓库也不进索引）
+dafeiyu/
+NapCat.Shell.Windows.Node/
+
+# 临时与备份产物
+_tmp-shots/
+backup-windows-*/
+_tmp-*
+# 语音合成产物（运行时生成，每次说话都会变）
+shell/assets/sounds/voice-dyn/
+
+# WorkBuddy 代理的会话记忆（工具产物，不进仓库）
+/.workbuddy/
+
+# 2026-11-27：本机模型/权重（7.8 GB，只在本机跑，不进仓库）
+/vendor/
+# 配置备份
+config/*.bak*
+*.bak-pre-*
+# 运行期产物
+game-mode/data/
+__pycache__/
+*.pyc
+
+# 改动前的回退快照（本地保留，不进仓库）
+*.bak-before-*
+
+# 2026-12-02：第三方整包与本机产物（体量大、非源码，不进仓库）
+/astrbot/
+/downloads/
+/backups/
+/drivers/
+/tools/startup-backup/
+# 本机工具：里面硬编码了 NapCat WS token，等改成读环境变量再进仓库
+/tools/lingxi_platform.py
+
+# CDP 截图/主题预览时临时起的浏览器 profile（含 db 与 png，不进仓库）
+/.tmp-cdp-*/
+
+# 架构图：archify 的中间态与成品目录（单文件近 1 MB × 二十几个），本地留着
+/.archify/
+/docs/archify-gallery/
+# 70 MB 的单文件诊断报告（内嵌大量截图）
+/docs/架构诊断-*.html

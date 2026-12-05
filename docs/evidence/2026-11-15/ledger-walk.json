@@ -1,0 +1,22 @@
+{
+  "steps": {
+    "ready": true,
+    "proposed": true,
+    "confirmed": true,
+    "active": true,
+    "progress": true,
+    "confirmBar": true,
+    "granted": true,
+    "revoked": true,
+    "grantedAgain": true
+  },
+  "goals": [
+    "把 V2 的最后一刀切完进行中40%进度记暂停完成放弃"
+  ],
+  "perms": [
+    "读当前标签页（active_tab）剩 30 分钟撤销",
+    "读页面正文（page_content）未授权授 30 分钟最多 30 分钟",
+    "读前台窗口（window）未授权授 30 分钟"
+  ],
+  "browser": "没连 —— 连上只读标签页，不点不输连上"
+}

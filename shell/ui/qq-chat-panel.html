@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>灵溪 · 对话面板（独立预览）</title>
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'" />
+  <style>
+    /* 界面个性：社交感、克制、桌面小窗。字体用系统 UI；圆角 12–16px；措辞口语但不卖萌。
+       黑白灰先把层级搭好，蓝色只用在发送和少量强调，不承担结构。 */
+    :root {
+      --gray-0: #ffffff;
+      --gray-50: #f7f8fa;
+      --gray-100: #f1f2f4;
+      --gray-200: #e5e6eb;
+      --gray-300: #c9cdd4;
+      --gray-500: #6b7280;
+      --gray-600: #4e5969;
+      --gray-700: #1f2329;
+      --blue-50: #eaf2ff;
+      --blue-100: #d6e6ff;
+      --blue-500: #2f80ed;
+      --blue-600: #1f6fd0;
+      --blue-700: #1559a8;
+      --green-600: #1f9d55;
+      --shadow: 0 18px 48px rgba(17, 24, 39, .12), 0 2px 8px rgba(17, 24, 39, .05);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: radial-gradient(circle at 18% 12%, #ffffff, #eef1f5 62%);
+      color: var(--gray-700);
+      font: 14px/1.55 system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, textarea { font: inherit; color: inherit; }
+    button { cursor: default; }
+
+    .shell {
+      position: relative;
+      width: min(420px, 100%);
+      height: min(720px, calc(100vh - 88px));
+      display: flex;
+      flex-direction: column;
+      background: var(--gray-0);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* 头部：不用分割线，靠浅底和一点阴影分层 */
+    .topbar {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 20px;
+      background: var(--gray-50);
+      box-shadow: 0 1px 0 rgba(17, 24, 39, .05);
+      z-index: 2;
+    }
+    .peer { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .peer-avatar, .avatar {
+      flex: none;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--blue-50);
+      color: var(--blue-700);
+      font-weight: 600;
+    }
+    .peer-avatar { width: 36px; height: 36px; font-size: 15px; }
+    .peer-meta { min-width: 0; }
+    .peer-name { font-size: 15px; font-weight: 600; line-height: 1.3; }
+    .peer-status {
+      display: flex; align-items: center; gap: 5px;
+      margin-top: 2px; color: var(--gray-500); font-size: 12px;
+    }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green-600); }
+    .text-btn {
+      border: 0; background: transparent; color: var(--gray-500);
+      padding: 6px 8px; border-radius: 8px; font-size: 13px;
+    }
+    .text-btn:hover { background: var(--gray-100); color: var(--gray-700); }
+
+    /* 消息区：组间距大于组内间距，时间用弱色居中 */
+    .messages {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 22px 20px 18px;
+      background: var(--gray-50);
+      scrollbar-width: thin;
+    }
+    .thread { display: flex; flex-direction: column; gap: 18px; }
+    .time { align-self: center; color: var(--gray-500); font-size: 12px; }
+    .msg { display: flex; align-items: flex-start; gap: 10px; }
+    .msg.me { flex-direction: row-reverse; }
+    .avatar { width: 30px; height: 30px; font-size: 12px; }
+    .msg.me .avatar { background: var(--gray-100); color: var(--gray-600); }
+    .msg-stack {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+      max-width: min(72%, 300px);
+    }
+    .msg.me .msg-stack { align-items: flex-end; }
+    .bubble {
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: var(--gray-0);
+      color: var(--gray-700);
+      box-shadow: 0 1px 2px rgba(17, 24, 39, .05);
+      word-break: break-word;
+    }
+    .msg.me .bubble { background: var(--blue-50); }
+    .image-bubble { padding: 6px; }
+    .photo {
+      display: block; width: 240px; max-width: 100%; max-height: 180px;
+      object-fit: cover; border-radius: 9px; background: var(--gray-100);
+      cursor: zoom-in;
+    }
+    .asset-meta {
+      margin: 6px 4px 2px;
+      color: var(--gray-500); font-size: 12px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .file-card {
+      display: flex; align-items: center; gap: 10px;
+      width: 250px; max-width: 100%; padding: 10px;
+      border: 1px solid var(--gray-200); border-radius: 12px; background: var(--gray-0);
+    }
+    .msg.me .file-card { background: var(--blue-50); border-color: var(--blue-100); }
+    .file-badge {
+      flex: none; width: 34px; height: 34px; border-radius: 9px;
+      display: grid; place-items: center;
+      background: var(--blue-50); color: var(--blue-700);
+      font-size: 10px; font-weight: 600; letter-spacing: .3px;
+    }
+    .msg.me .file-badge { background: var(--blue-100); }
+    .file-meta { min-width: 0; flex: 1; }
+    .file-name {
+      display: block; font-size: 13px; font-weight: 600;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .file-size { display: block; margin-top: 1px; color: var(--gray-500); font-size: 12px; }
+    .file-action {
+      flex: none; border: 0; background: transparent; color: var(--blue-600);
+      padding: 5px 6px; border-radius: 7px; font-size: 12px;
+    }
+    .file-action:hover { background: var(--blue-50); }
+
+    .empty {
+      height: 100%; min-height: 260px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; color: var(--gray-500);
+    }
+    .empty svg { width: 72px; height: 72px; color: var(--gray-300); }
+    .empty-title { margin-top: 14px; color: var(--gray-700); font-weight: 600; font-size: 15px; }
+    .empty-sub { margin-top: 4px; font-size: 13px; }
+    .empty-btn {
+      margin-top: 18px; padding: 8px 16px;
+      border: 1px solid var(--blue-100); border-radius: 10px;
+      background: var(--gray-0); color: var(--blue-700); font-size: 13px;
+    }
+    .empty-btn:hover { background: var(--blue-50); }
+
+    /* 拖放提示：覆盖消息区，虚线只是临时状态，不是常驻装饰 */
+    .drop-hint {
+      position: absolute; inset: 68px 12px 128px; z-index: 6;
+      display: grid; place-items: center; pointer-events: none;
+      border: 2px dashed var(--blue-100); border-radius: 14px;
+      background: rgba(255, 255, 255, .82); backdrop-filter: blur(2px);
+    }
+    .drop-hint-card {
+      padding: 12px 18px; border-radius: 10px;
+      background: var(--gray-0); color: var(--blue-700); font-weight: 600;
+      box-shadow: 0 6px 20px rgba(17, 24, 39, .08);
+    }
+
+    /* 输入区：工具按原尺寸放，不把图标拉大；发送是全页唯一实心按钮 */
+    .composer {
+      flex: none; padding: 12px 16px 14px;
+      background: var(--gray-0);
+      box-shadow: 0 -1px 0 rgba(17, 24, 39, .05);
+      z-index: 2;
+    }
+    .attachments { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .chip {
+      display: flex; align-items: center; gap: 7px;
+      max-width: 180px; padding: 5px 7px 5px 5px;
+      border-radius: 9px; background: var(--gray-100);
+    }
+    .chip-thumb {
+      width: 28px; height: 28px; flex: none; border-radius: 7px;
+      object-fit: cover; background: var(--gray-200);
+    }
+    .chip-badge {
+      width: 28px; height: 28px; flex: none; border-radius: 7px;
+      display: grid; place-items: center; background: var(--blue-50);
+      color: var(--blue-700); font-size: 9px; font-weight: 600;
+    }
+    .chip-name {
+      min-width: 0; max-width: 112px; font-size: 12px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .chip-remove {
+      flex: none; width: 20px; height: 20px; padding: 0;
+      border: 0; border-radius: 50%; background: transparent;
+      color: var(--gray-500); line-height: 1;
+    }
+    .chip-remove:hover { background: var(--gray-200); color: var(--gray-700); }
+    .tools { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+    .icon-btn {
+      width: 30px; height: 30px; padding: 6px;
+      border: 0; border-radius: 8px; background: transparent; color: var(--gray-600);
+    }
+    .icon-btn:hover { background: var(--gray-100); color: var(--blue-600); }
+    .icon-btn svg { width: 18px; height: 18px; display: block; }
+    .tools-hint { margin-left: 6px; color: var(--gray-500); font-size: 12px; }
+    .compose-row { display: flex; align-items: flex-end; gap: 10px; }
+    textarea {
+      flex: 1; min-width: 0; min-height: 40px; max-height: 96px;
+      padding: 10px 12px; resize: none;
+      border: 1px solid var(--gray-200); border-radius: 11px;
+      background: var(--gray-50); outline: none; line-height: 1.5;
+    }
+    textarea:focus { border-color: var(--blue-500); background: var(--gray-0); }
+    .send-btn {
+      flex: none; padding: 9px 18px;
+      border: 1px solid var(--blue-500); border-radius: 11px;
+      background: var(--blue-500); color: #fff; font-weight: 600;
+    }
+    .send-btn:hover:not(:disabled) { background: var(--blue-600); border-color: var(--blue-600); }
+    .send-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+    .lightbox {
+      position: fixed; inset: 0; z-index: 50;
+      display: grid; place-items: center; gap: 12px;
+      padding: 32px; background: rgba(17, 24, 39, .72);
+    }
+    .lightbox img {
+      max-width: min(900px, 90vw); max-height: 78vh;
+      border-radius: 12px; background: var(--gray-0);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, .35);
+    }
+    .lightbox-caption { color: rgba(255, 255, 255, .86); font-size: 13px; }
+    .lightbox-close {
+      position: absolute; top: 20px; right: 24px;
+      width: 36px; height: 36px; border: 0; border-radius: 50%;
+      background: rgba(255, 255, 255, .14); color: #fff; font-size: 22px; line-height: 1;
+    }
+    .lightbox-close:hover { background: rgba(255, 255, 255, .24); }
+    .toast {
+      position: fixed; left: 50%; bottom: 24px; z-index: 60;
+      transform: translate(-50%, 6px); opacity: 0; pointer-events: none;
+      padding: 9px 15px; border-radius: 10px;
+      background: var(--gray-700); color: #fff; font-size: 13px;
+      transition: opacity .18s ease, transform .18s ease;
+    }
+    .toast.on { opacity: 1; transform: translate(-50%, 0); }
+    .preview-note { margin: 14px 0 0; color: var(--gray-500); font-size: 12px; }
+
+    @media (max-width: 480px) {
+      body { padding: 12px; }
+      .shell { height: calc(100vh - 64px); border-radius: 14px; }
+      .messages { padding: 18px 14px 14px; }
+      .composer { padding: 10px 12px 12px; }
+      .msg-stack { max-width: 78%; }
+      .photo { width: 200px; }
+      .tools-hint, .preview-note { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell" id="shell">
+    <header class="topbar">
+      <div class="peer">
+        <div class="peer-avatar" aria-hidden="true">灵</div>
+        <div class="peer-meta">
+          <div class="peer-name">灵溪</div>
+          <div class="peer-status"><span class="status-dot" aria-hidden="true"></span>在线</div>
+        </div>
+      </div>
+      <button class="text-btn" id="clearBtn" type="button">清空</button>
+    </header>
+
+    <section class="messages" id="messages" aria-label="对话记录">
+      <div class="thread" id="thread">
+        <div class="time">今天 17:20</div>
+        <div class="msg her">
+          <div class="avatar" aria-hidden="true">灵</div>
+          <div class="msg-stack">
+            <div class="bubble">语音已经接好了，你发张图片我看看？</div>
+          </div>
+        </div>
+        <div class="msg me">
+          <div class="avatar" aria-hidden="true">我</div>
+          <div class="msg-stack">
+            <figure class="bubble image-bubble">
+              <img class="photo" src="../../data/images/qq-1795421510144-359f66.png" alt="灵溪头像" />
+              <figcaption class="asset-meta">灵溪头像.png · 12 KB</figcaption>
+            </figure>
+          </div>
+        </div>
+        <div class="msg her">
+          <div class="avatar" aria-hidden="true">灵</div>
+          <div class="msg-stack">
+            <div class="bubble">看到了，字幕条有点靠下。我把它往上挪 8px。</div>
+          </div>
+        </div>
+        <div class="msg me">
+          <div class="avatar" aria-hidden="true">我</div>
+          <div class="msg-stack">
+            <div class="file-card">
+              <div class="file-badge">DOC</div>
+              <div class="file-meta">
+                <span class="file-name">今晚会议纪要.docx</span>
+                <span class="file-size">248 KB</span>
+              </div>
+              <button class="file-action" type="button">下载</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="empty" id="empty" hidden>
+        <svg viewBox="0 0 72 72" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="12" y="16" width="48" height="34" rx="10" />
+          <path d="M25 50l-4 8 13-8" stroke-linejoin="round" />
+          <rect x="24" y="27" width="24" height="13" rx="3" />
+          <circle cx="31" cy="33" r="1.5" fill="currentColor" stroke="none" />
+          <path d="M37 38l4-5 4 5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <div class="empty-title">还没有消息</div>
+        <div class="empty-sub">发条消息，或者拖一张图片进来。</div>
+        <button class="empty-btn" id="emptyBtn" type="button">开始聊天</button>
+      </div>
+    </section>
+
+    <div class="drop-hint" id="dropHint" hidden aria-hidden="true">
+      <div class="drop-hint-card">松手添加图片或文件</div>
+    </div>
+
+    <footer class="composer" id="composer">
+      <div class="attachments" id="attachments" hidden></div>
+      <div class="tools">
+        <button class="icon-btn" id="imageBtn" type="button" title="发送图片" aria-label="发送图片">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="3" />
+            <circle cx="8.5" cy="9" r="1.5" />
+            <path d="M4 17l5-5 4 4 3-3 4 4" />
+          </svg>
+        </button>
+        <button class="icon-btn" id="fileBtn" type="button" title="发送文件" aria-label="发送文件">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M13 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V9z" />
+            <path d="M13 3v6h6" />
+          </svg>
+        </button>
+        <span class="tools-hint">图片 / 文件可直接拖进这里</span>
+      </div>
+      <div class="compose-row">
+        <textarea id="input" rows="1" placeholder="发消息给灵溪…（Enter 发送）" aria-label="消息内容"></textarea>
+        <button class="send-btn" id="sendBtn" type="button" disabled>发送</button>
+      </div>
+    </footer>
+
+    <input id="imageInput" type="file" accept="image/*" multiple hidden />
+    <input id="fileInput" type="file" multiple hidden />
+  </main>
+
+  <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="图片预览">
+    <button class="lightbox-close" id="lightboxClose" type="button" aria-label="关闭预览">×</button>
+    <img id="lightboxImg" alt="" />
+    <div class="lightbox-caption" id="lightboxCaption"></div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <p class="preview-note">独立预览面板 · 尚未接入中枢</p>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const shell = $('shell');
+    const thread = $('thread');
+    const empty = $('empty');
+    const input = $('input');
+    const sendBtn = $('sendBtn');
+    const attachmentsEl = $('attachments');
+    const imageInput = $('imageInput');
+    const fileInput = $('fileInput');
+    const dropHint = $('dropHint');
+    const lightbox = $('lightbox');
+    const lightboxImg = $('lightboxImg');
+    const lightboxCaption = $('lightboxCaption');
+    const toastEl = $('toast');
+
+    let pending = [];
+    let toastTimer = null;
+
+    function toast(text) {
+      toastEl.textContent = text;
+      toastEl.classList.add('on');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('on'), 1800);
+    }
+
+    function fmtSize(bytes) {
+      const n = Number(bytes) || 0;
+      if (n < 1024) return n + ' B';
+      if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+      return (n / 1024 / 1024).toFixed(1) + ' MB';
+    }
+
+    function extOf(name) {
+      const m = /\.([A-Za-z0-9]{1,5})$/.exec(String(name || ''));
+      return (m ? m[1] : 'FILE').toUpperCase();
+    }
+
+    function timeLabel() {
+      return new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+    }
+
+    function maybeAddTime() {
+      const last = thread.lastElementChild;
+      if (!last || !last.classList.contains('time')) {
+        const t = document.createElement('div');
+        t.className = 'time';
+        t.textContent = '今天 ' + timeLabel();
+        thread.appendChild(t);
+      }
+    }
+
+    function scrollToEnd() {
+      const box = $('messages');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function openLightbox(url, name) {
+      lightboxImg.src = url;
+      lightboxImg.alt = name;
+      lightboxCaption.textContent = name;
+      lightbox.hidden = false;
+    }
+
+    function closeLightbox() {
+      lightbox.hidden = true;
+      lightboxImg.removeAttribute('src');
+    }
+
+    function imageMessage(file) {
+      const fig = document.createElement('figure');
+      fig.className = 'bubble image-bubble';
+      const img = document.createElement('img');
+      img.className = 'photo';
+      img.src = file.url;
+      img.alt = file.name;
+      img.addEventListener('click', () => openLightbox(file.url, file.name));
+      img.addEventListener('error', () => { img.style.display = 'none'; });
+      const cap = document.createElement('figcaption');
+      cap.className = 'asset-meta';
+      cap.textContent = file.name + ' · ' + fmtSize(file.size);
+      fig.append(img, cap);
+      return fig;
+    }
+
+    function fileMessage(file) {
+      const card = document.createElement('div');
+      card.className = 'file-card';
+      const badge = document.createElement('div');
+      badge.className = 'file-badge';
+      badge.textContent = extOf(file.name);
+      const meta = document.createElement('div');
+      meta.className = 'file-meta';
+      const name = document.createElement('span');
+      name.className = 'file-name';
+      name.textContent = file.name;
+      const size = document.createElement('span');
+      size.className = 'file-size';
+      size.textContent = fmtSize(file.size);
+      meta.append(name, size);
+      const action = document.createElement('button');
+      action.className = 'file-action';
+      action.type = 'button';
+      action.textContent = '下载';
+      action.addEventListener('click', () => toast('演示面板：文件未真正上传'));
+      card.append(badge, meta, action);
+      return card;
+    }
+
+    function addMessage(opts) {
+      const o = opts || {};
+      empty.hidden = true;
+      thread.hidden = false;
+      maybeAddTime();
+      const row = document.createElement('div');
+      row.className = 'msg ' + (o.from === 'me' ? 'me' : 'her');
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      avatar.setAttribute('aria-hidden', 'true');
+      avatar.textContent = o.from === 'me' ? '我' : '灵';
+      const stack = document.createElement('div');
+      stack.className = 'msg-stack';
+      if (o.text) {
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.textContent = o.text;
+        stack.appendChild(bubble);
+      }
+      for (const f of (o.files || [])) {
+        stack.appendChild(f.isImage ? imageMessage(f) : fileMessage(f));
+      }
+      row.append(avatar, stack);
+      thread.appendChild(row);
+      scrollToEnd();
+    }
+
+    function renderAttachments() {
+      attachmentsEl.replaceChildren();
+      attachmentsEl.hidden = pending.length === 0;
+      pending.forEach((file, index) => {
+        const chip = document.createElement('div');
+        chip.className = 'chip';
+        if (file.isImage) {
+          const thumb = document.createElement('img');
+          thumb.className = 'chip-thumb';
+          thumb.src = file.url;
+          thumb.alt = '';
+          chip.appendChild(thumb);
+        } else {
+          const badge = document.createElement('div');
+          badge.className = 'chip-badge';
+          badge.textContent = extOf(file.name);
+          chip.appendChild(badge);
+        }
+        const name = document.createElement('span');
+        name.className = 'chip-name';
+        name.textContent = file.name;
+        const remove = document.createElement('button');
+        remove.className = 'chip-remove';
+        remove.type = 'button';
+        remove.setAttribute('aria-label', '移除 ' + file.name);
+        remove.textContent = '×';
+        remove.addEventListener('click', () => {
+          URL.revokeObjectURL(pending[index].url);
+          pending.splice(index, 1);
+          renderAttachments();
+          updateSendState();
+        });
+        chip.append(name, remove);
+        attachmentsEl.appendChild(chip);
+      });
+    }
+
+    function addPending(fileList, imageOnly) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      for (const file of files) {
+        pending.push({
+          name: file.name,
+          size: file.size,
+          isImage: Boolean(imageOnly) || /^image\//.test(file.type),
+          url: URL.createObjectURL(file)
+        });
+      }
+      renderAttachments();
+      updateSendState();
+      $('messages').scrollTop = $('messages').scrollHeight;
+    }
+
+    function updateSendState() {
+      sendBtn.disabled = !input.value.trim() && pending.length === 0;
+    }
+
+    function send() {
+      const text = input.value.trim();
+      const files = pending.slice();
+      if (!text && !files.length) return;
+      pending = [];
+      input.value = '';
+      input.style.height = 'auto';
+      renderAttachments();
+      updateSendState();
+      addMessage({ from: 'me', text, files });
+      setTimeout(() => addMessage({ from: 'her', text: '演示面板：已收到，尚未接入中枢。' }), 520);
+    }
+
+    function clearAll() {
+      pending.forEach((f) => URL.revokeObjectURL(f.url));
+      pending = [];
+      input.value = '';
+      input.style.height = 'auto';
+      renderAttachments();
+      updateSendState();
+      thread.replaceChildren();
+      thread.hidden = true;
+      empty.hidden = false;
+      toast('记录已清空');
+    }
+
+    input.addEventListener('input', () => {
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight, 96) + 'px';
+      updateSendState();
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        send();
+      }
+    });
+    sendBtn.addEventListener('click', send);
+    $('clearBtn').addEventListener('click', clearAll);
+    $('emptyBtn').addEventListener('click', () => input.focus());
+    $('imageBtn').addEventListener('click', () => imageInput.click());
+    $('fileBtn').addEventListener('click', () => fileInput.click());
+    imageInput.addEventListener('change', () => { addPending(imageInput.files, true); imageInput.value = ''; });
+    fileInput.addEventListener('change', () => { addPending(fileInput.files, false); fileInput.value = ''; });
+
+    let dragDepth = 0;
+    shell.addEventListener('dragenter', (e) => {
+      if (!Array.from(e.dataTransfer?.types || []).includes('Files')) return;
+      e.preventDefault();
+      dragDepth += 1;
+      dropHint.hidden = false;
+    });
+    shell.addEventListener('dragover', (e) => {
+      if (!Array.from(e.dataTransfer?.types || []).includes('Files')) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+    });
+    shell.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (!dragDepth) dropHint.hidden = true;
+    });
+    shell.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragDepth = 0;
+      dropHint.hidden = true;
+      addPending(e.dataTransfer.files, false);
+    });
+
+    $('lightboxClose').addEventListener('click', closeLightbox);
+    lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !lightbox.hidden) closeLightbox(); });
+
+    // 初始示例消息在静态 HTML 里，补上和动态消息一致的点击行为。
+    thread.querySelectorAll('.photo').forEach((img) => {
+      img.addEventListener('click', () => openLightbox(img.src, img.alt));
+    });
+    thread.querySelectorAll('.file-action').forEach((btn) => {
+      btn.addEventListener('click', () => toast('演示面板：文件未真正上传'));
+    });
+    scrollToEnd();
+  </script>
+</body>
+</html>

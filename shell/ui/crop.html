@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <title>换个图标</title>
+  <link rel="stylesheet" href="crop.css" />
+</head>
+<body>
+  <!-- 照 dsh-whale-desk 的做法：固定取景框 + 图自由变换，导出方形/圆形透明 PNG -->
+  <header>
+    <span>换个图标</span>
+    <span class="hint">拖动平移 · 滚轮缩放 · 圆/方可切</span>
+  </header>
+
+  <div id="stage">
+    <canvas id="crop" width="300" height="300"></canvas>
+    <div id="frame" class="round"></div>
+  </div>
+
+  <div class="row">
+    <button id="shape" type="button" title="切换圆 / 方">形状：圆</button>
+    <button id="flipH" type="button" title="左右翻转">⇋</button>
+    <button id="flipV" type="button" title="上下翻转">⇵</button>
+    <button id="rotL" type="button" title="逆时针 15°">↺</button>
+    <button id="rotR" type="button" title="顺时针 15°">↻</button>
+    <button id="reset" type="button" title="回到初始">重置</button>
+  </div>
+
+  <div class="row">
+    <span class="lab">缩放</span>
+    <input id="zoom" type="range" min="20" max="400" value="100" />
+    <span class="lab">旋转</span>
+    <input id="rot" type="range" min="-180" max="180" value="0" />
+  </div>
+
+  <footer>
+    <button id="cancel" type="button">取消</button>
+    <button id="save" class="primary" type="button">用这张</button>
+  </footer>
+
+  <script src="crop.js"></script>
+</body>
+</html>

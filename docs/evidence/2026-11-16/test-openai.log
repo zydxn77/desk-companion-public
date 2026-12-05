@@ -1,0 +1,18 @@
+✅ 没 token 拒绝（401）
+✅ 正常请求返回 OpenAI 形状 + 她的话
+✅ /v1/models 列出一个模型
+✅ 判定：带 [At:…] 归到群（私聊不会有 @）
+✅ 判定：提示词里有「群聊 123456789」就用群号
+✅ 判定：只有用户 ID、没有 @ 或私聊标记 → 判不出（不给私聊）
+✅ 判定：明确的私聊标记 + 用户 ID → 私聊
+✅ 判定：老式 <system_reminder> 里的群号仍然优先
+✅ 判定：Reminder 里的 User ID 不再单独判成私聊（除非显式开 trustPromptIdentity）
+✅ 判定：什么线索都没有才退回 qq
+✅ 群对话关掉后：群里那条不回，也不叫大脑
+✅ 判不出群号：落 qq:group:unjudged，不落共享的 qq:group
+✅ 群对话开回来：群里那条又能回
+✅ 切换动作：hub/toggleGroupChat 能改状态并广播指标
+✅ 判不出会话：落到 qq:unjudged，不落裸 qq（否则多人共用一张表）
+✅ 端到端：带群号的请求在 chat.jsonl 里落 qq:group:<号>，不落 qq
+
+16/16 通过

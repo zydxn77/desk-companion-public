@@ -1,0 +1,445 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>灵溪 · 认知图谱</title>
+<style>
+  :root{
+    --bg:#0d1117; --ink:#e6edf3; --dim:#8b949e; --line:#222a33; --panel:#141a22;
+    --src:#d9a441; --claim:#79d1c0; --prop:#c9c26b; --rej:#6b7280;
+    --ev:#3d4753; --sup:#5fb3a1; --con:#d9776a; --unres:#8a5a52;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.5 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;overflow:hidden}
+  #bar{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:#0b0f14;flex-wrap:wrap}
+  #bar h1{font-size:14px;margin:0;font-weight:600;letter-spacing:.02em}
+  #bar .meta{color:var(--dim);font-size:12px}
+  #bar .sp{flex:1}
+  .legend{display:flex;gap:12px;color:var(--dim);font-size:12px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+  .ctrl{display:flex;gap:10px;align-items:center;color:var(--dim);font-size:12px}
+  .ctrl label{display:flex;gap:5px;align-items:center;cursor:pointer}
+  input[type=search]{background:#0b0f14;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:4px 8px;width:170px;outline:none}
+  button{background:#1a222c;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px}
+  button:hover{border-color:#3a4a5a}
+  #wrap{display:flex;height:calc(100% - 44px)}
+  #canvasBox{flex:1;position:relative;min-width:0}
+  canvas{display:block;width:100%;height:100%;cursor:grab}
+  canvas.dragging{cursor:grabbing}
+  #hint{position:absolute;left:14px;bottom:12px;color:#55606b;font-size:11px;pointer-events:none}
+  #panel{width:340px;border-left:1px solid var(--line);background:var(--panel);padding:14px;overflow:auto;display:none}
+  #panel.on{display:block}
+  #panel h2{font-size:13px;margin:0 0 6px;color:var(--ink);line-height:1.5}
+  #panel .tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:4px;background:#1e2732;color:var(--dim);margin:0 6px 6px 0}
+  #panel .body{color:#c9d1d9;font-size:12.5px;line-height:1.65;white-space:pre-wrap}
+  #panel hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+  #panel .k{color:var(--dim);font-size:11px;margin:10px 0 4px;text-transform:uppercase;letter-spacing:.06em}
+  #panel .q{border-left:2px solid var(--ev);padding-left:8px;color:#9aa7b4;font-size:12px;margin:6px 0}
+  #panel .rel{font-size:12px;margin:4px 0;color:#b9c4cf}
+  #panel .rel b{font-weight:600;color:var(--sup)}
+  #panel .rel.bad b{color:var(--con)}
+  #foot{position:absolute;right:12px;bottom:10px;color:#55606b;font-size:11px}
+</style>
+</head>
+<body>
+<div id="bar">
+  <h1>灵溪 · 认知图谱</h1>
+  <span class="meta">59 个节点 · 78 条边 · 2026-11-17</span>
+  <span class="sp"></span>
+  <span class="legend">
+    <span><i style="background:var(--src)"></i>来源</span>
+    <span><i style="background:var(--claim)"></i>已接受</span>
+    <span><i style="background:var(--prop)"></i>待审</span>
+    <span><i style="background:var(--rej)"></i>已拒</span>
+    <span><i style="background:var(--sup)"></i>支持</span>
+    <span><i style="background:var(--con)"></i>冲突</span>
+  </span>
+  <span class="ctrl">
+    <label><input type="checkbox" id="fEv" checked>证据边</label>
+    <label><input type="checkbox" id="fRel" checked>关系边</label>
+    <label><input type="checkbox" id="fAcc">只看已接受</label>
+    <input type="search" id="q" placeholder="搜观点 / 来源…">
+    <button id="fit">适应</button>
+    <button id="png">存图</button>
+  </span>
+</div>
+<div id="wrap">
+  <div id="canvasBox">
+    <canvas id="c"></canvas>
+    <div id="hint">拖动节点可挪位置 · 滚轮缩放 · 点节点看细节</div>
+    <div id="foot"></div>
+  </div>
+  <aside id="panel"></aside>
+</div>
+<script>
+const DATA = {"nodes":[{"id":"src:s-cf","rawId":"s-cf","kind":"source","label":"中国反腐风暴，凭什么持续十四年","sub":"内部看美国 · 2026-10-24","detail":{"title":"中国反腐风暴，凭什么持续十四年","author":"内部看美国","date":"2026-10-24","trust":"low","ref":"BV1DVHA62EpB","kind":"video"}},{"id":"src:s-trust","rawId":"s-trust","kind":"source","label":"离岸信托避税时代，彻底终结","sub":"内部看美国 · 2026-08-05","detail":{"title":"离岸信托避税时代，彻底终结","author":"内部看美国","date":"2026-08-05","trust":"low","ref":"BV1xNMk6EELX","kind":"video"}},{"id":"src:s-flex","rawId":"s-flex","kind":"source","label":"灵活就业是福利？为什么中国服务业工资涨不上去？","sub":"内部看美国 · 2026-08-26","detail":{"title":"灵活就业是福利？为什么中国服务业工资涨不上去？","author":"内部看美国","date":"2026-08-26","trust":"low","ref":"BV12EhL6PEsy","kind":"video"}},{"id":"src:s-ai-stu","rawId":"s-ai-stu","kind":"source","label":"AI的副作用，把学生变成末人","sub":"内部看美国 · 2026-09-11","detail":{"title":"AI的副作用，把学生变成末人","author":"内部看美国","date":"2026-09-11","trust":"low","ref":"BV1z1YV6REDU","kind":"video"}},{"id":"src:s-ss","rawId":"s-ss","kind":"source","label":"中美社保对比，有哪些不同？","sub":"内部看美国 · 2026-10-13","detail":{"title":"中美社保对比，有哪些不同？","author":"内部看美国","date":"2026-10-13","trust":"low","ref":"BV1DTWw6UE1y","kind":"video"}},{"id":"src:s-fr","rawId":"s-fr","kind":"source","label":"为什么福利这么好，法国依然动荡不断？","sub":"内部看美国 · 2026-10-21","detail":{"title":"为什么福利这么好，法国依然动荡不断？","author":"内部看美国","date":"2026-10-21","trust":"low","ref":"BV1GTnK6sE4Y","kind":"video"}},{"id":"src:s-anthropic","rawId":"s-anthropic","kind":"source","label":"Anthropic上市文件泄露，2万亿估值怎么算？","sub":"内部看美国 · 2026-10-02","detail":{"title":"Anthropic上市文件泄露，2万亿估值怎么算？","author":"内部看美国","date":"2026-10-02","trust":"low","ref":"BV1bqa164E5G","kind":"video"}},{"id":"src:src_7d6a8760","rawId":"src_7d6a8760","kind":"source","label":"MGTOW 谈“道德资产论”","sub":"Morpheus红丸主义 · 2026-10-20","detail":{"title":"MGTOW 谈“道德资产论”","author":"Morpheus红丸主义","date":"2026-10-20","trust":"low","ref":"BV17zJo6rEdX","kind":"video"}},{"id":"src:src_6f232f4f","rawId":"src_6f232f4f","kind":"source","label":"当代婚姻迷思之谁更需要结婚","sub":"羊徽瑜___crystal · 2026-10-20","detail":{"title":"当代婚姻迷思之谁更需要结婚","author":"羊徽瑜___crystal","date":"2026-10-20","trust":"low","ref":"BV1tmnw6zEdW","kind":"video"}},{"id":"src:src_e462f4a5","rawId":"src_e462f4a5","kind":"source","label":"当代婚姻迷思之谁更需要生育","sub":"羊徽瑜___crystal · 2026-10-31","detail":{"title":"当代婚姻迷思之谁更需要生育","author":"羊徽瑜___crystal","date":"2026-10-31","trust":"low","ref":"BV1fixz63EPu","kind":"video"}},{"id":"cl:c-cf-1","rawId":"c-cf-1","kind":"claim","status":"accepted","label":"反腐能持续十四年，答案在资源配置与经济发展，不在运动式整治。","sub":"中国·反腐","detail":{"text":"反腐能持续十四年，答案在资源配置与经济发展，不在运动式整治。","scope":"中国·反腐","stance":"asserts","status":"accepted","confidence":0.85,"attribution":{"kind":"source","ref":"s-cf"},"sourceRefs":["s-cf"],"approval":{"by":"user","mode":"batch","reason":"2026-11-16 他说先把 7 篇 B 站总结做成知识图谱，A+B+C 一次做完","at":"2026-11-16T04:17:27.598Z"},"invalidatedAt":null}},{"id":"cl:c-cf-2","rawId":"c-cf-2","kind":"claim","status":"accepted","label":"AI 降低了监督门槛，但真问题是谁在使用工具、人民怎样监督权力。","sub":"AI·治理","detail":{"text":"AI 降低了监督门槛，但真问题是谁在使用工具、人民怎样监督权力。","scope":"AI·治理","stance":"asserts","status":"accepted","confidence":0.85,"attribution":{"kind":"source","ref":"s-cf"},"sourceRefs":["s-cf"],"approval":{"by":"user","mode":"batch","reason":"2026-11-16 他说先把 7 篇 B 站总结做成知识图谱，A+B+C 一次做完","at":"2026-11-16T04:17:27.598Z"},"invalidatedAt":null}},{"id":"cl:c-trust-1","rawId":"c-trust-1","kind":"claim","status":"accepted","label":"财产装进离岸信托视同转让、按 20% 缴税；这不是打土豪，是征管能力到位的补课。","sub":"中国·税制","detail":{"text":"财产装进离岸信托视同转让、按 20% 缴税；这不是打土豪，是征管能力到位的补课。","scope":"中国·税制","stance":"asserts","status":"accepted","confidence":0.85,"attribution":{"kind":"source","ref":"s-trust"},"sourceRefs":["s-trust"],"approval":{"by":"user","mode":"batch","reason":"2026-11-16 他说先把 7 篇 B 站总结做成知识图谱，A+B+C 一次做完","at":"2026-11-16T04:17:27.598Z"},"invalidatedAt":null}},{"id":"cl:c-trust-2","rawId":"c-trust-2","kind":"claim","status":"accepted","label":"税制要从累退走向累进，资本利得才是贫富差距的关键。","sub":"分配·税制","detail":{"text":"税制要从累退走向累进，资本利得才是贫富差距的关键。","scope":"分配·税制","stance":"asserts","status":"accepted","confidence":0.85,"attribution":{"kind":"source","ref":"s-trust"},"sourceRefs":["s-trust"],"approval":{"by":"user","mode":"batch","reason":"2026-11-16 他说先把 7 篇 B 站总结做成知识图谱，A+B+C 一次做完","at":"2026-11-16T04:17:27.598Z"},"invalidatedAt":null}},{"id":"cl:c-flex-1","rawId":"c-flex-1","kind":"claim","status":"accepted","label":"先分清自由的灵活与被迫的灵活；两亿多人是一张账单：谁拿红利、谁担风险。","sub":"中国·就业","detail":{"text":"先分清自由的灵活与被迫的灵活；两亿多人是一张账单：谁拿红利、谁担风险。","scope":"中国·就业","stance":"asserts","status":"accepted","confidence":0.85,"attribution":{"kind":"source","ref":"s-flex"},"sourceRefs":["s-flex"],"approval":{"by":"user","mode":"batch","reason":"2026-11-16 他说先把 7 篇 B 站总结做成知识图谱，A+B+C 一次做完","at":"2026-11-16T04:17:27.598Z"},"invalidatedAt":null}},{"id":"cl:c-flex-2","rawId":"c-flex-2","kind":"claim","status":"accepted","label":"「灵活本身就是福利」引起反感，是因为它把风险说成了红利。","sub":"分配·就业","detail":{"text":"「灵活本身就是福利」引起反感，是因为它把风险说成了红利。","scope":"分配·就业","stance":"asserts","status":"accepted","confidence":0.8,"attribution":{"kind":"source","ref":"s-flex"},"sourceRefs":["s-flex"],"approval":{"by":"user","mode":"batch","reason":"2026-11-16 他说先把 7 篇 B 站总结做成知识图谱，A+B+C 一次做完","at":"2026-11-16T04:17:27.598Z"},"invalidatedAt":null}},{"id":"cl:c-ai-1","rawId":"c-ai-1","kind":"claim","status":"accepted","label":"AI 的副作用不在机器犯错，而在把思考的哪一部分交给了它。","sub":"AI·教育","detail":{"text":"AI 的副作用不在机器犯错，而在把思考的哪一部分交给了它。","scope":"AI·教育","stance":"asserts","status":"accepted","confidence":0.85,"attribution":{"kind":"source","ref":"s-ai-stu"},"sourceRefs":["s-ai-stu"],"approval":{"by":"user","mode":"batch","reason":"2026-11-16 他说先把 7 篇 B 站总结做成知识图谱，A+B+C 一次做完","at":"2026-11-16T04:17:27.598Z"},"invalidatedAt":null}},{"id":"cl:c-ai-2","rawId":"c-ai-2","kind":"claim","status":"accepted","label":"PISA 里不用生成式 AI 的学生科学 509 分、每天用的 481 分；国内 26,811 人追踪显示作业涨 18%、闭卷月考掉 20%。","sub":"AI·教育","detail":{"text":"PISA 里不用生成式 AI 的学生科学 509 分、每天用的 481 分；国内 26,811 人追踪显示作业涨 18%、闭卷月考掉 20%。","scope":"AI·教育","stance":"asserts","status":"accepted","confidence":0.85,"attribution":{"kind":"source","ref":"s-ai-stu"},"sourceRefs":["s-ai-stu"],"approval":{"by":"user","mode":"batch","reason":"2026-11-16 他说先把 7 篇 B 站总结做成知识图谱，A+B+C 一次做完","at":"2026-11-16T04:17:27.598Z"},"invalidatedAt":null}},{"id":"cl:c-ss-1","rawId":"c-ss-1","kind":"claim","status":"accepted","label":"灵活就业者不愿参保，要放回强制参保、缴费基数与体制内外保障三面去比，再回到分配。","sub":"中美·社保","detail":{"text":"灵活就业者不愿参保，要放回强制参保、缴费基数与体制内外保障三面去比，再回到分配。","scope":"中美·社保","stance":"asserts","status":"accepted","confidence":0.85,"attribution":{"kind":"source","ref":"s-ss"},"sourceRefs":["s-ss"],"approval":{"by":"user","mode":"batch","reason":"2026-11-16 他说先把 7 篇 B 站总结做成知识图谱，A+B+C 一次做完","at":"2026-11-16T04:17:27.598Z"},"invalidatedAt":null}},{"id":"cl:c-ss-2","rawId":"c-ss-2","kind":"claim","status":"accepted","label":"每月 600 元对不同收入的人意味着什么；同样月薪 5000 美元、62 岁退休，企业员工与联邦雇员的退休收入不同。","sub":"中美·社保","detail":{"text":"每月 600 元对不同收入的人意味着什么；同样月薪 5000 美元、62 岁退休，企业员工与联邦雇员的退休收入不同。","scope":"中美·社保","stance":"asserts","status":"accepted","confidence":0.85,"attribution":{"kind":"source","ref":"s-ss"},"sourceRefs":["s-ss"],"approval":{"by":"user","mode":"batch","reason":"2026-11-16 他说先把 7 篇 B 站总结做成知识图谱，A+B+C 一次做完","at":"2026-11-16T04:17:27.598Z"},"invalidatedAt":null}},{"id":"cl:c-fr-1","rawId":"c-fr-1","kind":"claim","status":"accepted","label":"福利好仍动荡，因为不满不只在生活保障，还在对生产、投资与自身未来的决定权。","sub":"法国·福利","detail":{"text":"福利好仍动荡，因为不满不只在生活保障，还在对生产、投资与自身未来的决定权。","scope":"法国·福利","stance":"asserts","status":"accepted","confidence":0.85,"attribution":{"kind":"source","ref":"s-fr"},"sourceRefs":["s-fr"],"approval":{"by":"user","mode":"batch","reason":"2026-11-16 他说先把 7 篇 B 站总结做成知识图谱，A+B+C 一次做完","at":"2026-11-16T04:17:27.598Z"},"invalidatedAt":null}},{"id":"cl:c-fr-2","rawId":"c-fr-2","kind":"claim","status":"accepted","label":"从米其林关厂、资产价格与杠杆收购看，资本收益与劳动收入的关系才是主线。","sub":"法国·分配","detail":{"text":"从米其林关厂、资产价格与杠杆收购看，资本收益与劳动收入的关系才是主线。","scope":"法国·分配","stance":"asserts","status":"accepted","confidence":0.85,"attribution":{"kind":"source","ref":"s-fr"},"sourceRefs":["s-fr"],"approval":{"by":"user","mode":"batch","reason":"2026-11-16 他说先把 7 篇 B 站总结做成知识图谱，A+B+C 一次做完","at":"2026-11-16T04:17:27.598Z"},"invalidatedAt":null}},{"id":"cl:c-an-1","rawId":"c-an-1","kind":"claim","status":"accepted","label":"两万亿估值买的是「AGI 马上要来」的假设，不是今天的收入。","sub":"AI·资本","detail":{"text":"两万亿估值买的是「AGI 马上要来」的假设，不是今天的收入。","scope":"AI·资本","stance":"asserts","status":"accepted","confidence":0.85,"attribution":{"kind":"source","ref":"s-anthropic"},"sourceRefs":["s-anthropic"],"approval":{"by":"user","mode":"batch","reason":"2026-11-16 他说先把 7 篇 B 站总结做成知识图谱，A+B+C 一次做完","at":"2026-11-16T04:17:27.598Z"},"invalidatedAt":null}},{"id":"cl:c-an-2","rawId":"c-an-2","kind":"claim","status":"accepted","label":"2025 年收入 45 亿美元、经营亏损超 80 亿；5,180 亿美元算力承诺要靠谁来付。","sub":"AI·资本","detail":{"text":"2025 年收入 45 亿美元、经营亏损超 80 亿；5,180 亿美元算力承诺要靠谁来付。","scope":"AI·资本","stance":"asserts","status":"accepted","confidence":0.85,"attribution":{"kind":"source","ref":"s-anthropic"},"sourceRefs":["s-anthropic"],"approval":{"by":"user","mode":"batch","reason":"2026-11-16 他说先把 7 篇 B 站总结做成知识图谱，A+B+C 一次做完","at":"2026-11-16T04:17:27.598Z"},"invalidatedAt":null}},{"id":"cl:c-lx-1","rawId":"c-lx-1","kind":"claim","status":"accepted","label":"这七条是一根主线：增量归谁、风险归谁；AI 是另一条线，每条都收在「工具谁在用」。","sub":"系列综合","detail":{"text":"这七条是一根主线：增量归谁、风险归谁；AI 是另一条线，每条都收在「工具谁在用」。","scope":"系列综合","stance":"asserts","status":"accepted","confidence":0.7,"attribution":{"kind":"self","ref":"lingxi"},"sourceRefs":[],"approval":{"by":"user","mode":"batch","reason":"2026-11-16 他说先把 7 篇 B 站总结做成知识图谱，A+B+C 一次做完","at":"2026-11-16T04:17:27.598Z"},"invalidatedAt":null}},{"id":"cl:c-ai-3","rawId":"c-ai-3","kind":"claim","status":"accepted","label":"PISA 这轮覆盖 91 个国家和地区、超过 76 万名 15 岁学生，每三年一轮；上一轮 2022 年 AI 还没普及。","sub":"AI·教育","detail":{"text":"PISA 这轮覆盖 91 个国家和地区、超过 76 万名 15 岁学生，每三年一轮；上一轮 2022 年 AI 还没普及。","scope":"AI·教育","stance":"asserts","status":"accepted","confidence":0.85,"attribution":{"kind":"source","ref":"s-ai-stu"},"sourceRefs":["s-ai-stu"],"approval":{"by":"user","mode":"batch","reason":"用字幕正文补证据（2026-11-16 他说「用字幕正文」）","at":"2026-11-16T05:31:00.318Z"},"invalidatedAt":null}},{"id":"cl:c-ai-4","rawId":"c-ai-4","kind":"claim","status":"accepted","label":"在每天用 AI 的学生里，老师常要求核验 AI 信息时，科学成绩高 13 分——是相关性，不能倒推成训练就涨分。","sub":"AI·教育","detail":{"text":"在每天用 AI 的学生里，老师常要求核验 AI 信息时，科学成绩高 13 分——是相关性，不能倒推成训练就涨分。","scope":"AI·教育","stance":"asserts","status":"accepted","confidence":0.85,"attribution":{"kind":"source","ref":"s-ai-stu"},"sourceRefs":["s-ai-stu"],"approval":{"by":"user","mode":"batch","reason":"用字幕正文补证据（2026-11-16 他说「用字幕正文」）","at":"2026-11-16T05:31:00.318Z"},"invalidatedAt":null}},{"id":"cl:c-ai-5","rawId":"c-ai-5","kind":"claim","status":"accepted","label":"重度用 AI（每天或几乎每天）不到 20%，轻度用（每周一两次）不差于不用的人。","sub":"AI·教育","detail":{"text":"重度用 AI（每天或几乎每天）不到 20%，轻度用（每周一两次）不差于不用的人。","scope":"AI·教育","stance":"asserts","status":"accepted","confidence":0.8,"attribution":{"kind":"source","ref":"s-ai-stu"},"sourceRefs":["s-ai-stu"],"approval":{"by":"user","mode":"batch","reason":"用字幕正文补证据（2026-11-16 他说「用字幕正文」）","at":"2026-11-16T05:31:00.318Z"},"invalidatedAt":null}},{"id":"cl:c-cf-3","rawId":"c-cf-3","kind":"claim","status":"accepted","label":"十四年共处分 720.5 万人：2024 年同比增四成到 88.9 万，2025 年 98.3 万。","sub":"中国·反腐","detail":{"text":"十四年共处分 720.5 万人：2024 年同比增四成到 88.9 万，2025 年 98.3 万。","scope":"中国·反腐","stance":"asserts","status":"accepted","confidence":0.85,"attribution":{"kind":"source","ref":"s-cf"},"sourceRefs":["s-cf"],"approval":{"by":"user","mode":"batch","reason":"字幕正文补证","at":"2026-11-16T05:37:00.269Z"},"invalidatedAt":null}},{"id":"cl:c-cf-4","rawId":"c-cf-4","kind":"claim","status":"accepted","label":"2018 年 3 月国家监察委员会成立，把监察部、国家预防腐败局与检察机关的反腐职责整合到一起。","sub":"中国·反腐","detail":{"text":"2018 年 3 月国家监察委员会成立，把监察部、国家预防腐败局与检察机关的反腐职责整合到一起。","scope":"中国·反腐","stance":"asserts","status":"accepted","confidence":0.85,"attribution":{"kind":"source","ref":"s-cf"},"sourceRefs":["s-cf"],"approval":{"by":"user","mode":"batch","reason":"字幕正文补证","at":"2026-11-16T05:37:00.269Z"},"invalidatedAt":null}},{"id":"cl:c-trust-3","rawId":"c-trust-3","kind":"claim","status":"accepted","label":"存续环节：境外信托收益不管分没分到手，每年都要申报，按 20% 缴——这是新规和过去最大的区别。","sub":"中国·税制","detail":{"text":"存续环节：境外信托收益不管分没分到手，每年都要申报，按 20% 缴——这是新规和过去最大的区别。","scope":"中国·税制","stance":"asserts","status":"accepted","confidence":0.85,"attribution":{"kind":"source","ref":"s-trust"},"sourceRefs":["s-trust"],"approval":{"by":"user","mode":"batch","reason":"字幕正文补证","at":"2026-11-16T05:37:00.464Z"},"invalidatedAt":null}},{"id":"cl:c-trust-4","rawId":"c-trust-4","kind":"claim","status":"accepted","label":"信托终止清算按 20% 缴；移民当天要做税收清算，即所谓离境税。","sub":"中国·税制","detail":{"text":"信托终止清算按 20% 缴；移民当天要做税收清算，即所谓离境税。","scope":"中国·税制","stance":"asserts","status":"accepted","confidence":0.85,"attribution":{"kind":"source","ref":"s-trust"},"sourceRefs":["s-trust"],"approval":{"by":"user","mode":"batch","reason":"字幕正文补证","at":"2026-11-16T05:37:00.464Z"},"invalidatedAt":null}},{"id":"cl:c-flex-3","rawId":"c-flex-3","kind":"claim","status":"accepted","label":"被动灵活是一种欺骗：它掩盖了劳动风险从企业转移到个人。","sub":"分配·就业","detail":{"text":"被动灵活是一种欺骗：它掩盖了劳动风险从企业转移到个人。","scope":"分配·就业","stance":"asserts","status":"accepted","confidence":0.8,"attribution":{"kind":"source","ref":"s-flex"},"sourceRefs":["s-flex"],"approval":{"by":"user","mode":"batch","reason":"字幕正文补证","at":"2026-11-16T05:37:00.576Z"},"invalidatedAt":null}},{"id":"cl:c-ss-3","rawId":"c-ss-3","kind":"claim","status":"accepted","label":"美国普通雇员与雇主各缴工资 6.2%（合计 12.4%），工资里还要单独扣 Medicare 医保税；很多人交了也用不上。","sub":"中美·社保","detail":{"text":"美国普通雇员与雇主各缴工资 6.2%（合计 12.4%），工资里还要单独扣 Medicare 医保税；很多人交了也用不上。","scope":"中美·社保","stance":"asserts","status":"accepted","confidence":0.85,"attribution":{"kind":"source","ref":"s-ss"},"sourceRefs":["s-ss"],"approval":{"by":"user","mode":"batch","reason":"字幕正文补证","at":"2026-11-16T05:37:00.701Z"},"invalidatedAt":null}},{"id":"cl:c-ss-4","rawId":"c-ss-4","kind":"claim","status":"accepted","label":"中国灵活就业者参加职工养老按 20% 缴费；月入越低，600 元占收入比越高（月入 1000 时占 60%）。","sub":"中美·社保","detail":{"text":"中国灵活就业者参加职工养老按 20% 缴费；月入越低，600 元占收入比越高（月入 1000 时占 60%）。","scope":"中美·社保","stance":"asserts","status":"accepted","confidence":0.8,"attribution":{"kind":"source","ref":"s-ss"},"sourceRefs":["s-ss"],"approval":{"by":"user","mode":"batch","reason":"字幕正文补证","at":"2026-11-16T05:37:00.701Z"},"invalidatedAt":null}},{"id":"cl:c-fr-3","rawId":"c-fr-3","kind":"claim","status":"accepted","label":"2024 年法国社会保护待遇支出占 GDP 的 31.9%；发完福利后贫困率仍达 15.4%（税前 22.3%）。","sub":"法国·福利","detail":{"text":"2024 年法国社会保护待遇支出占 GDP 的 31.9%；发完福利后贫困率仍达 15.4%（税前 22.3%）。","scope":"法国·福利","stance":"asserts","status":"accepted","confidence":0.85,"attribution":{"kind":"source","ref":"s-fr"},"sourceRefs":["s-fr"],"approval":{"by":"user","mode":"batch","reason":"字幕正文补证","at":"2026-11-16T05:37:00.810Z"},"invalidatedAt":null}},{"id":"cl:c-fr-4","rawId":"c-fr-4","kind":"claim","status":"accepted","label":"米其林 2024 年 11 月宣布关闭法国两座工厂、解雇 1240 人，但集团当年净利润仍有 19 亿欧元并分红——经营不善解释不了关厂。","sub":"法国·分配","detail":{"text":"米其林 2024 年 11 月宣布关闭法国两座工厂、解雇 1240 人，但集团当年净利润仍有 19 亿欧元并分红——经营不善解释不了关厂。","scope":"法国·分配","stance":"asserts","status":"accepted","confidence":0.85,"attribution":{"kind":"source","ref":"s-fr"},"sourceRefs":["s-fr"],"approval":{"by":"user","mode":"batch","reason":"字幕正文补证","at":"2026-11-16T05:37:00.810Z"},"invalidatedAt":null}},{"id":"cl:c-an-3","rawId":"c-an-3","kind":"claim","status":"accepted","label":"2025 年净亏损 420 亿美元里约 340 亿是融资工具估值变化的非现金会计费用，不等于一年烧掉 420 亿现金。","sub":"AI·资本","detail":{"text":"2025 年净亏损 420 亿美元里约 340 亿是融资工具估值变化的非现金会计费用，不等于一年烧掉 420 亿现金。","scope":"AI·资本","stance":"asserts","status":"accepted","confidence":0.85,"attribution":{"kind":"source","ref":"s-anthropic"},"sourceRefs":["s-anthropic"],"approval":{"by":"user","mode":"batch","reason":"字幕正文补证","at":"2026-11-16T05:37:00.937Z"},"invalidatedAt":null}},{"id":"cl:c-an-4","rawId":"c-an-4","kind":"claim","status":"accepted","label":"45 亿美元收入对应 2 万亿美元估值，差了 400 多倍。","sub":"AI·资本","detail":{"text":"45 亿美元收入对应 2 万亿美元估值，差了 400 多倍。","scope":"AI·资本","stance":"asserts","status":"accepted","confidence":0.85,"attribution":{"kind":"source","ref":"s-anthropic"},"sourceRefs":["s-anthropic"],"approval":{"by":"user","mode":"batch","reason":"字幕正文补证","at":"2026-11-16T05:37:00.937Z"},"invalidatedAt":null}},{"id":"cl:c-BV17zJo6rEdX-s6","rawId":"c-BV17zJo6rEdX-s6","kind":"claim","status":"accepted","label":"之所以报仇点到为止不是因为女主心软而是舍不得核销优质生息资产只要仇人活着自己的受害者身份就永远有效","sub":"","detail":{"text":"之所以报仇点到为止不是因为女主心软而是舍不得核销优质生息资产只要仇人活着自己的受害者身份就永远有效","scope":"","stance":"asserts","status":"accepted","confidence":0.5,"attribution":{"kind":"source","ref":"src_7d6a8760"},"sourceRefs":["src_7d6a8760"],"approval":{"by":"user","reason":"MGTOW 道德资产论的核心论断（人工收，2026-11-17）","at":"2026-11-17T15:43:06.728Z"},"invalidatedAt":null}},{"id":"cl:c-BV17zJo6rEdX-s9","rawId":"c-BV17zJo6rEdX-s9","kind":"claim","status":"accepted","label":"也不是因为剧情故意要虐而是为了给女主画债只要恩人活着女主的恩情债就永远挂在财务报表上","sub":"","detail":{"text":"也不是因为剧情故意要虐而是为了给女主画债只要恩人活着女主的恩情债就永远挂在财务报表上","scope":"","stance":"asserts","status":"accepted","confidence":0.5,"attribution":{"kind":"source","ref":"src_7d6a8760"},"sourceRefs":["src_7d6a8760"],"approval":{"by":"user","reason":"MGTOW 道德资产论的核心论断（人工收，2026-11-17）","at":"2026-11-17T15:43:06.802Z"},"invalidatedAt":null}},{"id":"cl:c-BV17zJo6rEdX-s32","rawId":"c-BV17zJo6rEdX-s32","kind":"claim","status":"accepted","label":"所以你也就不难理解为什么那么多女人被渣男吃得死死的他们本质上不是离不开渣男本人而是舍不得那笔账面富贵","sub":"","detail":{"text":"所以你也就不难理解为什么那么多女人被渣男吃得死死的他们本质上不是离不开渣男本人而是舍不得那笔账面富贵","scope":"","stance":"asserts","status":"accepted","confidence":0.5,"attribution":{"kind":"source","ref":"src_7d6a8760"},"sourceRefs":["src_7d6a8760"],"approval":{"by":"user","reason":"MGTOW 道德资产论的核心论断（人工收，2026-11-17）","at":"2026-11-17T15:43:06.870Z"},"invalidatedAt":null}},{"id":"cl:c-BV17zJo6rEdX-s78","rawId":"c-BV17zJo6rEdX-s78","kind":"claim","status":"rejected","label":"你个带把儿的敢同样讲配得感那你就是普信男直接断了你对等反制的念想虽然另一边是95%的集美","sub":"rejected","detail":{"text":"你个带把儿的敢同样讲配得感那你就是普信男直接断了你对等反制的念想虽然另一边是95%的集美","scope":"","stance":"asserts","status":"rejected","confidence":0.5,"attribution":{"kind":"source","ref":"src_7d6a8760"},"sourceRefs":["src_7d6a8760"],"approval":{"by":"user","reason":"讽刺修辞，不是可核对的观点（2026-11-17 拒）","at":"2026-11-17T15:43:07.083Z","rejected":true},"invalidatedAt":null}},{"id":"cl:c-BV17zJo6rEdX-s79","rawId":"c-BV17zJo6rEdX-s79","kind":"claim","status":"rejected","label":"颜值在前5%但是那能一样吗不好意思话语权在手就是可以为所欲为至此永久不能销账在规则上已经达成","sub":"rejected","detail":{"text":"颜值在前5%但是那能一样吗不好意思话语权在手就是可以为所欲为至此永久不能销账在规则上已经达成","scope":"","stance":"asserts","status":"rejected","confidence":0.5,"attribution":{"kind":"source","ref":"src_7d6a8760"},"sourceRefs":["src_7d6a8760"],"approval":{"by":"user","reason":"讽刺修辞，不是可核对的观点（2026-11-17 拒）","at":"2026-11-17T15:43:07.154Z","rejected":true},"invalidatedAt":null}},{"id":"cl:c-BV17zJo6rEdX-s104","rawId":"c-BV17zJo6rEdX-s104","kind":"claim","status":"accepted","label":"实则就是为了靠道德来套利道德在他们手里从来不是信条而是拿捏他人的舆论工具别看他们今天挤出两滴鳄鱼的眼泪卖惨","sub":"","detail":{"text":"实则就是为了靠道德来套利道德在他们手里从来不是信条而是拿捏他人的舆论工具别看他们今天挤出两滴鳄鱼的眼泪卖惨","scope":"","stance":"asserts","status":"accepted","confidence":0.5,"attribution":{"kind":"source","ref":"src_7d6a8760"},"sourceRefs":["src_7d6a8760"],"approval":{"by":"user","reason":"MGTOW 道德资产论的核心论断（人工收，2026-11-17）","at":"2026-11-17T15:43:06.942Z"},"invalidatedAt":null}},{"id":"cl:c-BV17zJo6rEdX-s109","rawId":"c-BV17zJo6rEdX-s109","kind":"claim","status":"accepted","label":"很多时候一样东西的价值并不取决于其真实性而是是否有人相信只要还有人在乎道德那道德制高点就真的有用","sub":"","detail":{"text":"很多时候一样东西的价值并不取决于其真实性而是是否有人相信只要还有人在乎道德那道德制高点就真的有用","scope":"","stance":"asserts","status":"accepted","confidence":0.5,"attribution":{"kind":"source","ref":"src_7d6a8760"},"sourceRefs":["src_7d6a8760"],"approval":{"by":"user","reason":"MGTOW 道德资产论的核心论断（人工收，2026-11-17）","at":"2026-11-17T15:43:07.011Z"},"invalidatedAt":null}},{"id":"cl:c-BV1tmnw6zEdW-s2","rawId":"c-BV1tmnw6zEdW-s2","kind":"claim","status":"accepted","label":"谁更需要结婚男性比女性多3000万这是多年以来通过无数重复报道而几乎定格为中国社会常识的一个数字","sub":"婚姻·人口","detail":{"text":"谁更需要结婚男性比女性多3000万这是多年以来通过无数重复报道而几乎定格为中国社会常识的一个数字","scope":"婚姻·人口","stance":"asserts","status":"accepted","confidence":0.5,"attribution":{"kind":"source","ref":"src_6f232f4f"},"sourceRefs":["src_6f232f4f"],"approval":{"by":"user","reason":"当代婚姻迷思系列事实句（人工收，2026-11-17）","at":"2026-11-17T15:46:55.822Z"},"invalidatedAt":null}},{"id":"cl:c-BV1tmnw6zEdW-s10","rawId":"c-BV1tmnw6zEdW-s10","kind":"claim","status":"accepted","label":"继续寻找下一个交配对象6000余种哺乳动物中雄性参与抚育者仅约5%婚姻制度之所以被发明","sub":"婚姻·人口","detail":{"text":"继续寻找下一个交配对象6000余种哺乳动物中雄性参与抚育者仅约5%婚姻制度之所以被发明","scope":"婚姻·人口","stance":"asserts","status":"accepted","confidence":0.5,"attribution":{"kind":"source","ref":"src_6f232f4f"},"sourceRefs":["src_6f232f4f"],"approval":{"by":"user","reason":"当代婚姻迷思系列事实句（人工收，2026-11-17）","at":"2026-11-17T15:46:55.896Z"},"invalidatedAt":null}},{"id":"cl:c-BV1tmnw6zEdW-s22","rawId":"c-BV1tmnw6zEdW-s22","kind":"claim","status":"accepted","label":"其次统计数据显示2025年中国女性劳动参与率为59.15%20岁至45岁主要劳动年龄","sub":"婚姻·人口","detail":{"text":"其次统计数据显示2025年中国女性劳动参与率为59.15%20岁至45岁主要劳动年龄","scope":"婚姻·人口","stance":"asserts","status":"accepted","confidence":0.5,"attribution":{"kind":"source","ref":"src_6f232f4f"},"sourceRefs":["src_6f232f4f"],"approval":{"by":"user","reason":"当代婚姻迷思系列事实句（人工收，2026-11-17）","at":"2026-11-17T15:46:55.964Z"},"invalidatedAt":null}},{"id":"cl:c-BV1tmnw6zEdW-s23","rawId":"c-BV1tmnw6zEdW-s23","kind":"claim","status":"accepted","label":"女性劳动参与率更低于40%这意味着随着社会的发展当代中国女性的经济独立能力不升反降","sub":"婚姻·人口","detail":{"text":"女性劳动参与率更低于40%这意味着随着社会的发展当代中国女性的经济独立能力不升反降","scope":"婚姻·人口","stance":"asserts","status":"accepted","confidence":0.5,"attribution":{"kind":"source","ref":"src_6f232f4f"},"sourceRefs":["src_6f232f4f"],"approval":{"by":"user","reason":"当代婚姻迷思系列事实句（人工收，2026-11-17）","at":"2026-11-17T15:46:56.033Z"},"invalidatedAt":null}},{"id":"cl:c-BV1tmnw6zEdW-s86","rawId":"c-BV1tmnw6zEdW-s86","kind":"claim","status":"accepted","label":"通过这种堆积事实得到证明循环就此闭合其持续运作的结果首先是中国结婚登记数量的10年腰斩","sub":"婚姻·人口","detail":{"text":"通过这种堆积事实得到证明循环就此闭合其持续运作的结果首先是中国结婚登记数量的10年腰斩","scope":"婚姻·人口","stance":"asserts","status":"accepted","confidence":0.5,"attribution":{"kind":"source","ref":"src_6f232f4f"},"sourceRefs":["src_6f232f4f"],"approval":{"by":"user","reason":"当代婚姻迷思系列事实句（人工收，2026-11-17）","at":"2026-11-17T15:46:56.111Z"},"invalidatedAt":null}},{"id":"cl:c-BV1fixz63EPu-s10","rawId":"c-BV1fixz63EPu-s10","kind":"claim","status":"accepted","label":"使得人类的婚姻家庭形态自始至终被父系主导然而历史事实恰好相反在占据人类历史99%以上时长","sub":"婚姻·生育","detail":{"text":"使得人类的婚姻家庭形态自始至终被父系主导然而历史事实恰好相反在占据人类历史99%以上时长","scope":"婚姻·生育","stance":"asserts","status":"accepted","confidence":0.5,"attribution":{"kind":"source","ref":"src_e462f4a5"},"sourceRefs":["src_e462f4a5"],"approval":{"by":"user","reason":"当代婚姻迷思系列事实句（人工收，2026-11-17）","at":"2026-11-17T15:46:56.185Z"},"invalidatedAt":null}},{"id":"cl:c-BV1fixz63EPu-s25","rawId":"c-BV1fixz63EPu-s25","kind":"claim","status":"accepted","label":"基于与中国家庭追踪调查2014年数据的实证研究对这种机制进行了确认宗族文化强度每提升一个标准差","sub":"婚姻·生育","detail":{"text":"基于与中国家庭追踪调查2014年数据的实证研究对这种机制进行了确认宗族文化强度每提升一个标准差","scope":"婚姻·生育","stance":"asserts","status":"accepted","confidence":0.5,"attribution":{"kind":"source","ref":"src_e462f4a5"},"sourceRefs":["src_e462f4a5"],"approval":{"by":"user","reason":"当代婚姻迷思系列事实句（人工收，2026-11-17）","at":"2026-11-17T15:46:56.254Z"},"invalidatedAt":null}},{"id":"cl:c-BV1fixz63EPu-s41","rawId":"c-BV1fixz63EPu-s41","kind":"claim","status":"accepted","label":"更根本的差异还体现在养老时长方面世界人口展望2024版数据显示中国男性平均死亡年龄约70.95岁","sub":"婚姻·生育","detail":{"text":"更根本的差异还体现在养老时长方面世界人口展望2024版数据显示中国男性平均死亡年龄约70.95岁","scope":"婚姻·生育","stance":"asserts","status":"accepted","confidence":0.5,"attribution":{"kind":"source","ref":"src_e462f4a5"},"sourceRefs":["src_e462f4a5"],"approval":{"by":"user","reason":"当代婚姻迷思系列事实句（人工收，2026-11-17）","at":"2026-11-17T15:46:56.324Z"},"invalidatedAt":null}},{"id":"cl:c-BV1fixz63EPu-s42","rawId":"c-BV1fixz63EPu-s42","kind":"claim","status":"accepted","label":"女性约75.87岁这意味着在退休后女性约存在20年养老保障期间男性则只存在不到8年","sub":"婚姻·生育","detail":{"text":"女性约75.87岁这意味着在退休后女性约存在20年养老保障期间男性则只存在不到8年","scope":"婚姻·生育","stance":"asserts","status":"accepted","confidence":0.5,"attribution":{"kind":"source","ref":"src_e462f4a5"},"sourceRefs":["src_e462f4a5"],"approval":{"by":"user","reason":"当代婚姻迷思系列事实句（人工收，2026-11-17）","at":"2026-11-17T15:46:56.399Z"},"invalidatedAt":null}},{"id":"cl:c-BV1fixz63EPu-s46","rawId":"c-BV1fixz63EPu-s46","kind":"claim","status":"accepted","label":"更关键的是女性的生育能力并非匀速衰退而是存在一个陡峭的加速期25~30岁缓慢下降","sub":"婚姻·生育","detail":{"text":"更关键的是女性的生育能力并非匀速衰退而是存在一个陡峭的加速期25~30岁缓慢下降","scope":"婚姻·生育","stance":"asserts","status":"accepted","confidence":0.5,"attribution":{"kind":"source","ref":"src_e462f4a5"},"sourceRefs":["src_e462f4a5"],"approval":{"by":"user","reason":"当代婚姻迷思系列事实句（人工收，2026-11-17）","at":"2026-11-17T15:46:56.467Z"},"invalidatedAt":null}},{"id":"cl:c-BV1fixz63EPu-s47","rawId":"c-BV1fixz63EPu-s47","kind":"claim","status":"accepted","label":"30~35岁加速35岁后呈断崖式下降45岁后基本丧失自然受孕可能这条曲线意味着女性必须在有限的时间窗口内完成生育决策","sub":"婚姻·生育","detail":{"text":"30~35岁加速35岁后呈断崖式下降45岁后基本丧失自然受孕可能这条曲线意味着女性必须在有限的时间窗口内完成生育决策","scope":"婚姻·生育","stance":"asserts","status":"accepted","confidence":0.5,"attribution":{"kind":"source","ref":"src_e462f4a5"},"sourceRefs":["src_e462f4a5"],"approval":{"by":"user","reason":"当代婚姻迷思系列事实句（人工收，2026-11-17）","at":"2026-11-17T15:46:56.538Z"},"invalidatedAt":null}},{"id":"cl:c-BV1fixz63EPu-s57","rawId":"c-BV1fixz63EPu-s57","kind":"claim","status":"accepted","label":"仍有1655万死后才转为加速下滑原因在于制度构建起来的规则和社会意识从来不能立刻达成预期结果","sub":"婚姻·生育","detail":{"text":"仍有1655万死后才转为加速下滑原因在于制度构建起来的规则和社会意识从来不能立刻达成预期结果","scope":"婚姻·生育","stance":"asserts","status":"accepted","confidence":0.5,"attribution":{"kind":"source","ref":"src_e462f4a5"},"sourceRefs":["src_e462f4a5"],"approval":{"by":"user","reason":"当代婚姻迷思系列事实句（人工收，2026-11-17）","at":"2026-11-17T15:46:56.605Z"},"invalidatedAt":null}},{"id":"cl:c-BV1fixz63EPu-s75","rawId":"c-BV1fixz63EPu-s75","kind":"claim","status":"accepted","label":"课外班与升学竞争的长期投入2024年的统计显示全国养育一个孩子到18岁的平均成本为58万元","sub":"婚姻·生育","detail":{"text":"课外班与升学竞争的长期投入2024年的统计显示全国养育一个孩子到18岁的平均成本为58万元","scope":"婚姻·生育","stance":"asserts","status":"accepted","confidence":0.5,"attribution":{"kind":"source","ref":"src_e462f4a5"},"sourceRefs":["src_e462f4a5"],"approval":{"by":"user","reason":"当代婚姻迷思系列事实句（人工收，2026-11-17）","at":"2026-11-17T15:46:56.671Z"},"invalidatedAt":null}}],"links":[{"id":"ev:e-cf-1","from":"cl:c-cf-1","to":"src:s-cf","type":"evidence","locator":"简介","excerpt":"中国的反腐为什么持续深入，又与公共资源配置和经济发展有什么关系？","valid":true},{"id":"ev:e-cf-2","from":"cl:c-cf-2","to":"src:s-cf","type":"evidence","locator":"简介","excerpt":"本期讨论 AI 怎样降低监督门槛……技术之外的关键：谁来使用工具，人民怎样监督权力？","valid":true},{"id":"ev:e-trust-1","from":"cl:c-trust-1","to":"src:s-trust","type":"evidence","locator":"简介","excerpt":"财产装进信托视同转让、按 20% 交税……这不是「打土豪」，而是征管能力到位之后的补课。","valid":true},{"id":"ev:e-trust-2","from":"cl:c-trust-2","to":"src:s-trust","type":"evidence","locator":"简介","excerpt":"税制从累退走向累进、资本利得才是贫富差距关键的深层逻辑。","valid":true},{"id":"ev:e-flex-1","from":"cl:c-flex-1","to":"src:s-flex","type":"evidence","locator":"简介","excerpt":"一张社会总账单：谁拿走生产力提高的红利，谁又在承担失业、养老和工伤的风险？","valid":true},{"id":"ev:e-flex-2","from":"cl:c-flex-2","to":"src:s-flex","type":"evidence","locator":"简介","excerpt":"区分什么是真正的自由，什么又是被迫的灵活。","valid":true},{"id":"ev:e-ai-1","from":"cl:c-ai-1","to":"src:s-ai-stu","type":"evidence","locator":"简介","excerpt":"AI 的副作用，不在于机器会不会犯错，而在于我们把思考的哪一部分交给了它。","valid":true},{"id":"ev:e-ai-2","from":"cl:c-ai-2","to":"src:s-ai-stu","type":"evidence","locator":"简介","excerpt":"不用 AI 的学生 509 分；每天用的 481 分，差 28 分。作业分数涨 18%，闭卷月考掉 20%。","valid":true},{"id":"ev:e-ss-1","from":"cl:c-ss-1","to":"src:s-ss","type":"evidence","locator":"简介","excerpt":"从强制参保、缴费基数和体制内外退休保障三个方面，对比中美养老制度。","valid":true},{"id":"ev:e-ss-2","from":"cl:c-ss-2","to":"src:s-ss","type":"evidence","locator":"简介","excerpt":"每月缴 600 元，对不同收入的人意味着什么；月薪 5000 美元、30 年、62 岁退休的不同。","valid":true},{"id":"ev:e-fr-1","from":"cl:c-fr-1","to":"src:s-fr","type":"evidence","locator":"简介","excerpt":"人民所要求的，除了生活保障，还有对生产、投资和自身未来的决定权。","valid":true},{"id":"ev:e-fr-2","from":"cl:c-fr-2","to":"src:s-fr","type":"evidence","locator":"简介","excerpt":"从米其林关厂、资产价格和杠杆收购谈起，分析资本收益、劳动收入与公共财政之间的关系。","valid":true},{"id":"ev:e-an-1","from":"cl:c-an-1","to":"src:s-anthropic","type":"evidence","locator":"简介","excerpt":"这个价格买的不是它今天的收入，而是一个关于 AGI 马上要来的假设。","valid":true},{"id":"ev:e-an-2","from":"cl:c-an-2","to":"src:s-anthropic","type":"evidence","locator":"简介","excerpt":"2025 年收入只有 45 亿美元，经营亏损超过 80 亿；5,180 亿美元算力承诺要靠谁来付。","valid":true},{"id":"ev:ev_b394d263-aa28-42e0-9646-931f2e4f92d0","from":"cl:c-cf-1","to":"src:s-cf","type":"evidence","locator":"字幕 第27句","excerpt":"反腐败经济学的逻辑其实非常简单的官员用权利换取私人的利益,那这种行为会扭曲资源配置的决策,增加交易成本,那资源会向和官员有密切关系的企业倾斜,而不是真正有竞争优势的企业,","valid":true},{"id":"ev:ev_8fd48c6f-9aff-4e3c-8f5e-6ecef172f9b4","from":"cl:c-cf-2","to":"src:s-cf","type":"evidence","locator":"字幕 第53句","excerpt":"技术进步只是一方面最关键的还是使用工具的人就比如说这两天纽约时报就披露了一件事情一名委内瑞拉亿万富翁叫做艾雷拉之前呢,他在美国卷入了一起涉及波多黎各前总督的行贿案,","valid":true},{"id":"ev:ev_d80ed9cb-9e8b-4541-8f5f-ebcca6ac8bb0","from":"cl:c-trust-1","to":"src:s-trust","type":"evidence","locator":"字幕 第29句","excerpt":"追缴罚款,一个都逃不了那这个公告出来之后,很多人立刻就开始解读了说什么政府没钱了,又要开始打土豪了之类的话我跟大家说,不是这样的我认为,这就是征管能力到位之后的补课为什么这么说?","valid":true},{"id":"ev:ev_2e9942eb-b122-4f51-b1d5-95a9115d0b68","from":"cl:c-trust-2","to":"src:s-trust","type":"evidence","locator":"字幕 第48句","excerpt":"特斯拉的电动车是站在这个基础之上的你只看见了马斯克迈上了最后一步台阶可是你看不见下面的那一百级台阶是谁一级一级的搭起来的但是下面这一百级台阶和最上面的这一级台阶同样的重要如果我们只奖励迈上最后一步台阶的那个人那么没有人会愿意再去搭下面的台阶这样反而抑制了最基础最重要的创新同样的道理放在中国富人身上也是一样的所以单纯靠市场的力量是没办法做到最有效率的分配的必须要靠公平的税收制度去调节所以堵住离岸信托不是跟富人过不去而是让税制从累退走向累进从而保证更高质量的发展我们所有人所在的平台才能变得更好富人才能赚更多的钱我几个月前就做过一期视频讲的是公平和效率的关系公平不是效率的敌人长期被压抑的公平才是不要","valid":true},{"id":"ev:ev_44aaa1db-18f1-4391-a0a5-51d6f3866109","from":"cl:c-flex-1","to":"src:s-flex","type":"evidence","locator":"字幕 第22句","excerpt":"靠兼职来维持收入那这个时候所谓的灵活就业就是一种欺骗它掩盖了劳动风险从企业转移到个人的这个过程所以今天我先和大家探讨一下这个问题就是为什么中国有2亿多人在灵活就业为什么外卖家政网约车这些服务业岗位长期工资不高保障不足首先我要说一下灵活就业的人越来越多这是一个趋势这不是一个不好的现象你不能用好和不好来定义它它背后首先反映的是整个社会生产力的提高过去生产力不足的时候大多数人都得下地干活那别说成年人了,","valid":true},{"id":"ev:ev_d528df21-cfaa-4649-862a-04250584062e","from":"cl:c-flex-2","to":"src:s-flex","type":"evidence","locator":"字幕 第5句","excerpt":"一句话是,灵活就业的灵活性本身就是一种福利。","valid":true},{"id":"ev:ev_e4b8da23-138c-46af-91eb-2b2e19fb44ab","from":"cl:c-ai-1","to":"src:s-ai-stu","type":"evidence","locator":"字幕 第2句","excerpt":"AI的副作用现在已经开始显现出来了。","valid":true},{"id":"ev:ev_ab39c903-b314-4a8a-bc0b-54c59c7f7699","from":"cl:c-ai-2","to":"src:s-ai-stu","type":"evidence","locator":"字幕 第3句","excerpt":"那经合组织最新的PISA报告发现了一个非常重要的研究结果,那些从来不用或者是几乎不用生成式AI的学生呢,科学测试平均分是509分,每天都用或者几乎每天都用的学生呢,","valid":true},{"id":"ev:ev_f0b4f95b-7087-42a2-b244-4c8ec458e0d6","from":"cl:c-ss-1","to":"src:s-ss","type":"evidence","locator":"字幕 第2句","excerpt":"那灵活就业人员为什么不愿意交社保呢?","valid":true},{"id":"ev:ev_4ec619ef-5ac8-47b3-ad27-60708420d50d","from":"cl:c-ss-2","to":"src:s-ss","type":"evidence","locator":"字幕 第39句","excerpt":"62岁退休那么在这个简化的计算里两个人退休后的社保养老金大约是每月1480美元但是联邦公务员另外还有每月1650美元的基本年金两项合起来就是约3130美元也就是说体制内比体制外至少要多拿一倍的养老金这里还没有计算就是企业员工的401K账户还有公务员的TSP账户这个账户属于偏投资的那种账户,","valid":true},{"id":"ev:ev_fc5d16fa-209a-44ff-8c74-6fcfe0d616b9","from":"cl:c-fr-1","to":"src:s-fr","type":"evidence","locator":"字幕 第51句","excerpt":"公众能够决定收益怎样使用与先让收益归属于私人然后再要求政府从里面去征税发钱这背后的权力结构是完全不一样的哪怕后者能够给大家发更多的钱这也只是你乞讨来的你并没有掌握自己的未来二次分配的意义而一方面在于抑制社会中的实力行为鼓励生产性活动让社会更加公平那另一方面呢是为失去劳动力的人提供生活保障不应该成为所有人唯一的生活依赖这才是欧洲动荡的深层问题一个社会拥有多少财富和普通人能不能够稳定享用这些财富它并不是一回事如果资本收益继续扩大生活的代价不断的向居民和财政转移那么这些类似的暴乱一定会在越来越多的所谓的发达资本主义国家爆发改变生产关系不是说要给大家发更高的工资而是要给大家更多的权利有了权利才能够支配","valid":true},{"id":"ev:ev_3e996270-22f1-44f5-b11c-b59da82851be","from":"cl:c-fr-2","to":"src:s-fr","type":"evidence","locator":"字幕 第51句","excerpt":"公众能够决定收益怎样使用与先让收益归属于私人然后再要求政府从里面去征税发钱这背后的权力结构是完全不一样的哪怕后者能够给大家发更多的钱这也只是你乞讨来的你并没有掌握自己的未来二次分配的意义而一方面在于抑制社会中的实力行为鼓励生产性活动让社会更加公平那另一方面呢是为失去劳动力的人提供生活保障不应该成为所有人唯一的生活依赖这才是欧洲动荡的深层问题一个社会拥有多少财富和普通人能不能够稳定享用这些财富它并不是一回事如果资本收益继续扩大生活的代价不断的向居民和财政转移那么这些类似的暴乱一定会在越来越多的所谓的发达资本主义国家爆发改变生产关系不是说要给大家发更高的工资而是要给大家更多的权利有了权利才能够支配","valid":true},{"id":"ev:ev_37300c74-59e6-4555-953c-2984a6108cf1","from":"cl:c-an-1","to":"src:s-anthropic","type":"evidence","locator":"字幕 第45句","excerpt":"要想撑起Athropic 2万亿美元的估值它一家公司每年的收入就得相当于今天全球软件支出的一半以上就算把净利润提高到20%需要5000亿美元的年收入那这也相当于是全球软件支出的三分之一那大家要知道咱们买软件花的钱它不止买的是程序员的劳动事件这里面还包括像市场营销,","valid":true},{"id":"ev:ev_ab7fc454-3480-48c0-81db-61641fa24f6d","from":"cl:c-an-2","to":"src:s-anthropic","type":"evidence","locator":"字幕 第3句","excerpt":"那根据路透社拿到的上市草案啊,这家公司2025年的收入呢,只有45亿美元,但是啊,经营亏损却超过了80亿美元,一家总收入不到50亿美元的公司,但是它的估值呢,却是2万亿,","valid":true},{"id":"ev:e-ai-3","from":"cl:c-ai-3","to":"src:s-ai-stu","type":"evidence","locator":"字幕 第7句","excerpt":"这一轮PISA覆盖了91个国家和地区超过了76万名15岁的学生","valid":true},{"id":"ev:e-ai-4","from":"cl:c-ai-4","to":"src:s-ai-stu","type":"evidence","locator":"字幕 第18句","excerpt":"如果老师经常要求他们去判断AI生成的信息到底对不对他们的科学成绩还呈现出了高13分的关联","valid":true},{"id":"ev:e-ai-5","from":"cl:c-ai-5","to":"src:s-ai-stu","type":"evidence","locator":"字幕 第16句","excerpt":"86%的学生一年当中至少用过一次但是重度使用AI的学生也是不多的每天使用或者几乎每天使用的学生目前还不到20%","valid":true},{"id":"ev:ev_18f5cf06-6272-4e34-9e3e-ac9797a64868","from":"cl:c-cf-3","to":"src:s-cf","type":"evidence","locator":"字幕 第9句","excerpt":"到了2018年达到了62万人然后到了2024年被处理的人数突然暴增了四成,达到了88.9万人那2025年继续增加,达到了98.3万人这14年里一共处分了720.5万人大家要知道,","valid":true},{"id":"ev:ev_01ea027e-3d20-4ac0-9eea-bad54920f978","from":"cl:c-cf-4","to":"src:s-cf","type":"evidence","locator":"字幕 第14句","excerpt":"还在不断的完善其中2018年的一次改革就非常的重要2018年3月,国家监察委员会成立那原来监察部,国家预防腐败局,以及检察机关有关反腐败的职责呢,全都被整合到了一起,","valid":true},{"id":"ev:ev_715beeee-27e0-4a11-911f-773dc91f62d2","from":"cl:c-trust-3","to":"src:s-trust","type":"evidence","locator":"字幕 第14句","excerpt":"不重复征收第二,就是在存续环节,信托在境外产生的收益不管分还是没有分到你的手上,每年都要申报纳税按财产转让所得,或者是利息、股息、红利所得,都是20%这就是新规和过去最大的区别,","valid":true},{"id":"ev:ev_089ad5fa-dc3a-4742-974f-1bf4b8d0eaef","from":"cl:c-trust-4","to":"src:s-trust","type":"evidence","locator":"字幕 第18句","excerpt":"终止和身份的变化信托终止清算,清算收益按照20%来交居民个人转成非居民个人,比如说移民那转的那一天就要做税收清算,这就是所谓的离境税如果人去世了,信托由非居民继承人,","valid":true},{"id":"ev:ev_5aae30f4-7b48-4b84-8311-60583d8af6b7","from":"cl:c-flex-3","to":"src:s-flex","type":"evidence","locator":"字幕 第22句","excerpt":"靠兼职来维持收入那这个时候所谓的灵活就业就是一种欺骗它掩盖了劳动风险从企业转移到个人的这个过程所以今天我先和大家探讨一下这个问题就是为什么中国有2亿多人在灵活就业为什么外卖家政网约车这些服务业岗位长期工资不高保障不足首先我要说一下灵活就业的人越来越多这是一个趋势这不是一个不好的现象你不能用好和不好来定义它它背后首先反映的是整个社会生产力的提高过去生产力不足的时候大多数人都得下地干活那别说成年人了,","valid":true},{"id":"ev:ev_2704ab21-679a-4331-a622-ef67d62dbacc","from":"cl:c-ss-3","to":"src:s-ss","type":"evidence","locator":"字幕 第10句","excerpt":"普通雇员和雇主通常应各缴纳工资的6.2%,合计是12.4%,雇员部分由雇主代扣此外还要单独扣Medicare就是医保税,","valid":true},{"id":"ev:ev_26b71af9-32fb-42d2-8a12-3265f406bad7","from":"cl:c-ss-4","to":"src:s-ss","type":"evidence","locator":"字幕 第26句","excerpt":"缴费600块就占我收入的30%如果我的收入是1000块钱呢,缴费比例就占60%这能不断缴吗?","valid":true},{"id":"ev:ev_92e02e9b-b64c-4663-b653-61caddf1029f","from":"cl:c-fr-3","to":"src:s-fr","type":"evidence","locator":"字幕 第12句","excerpt":"但是它不是被移民问题打垮的也不是政府花在福利上的钱太少了法国在福利上的开销是非常大的那根据法国政府公布的数据啊2024年,法国的社会保护待遇支出相当于GDP的31.9%包括养老、","valid":true},{"id":"ev:ev_b33e6a1d-7372-4320-8d3c-106252a88c71","from":"cl:c-fr-4","to":"src:s-fr","type":"evidence","locator":"字幕 第20句","excerpt":"2024年11月的时候米其林宣布要计划关闭法国两座工厂,解雇了1240名员工那公司给出的解释呢,是市场结构变化,","valid":true},{"id":"ev:ev_4d4c7f12-5076-4c3d-8bf7-1689d5088a82","from":"cl:c-an-3","to":"src:s-anthropic","type":"evidence","locator":"字幕 第5句","excerpt":"这确实是他的净亏损没有错但是其中大约340亿美元是此前融资工具估值变化产生的非现金会计费用也就是说早期投资人手里的某些融资工具比如说可转换的债券,","valid":true},{"id":"ev:ev_17312839-f605-4a87-ac36-a5d9e54d0505","from":"cl:c-an-4","to":"src:s-anthropic","type":"evidence","locator":"字幕 第4句","excerpt":"差了400多倍那首先咱们要说清楚一点,就是网上一些媒体用那种很惊悚的标题说他去年亏了420亿美元,","valid":true},{"id":"ev:ev_c422d69f-0a48-4670-ad87-2eddc35c7d8d","from":"cl:c-ss-4","to":"src:s-ss","type":"evidence","locator":"字幕 第23句","excerpt":"你的缴费比例反而越高那按照中国人社部门公布的规则灵活就业人员参加职工养老缴费比例一般是按照20%基数通常可以在省级相关平均工资的60%到300%之间选择可问题是,","valid":true},{"id":"ev:e-BV17zJo6rEdX-s6","from":"cl:c-BV17zJo6rEdX-s6","to":"src:src_7d6a8760","type":"evidence","locator":"字幕 第23–28句","excerpt":"之所以报仇点到为止不是因为女主心软而是舍不得核销优质生息资产只要仇人活着自己的受害者身份就永远有效","valid":true},{"id":"ev:e-BV17zJo6rEdX-s9","from":"cl:c-BV17zJo6rEdX-s9","to":"src:src_7d6a8760","type":"evidence","locator":"字幕 第39–42句","excerpt":"也不是因为剧情故意要虐而是为了给女主画债只要恩人活着女主的恩情债就永远挂在财务报表上","valid":true},{"id":"ev:e-BV17zJo6rEdX-s32","from":"cl:c-BV17zJo6rEdX-s32","to":"src:src_7d6a8760","type":"evidence","locator":"字幕 第133–136句","excerpt":"所以你也就不难理解为什么那么多女人被渣男吃得死死的他们本质上不是离不开渣男本人而是舍不得那笔账面富贵","valid":true},{"id":"ev:e-BV17zJo6rEdX-s78","from":"cl:c-BV17zJo6rEdX-s78","to":"src:src_7d6a8760","type":"evidence","locator":"字幕 第316–320句","excerpt":"你个带把儿的敢同样讲配得感那你就是普信男直接断了你对等反制的念想虽然另一边是95%的集美","valid":true},{"id":"ev:e-BV17zJo6rEdX-s79","from":"cl:c-BV17zJo6rEdX-s79","to":"src:src_7d6a8760","type":"evidence","locator":"字幕 第321–327句","excerpt":"颜值在前5%但是那能一样吗不好意思话语权在手就是可以为所欲为至此永久不能销账在规则上已经达成","valid":true},{"id":"ev:e-BV17zJo6rEdX-s104","from":"cl:c-BV17zJo6rEdX-s104","to":"src:src_7d6a8760","type":"evidence","locator":"字幕 第431–434句","excerpt":"实则就是为了靠道德来套利道德在他们手里从来不是信条而是拿捏他人的舆论工具别看他们今天挤出两滴鳄鱼的眼泪卖惨","valid":true},{"id":"ev:e-BV17zJo6rEdX-s109","from":"cl:c-BV17zJo6rEdX-s109","to":"src:src_7d6a8760","type":"evidence","locator":"字幕 第451–454句","excerpt":"很多时候一样东西的价值并不取决于其真实性而是是否有人相信只要还有人在乎道德那道德制高点就真的有用","valid":true},{"id":"ev:e-BV1tmnw6zEdW-s2","from":"cl:c-BV1tmnw6zEdW-s2","to":"src:src_6f232f4f","type":"evidence","locator":"字幕 第5–9句","excerpt":"谁更需要结婚男性比女性多3000万这是多年以来通过无数重复报道而几乎定格为中国社会常识的一个数字","valid":true},{"id":"ev:e-BV1tmnw6zEdW-s10","from":"cl:c-BV1tmnw6zEdW-s10","to":"src:src_6f232f4f","type":"evidence","locator":"字幕 第43–46句","excerpt":"继续寻找下一个交配对象6000余种哺乳动物中雄性参与抚育者仅约5%婚姻制度之所以被发明","valid":true},{"id":"ev:e-BV1tmnw6zEdW-s22","from":"cl:c-BV1tmnw6zEdW-s22","to":"src:src_6f232f4f","type":"evidence","locator":"字幕 第92–96句","excerpt":"其次统计数据显示2025年中国女性劳动参与率为59.15%20岁至45岁主要劳动年龄","valid":true},{"id":"ev:e-BV1tmnw6zEdW-s23","from":"cl:c-BV1tmnw6zEdW-s23","to":"src:src_6f232f4f","type":"evidence","locator":"字幕 第97–100句","excerpt":"女性劳动参与率更低于40%这意味着随着社会的发展当代中国女性的经济独立能力不升反降","valid":true},{"id":"ev:e-BV1tmnw6zEdW-s86","from":"cl:c-BV1tmnw6zEdW-s86","to":"src:src_6f232f4f","type":"evidence","locator":"字幕 第368–371句","excerpt":"通过这种堆积事实得到证明循环就此闭合其持续运作的结果首先是中国结婚登记数量的10年腰斩","valid":true},{"id":"ev:e-BV1fixz63EPu-s10","from":"cl:c-BV1fixz63EPu-s10","to":"src:src_e462f4a5","type":"evidence","locator":"字幕 第39–41句","excerpt":"使得人类的婚姻家庭形态自始至终被父系主导然而历史事实恰好相反在占据人类历史99%以上时长","valid":true},{"id":"ev:e-BV1fixz63EPu-s25","from":"cl:c-BV1fixz63EPu-s25","to":"src:src_e462f4a5","type":"evidence","locator":"字幕 第107–110句","excerpt":"基于与中国家庭追踪调查2014年数据的实证研究对这种机制进行了确认宗族文化强度每提升一个标准差","valid":true},{"id":"ev:e-BV1fixz63EPu-s41","from":"cl:c-BV1fixz63EPu-s41","to":"src:src_e462f4a5","type":"evidence","locator":"字幕 第170–172句","excerpt":"更根本的差异还体现在养老时长方面世界人口展望2024版数据显示中国男性平均死亡年龄约70.95岁","valid":true},{"id":"ev:e-BV1fixz63EPu-s42","from":"cl:c-BV1fixz63EPu-s42","to":"src:src_e462f4a5","type":"evidence","locator":"字幕 第173–177句","excerpt":"女性约75.87岁这意味着在退休后女性约存在20年养老保障期间男性则只存在不到8年","valid":true},{"id":"ev:e-BV1fixz63EPu-s46","from":"cl:c-BV1fixz63EPu-s46","to":"src:src_e462f4a5","type":"evidence","locator":"字幕 第190–193句","excerpt":"更关键的是女性的生育能力并非匀速衰退而是存在一个陡峭的加速期25~30岁缓慢下降","valid":true},{"id":"ev:e-BV1fixz63EPu-s47","from":"cl:c-BV1fixz63EPu-s47","to":"src:src_e462f4a5","type":"evidence","locator":"字幕 第194–198句","excerpt":"30~35岁加速35岁后呈断崖式下降45岁后基本丧失自然受孕可能这条曲线意味着女性必须在有限的时间窗口内完成生育决策","valid":true},{"id":"ev:e-BV1fixz63EPu-s57","from":"cl:c-BV1fixz63EPu-s57","to":"src:src_e462f4a5","type":"evidence","locator":"字幕 第236–239句","excerpt":"仍有1655万死后才转为加速下滑原因在于制度构建起来的规则和社会意识从来不能立刻达成预期结果","valid":true},{"id":"ev:e-BV1fixz63EPu-s75","from":"cl:c-BV1fixz63EPu-s75","to":"src:src_e462f4a5","type":"evidence","locator":"字幕 第313–316句","excerpt":"课外班与升学竞争的长期投入2024年的统计显示全国养育一个孩子到18岁的平均成本为58万元","valid":true},{"id":"rel:r-cf-ai","from":"cl:c-cf-2","to":"cl:c-ai-1","type":"relation","relation":"SUPPORTS","status":"confirmed","scopeNote":"都是「工具谁在用」这条线：一个问监督、一个问思考","confidence":0.6},{"id":"rel:r-trust-flex","from":"cl:c-trust-2","to":"cl:c-flex-1","type":"relation","relation":"SUPPORTS","status":"confirmed","scopeNote":"同属分配主线：累进 vs 谁拿红利","confidence":0.6},{"id":"rel:r-flex-ss","from":"cl:c-flex-1","to":"cl:c-ss-1","type":"relation","relation":"SUPPORTS","status":"confirmed","scopeNote":"同一张账单，从就业看到参保","confidence":0.6},{"id":"rel:r-fr-fr","from":"cl:c-fr-1","to":"cl:c-fr-2","type":"relation","relation":"SUPPORTS","status":"confirmed","scopeNote":"同一条：决定权 ← 资本收益与劳动收入的关系","confidence":0.7},{"id":"rel:r-flex-lx","from":"cl:c-flex-1","to":"cl:c-lx-1","type":"relation","relation":"SUPPORTS","status":"confirmed","scopeNote":"系列主线的证据之一","confidence":0.6},{"id":"rel:r-an-lx","from":"cl:c-an-1","to":"cl:c-lx-1","type":"relation","relation":"SUPPORTS","status":"confirmed","scopeNote":"AI 那条线的证据之一","confidence":0.6},{"id":"rel:r-cf-ai-unres","from":"cl:c-cf-2","to":"cl:c-ai-2","type":"relation","relation":"CONTRADICTS","status":"unresolved","scopeNote":"一个说 AI 降低监督门槛（监督场景），一个说学生用 AI 闭卷变差（学习场景）；场景不同，暂不判定为真冲突","confidence":0.4},{"id":"rel:r-ai3-ai2","from":"cl:c-ai-3","to":"cl:c-ai-2","type":"relation","relation":"SUPPORTS","status":"confirmed","scopeNote":"同一份 PISA 报告：范围与样本","confidence":0.7},{"id":"rel:r-ai3-ai5","from":"cl:c-ai-3","to":"cl:c-ai-5","type":"relation","relation":"SUPPORTS","status":"confirmed","scopeNote":"同一份报告的分层数据","confidence":0.7},{"id":"rel:r-cf-stat","from":"cl:c-cf-3","to":"cl:c-cf-1","type":"relation","relation":"SUPPORTS","status":"confirmed","scopeNote":"十四年统计支撑「持续性」","confidence":0.7},{"id":"rel:r-cf-reform","from":"cl:c-cf-4","to":"cl:c-cf-1","type":"relation","relation":"SUPPORTS","status":"confirmed","scopeNote":"机构改革是持续性的制度基础","confidence":0.7},{"id":"rel:r-trust-cont","from":"cl:c-trust-3","to":"cl:c-trust-1","type":"relation","relation":"SUPPORTS","status":"confirmed","scopeNote":"存续环节是四道墙之一","confidence":0.7},{"id":"rel:r-ss-us","from":"cl:c-ss-3","to":"cl:c-ss-2","type":"relation","relation":"SUPPORTS","status":"confirmed","scopeNote":"美国侧的缴费与医保细节","confidence":0.7},{"id":"rel:r-fr-gdp","from":"cl:c-fr-3","to":"cl:c-fr-1","type":"relation","relation":"SUPPORTS","status":"confirmed","scopeNote":"福利高与不满并存的数据","confidence":0.7},{"id":"rel:r-an-cash","from":"cl:c-an-3","to":"cl:c-an-2","type":"relation","relation":"SUPPORTS","status":"confirmed","scopeNote":"把亏损口径讲清","confidence":0.7}],"counts":{"sources":10,"claims":49,"evidence":63,"relations":15}};
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const panel = document.getElementById('panel');
+const box = document.getElementById('canvasBox');
+const $ = (id) => document.getElementById(id);
+
+const COLOR = {
+  source:'#d9a441', accepted:'#79d1c0', proposed:'#c9c26b', rejected:'#6b7280',
+  evidence:'#3d4753', SUPPORTS:'#5fb3a1', CONTRADICTS:'#d9776a'
+};
+
+const nodes = DATA.nodes.map((n, i) => Object.assign(n, {
+  x: 0, y: 0, vx: 0, vy: 0,
+  r: n.kind === 'source' ? 16 : 11,
+  idx: i
+}));
+const byId = new Map(nodes.map((n) => [n.id, n]));
+const links = DATA.links.filter((l) => byId.has(l.from) && byId.has(l.to));
+
+// —— 初始位置：来源一圈、观点一圈 ——
+const sources = nodes.filter((n) => n.kind === 'source');
+const claims = nodes.filter((n) => n.kind === 'claim');
+sources.forEach((n, i) => {
+  const a = (i / Math.max(1, sources.length)) * Math.PI * 2 - Math.PI / 2;
+  n.x = Math.cos(a) * 340; n.y = Math.sin(a) * 300;
+});
+claims.forEach((n, i) => {
+  const a = (i / Math.max(1, claims.length)) * Math.PI * 2 + 0.4;
+  const rr = 110 + (i % 3) * 46;
+  n.x = Math.cos(a) * rr; n.y = Math.sin(a) * rr;
+});
+
+// —— 力导向（一次性算稳） ——
+function simulate(iters) {
+  for (let t = 0; t < iters; t++) {
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i];
+      for (let j = i + 1; j < nodes.length; j++) {
+        const b = nodes[j];
+        let dx = b.x - a.x, dy = b.y - a.y;
+        let d2 = dx * dx + dy * dy;
+        if (d2 < 1) { d2 = 1; dx = Math.random() - .5; dy = Math.random() - .5; }
+        const d = Math.sqrt(d2);
+        const rep = 6200 / d2;
+        const ux = dx / d, uy = dy / d;
+        a.vx -= ux * rep; a.vy -= uy * rep;
+        b.vx += ux * rep; b.vy += uy * rep;
+      }
+    }
+    for (const l of links) {
+      const a = byId.get(l.from), b = byId.get(l.to);
+      const len = l.type === 'relation' ? 165 : 125;
+      let dx = b.x - a.x, dy = b.y - a.y;
+      const d = Math.max(1, Math.hypot(dx, dy));
+      const f = (d - len) * (l.type === 'relation' ? 0.012 : 0.02);
+      const ux = dx / d, uy = dy / d;
+      a.vx += ux * f; a.vy += uy * f;
+      b.vx -= ux * f; b.vy -= uy * f;
+    }
+    for (const n of nodes) {
+      n.vx -= n.x * 0.0025; n.vy -= n.y * 0.0025;
+      n.x += n.vx; n.y += n.vy;
+      n.vx *= 0.82; n.vy *= 0.82;
+      if (n.rx !== undefined) { n.x = n.rx; n.y = n.ry; n.vx = 0; n.vy = 0; }
+    }
+  }
+}
+simulate(700);
+
+// 让内容一开始就铺满视口（不是固定 1 倍）
+function fitView() {
+  if (!nodes.length) return;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const n of nodes) {
+    minX = Math.min(minX, n.x - n.r); maxX = Math.max(maxX, n.x + n.r);
+    minY = Math.min(minY, n.y - n.r); maxY = Math.max(maxY, n.y + n.r);
+  }
+  const bw = Math.max(1, maxX - minX), bh = Math.max(1, maxY - minY);
+  scale = Math.max(0.85, Math.min(1.7, Math.min((W * 0.86) / bw, (H * 0.82) / bh)));
+  panX = -((minX + maxX) / 2) * scale;
+  panY = -((minY + maxY) / 2) * scale;
+}
+
+// —— 视图变换 ——
+let scale = 1, panX = 0, panY = 0;
+let hover = null, selected = null, dragging = null, panning = null;
+let W = 1, H = 1;
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  W = box.clientWidth; H = box.clientHeight;
+  cv.width = Math.max(1, Math.floor(W * dpr));
+  cv.height = Math.max(1, Math.floor(H * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+window.addEventListener('resize', resize);
+
+function toWorld(px, py) { return { x: (px - W / 2 - panX) / scale, y: (py - H / 2 - panY) / scale }; }
+function toScreen(x, y) { return { x: x * scale + W / 2 + panX, y: y * scale + H / 2 + panY }; }
+
+function visible(link) {
+  if (link.type === 'evidence' && !$('fEv').checked) return false;
+  if (link.type === 'relation' && !$('fRel').checked) return false;
+  if ($('fAcc').checked) {
+    const a = byId.get(link.from), b = byId.get(link.to);
+    const okNode = (n) => n.kind === 'source' || n.status === 'accepted';
+    if (!okNode(a) || !okNode(b)) return false;
+  }
+  return true;
+}
+function nodeVisible(n) {
+  if (!$('fAcc').checked) return true;
+  return n.kind === 'source' || n.status === 'accepted';
+}
+
+function truncate(text, maxW, font) {
+  ctx.font = font;
+  if (ctx.measureText(text).width <= maxW) return text;
+  let t = text;
+  while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+  return t + '…';
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  ctx.translate(W / 2 + panX, H / 2 + panY);
+  ctx.scale(scale, scale);
+
+  const q = ($('q').value || '').trim().toLowerCase();
+  const match = (n) => !q || (n.label + ' ' + (n.sub || '')).toLowerCase().includes(q);
+
+  // 边
+  for (const l of links) {
+    if (!visible(l)) continue;
+    const a = byId.get(l.from), b = byId.get(l.to);
+    if (!nodeVisible(a) || !nodeVisible(b)) continue;
+    const dim = (selected && a !== selected && b !== selected) || (q && !match(a) && !match(b));
+    ctx.globalAlpha = dim ? 0.16 : 1;
+    if (l.type === 'evidence') {
+      ctx.strokeStyle = COLOR.evidence;
+      ctx.setLineDash([2, 4]); ctx.lineWidth = 1;
+    } else {
+      const c = l.relation === 'SUPPORTS' ? COLOR.SUPPORTS : COLOR.CONTRADICTS;
+      ctx.strokeStyle = c;
+      ctx.setLineDash(l.status === 'unresolved' ? [6, 5] : []);
+      ctx.lineWidth = l.status === 'unresolved' ? 1.2 : 1.8;
+    }
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    if (l.type === 'relation' && l.status !== 'unresolved') {
+      // 箭头
+      const ang = Math.atan2(b.y - a.y, b.x - a.x);
+      const x = b.x - Math.cos(ang) * (b.r + 3), y = b.y - Math.sin(ang) * (b.r + 3);
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - Math.cos(ang - 0.4) * 8, y - Math.sin(ang - 0.4) * 8);
+      ctx.lineTo(x - Math.cos(ang + 0.4) * 8, y - Math.sin(ang + 0.4) * 8);
+      ctx.closePath(); ctx.fillStyle = ctx.strokeStyle; ctx.fill();
+    }
+  }
+  ctx.setLineDash([]); ctx.globalAlpha = 1;
+
+  // 节点
+  for (const n of nodes) {
+    if (!nodeVisible(n)) continue;
+    const dim = (selected && n !== selected) || (q && !match(n));
+    ctx.globalAlpha = dim ? 0.25 : 1;
+    let fill = COLOR.source;
+    if (n.kind === 'claim') fill = COLOR[n.status] || COLOR.proposed;
+
+    if (n === selected) {
+      ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 7, 0, Math.PI * 2);
+      ctx.strokeStyle = '#e6edf3'; ctx.lineWidth = 1.2; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+    ctx.fillStyle = fill; ctx.fill();
+    if (n.kind === 'source') {
+      ctx.strokeStyle = '#0d1117'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(n.x, n.y, n.r - 5, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(13,17,23,.55)'; ctx.lineWidth = 1.5; ctx.stroke();
+    } else if (n.status === 'rejected') {
+      ctx.strokeStyle = '#0d1117'; ctx.lineWidth = 2; ctx.stroke();
+    }
+  }
+
+  // 标签：后画、带避让。来源优先占位；观点从大到小（选中/悬停/搜索命中优先）。
+  const font = '11px "Microsoft YaHei",sans-serif';
+  ctx.font = font;
+  const placed = nodes.filter((n) => nodeVisible(n)).map((n) => ({ x1: n.x - n.r - 2, x2: n.x + n.r + 2, y1: n.y - n.r - 2, y2: n.y + n.r + 2 }));
+  const overlaps = (r) => placed.some((p) => !(r.x2 < p.x1 || r.x1 > p.x2 || r.y2 < p.y1 || r.y1 > p.y2));
+  function labelOf(n) {
+    const maxW = n.kind === 'source' ? 165 : 175;
+    return truncate(n.label, maxW, font);
+  }
+  function tryLabel(n, color) {
+    if (!nodeVisible(n)) return;
+    const text = labelOf(n);
+    const w = ctx.measureText(text).width;
+    // 观点：先试下方，再试上方；来源：先上方
+    const above = n.kind === 'source';
+    const cands = above
+      ? [[n.x, n.y - n.r - 6], [n.x, n.y + n.r + 5]]
+      : [[n.x, n.y + n.r + 5], [n.x, n.y - n.r - 6]];
+    for (const [x, yBase] of cands) {
+      const y1 = above ? yBase - 12 : yBase;
+      const y2 = above ? yBase : yBase + 12;
+      const r = { x1: x - w / 2 - 3, x2: x + w / 2 + 3, y1, y2 };
+      if (overlaps(r)) continue;
+      placed.push(r);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = above ? 'bottom' : 'top';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(13,17,23,.92)';
+      ctx.lineWidth = 3;
+      ctx.strokeText(text, x, yBase);
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, yBase);
+      return;
+    }
+  }
+
+  const srcNodes = nodes.filter((n) => n.kind === 'source');
+  for (const n of srcNodes) tryLabel(n, n === selected || n === hover ? '#ffffff' : '#d8b978');
+  const claimNodes = nodes
+    .filter((n) => n.kind === 'claim')
+    .sort((a, b) => (b === selected) - (a === selected) || (b === hover) - (a === hover));
+  for (const n of claimNodes) {
+    const forced = n === selected || n === hover || (q && match(n));
+    if (!forced && scale < 0.6) continue;
+    tryLabel(n, n === selected || n === hover ? '#ffffff' : '#b6c2cf');
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  $('foot').textContent = `${DATA.counts.sources} 来源 · ${DATA.counts.claims} 观点 · ${DATA.counts.evidence} 证据 · ${DATA.counts.relations} 关系`;
+}
+
+// —— 交互 ——
+function pick(px, py) {
+  const w = toWorld(px, py);
+  let best = null, bd = Infinity;
+  for (const n of nodes) {
+    if (!nodeVisible(n)) continue;
+    const d = Math.hypot(n.x - w.x, n.y - w.y);
+    const hit = Math.max(n.r + 6, 10 / scale);
+    if (d < hit && d < bd) { bd = d; best = n; }
+  }
+  return best;
+}
+
+cv.addEventListener('pointerdown', (e) => {
+  const rect = cv.getBoundingClientRect();
+  const px = e.clientX - rect.left, py = e.clientY - rect.top;
+  const hit = pick(px, py);
+  if (hit) {
+    dragging = hit;
+    hit.rx = hit.x; hit.ry = hit.y;
+    cv.classList.add('dragging');
+  } else {
+    panning = { x: e.clientX, y: e.clientY, px: panX, py: panY };
+  }
+});
+window.addEventListener('pointermove', (e) => {
+  const rect = cv.getBoundingClientRect();
+  const px = e.clientX - rect.left, py = e.clientY - rect.top;
+  if (dragging) {
+    const w = toWorld(px, py);
+    dragging.x = w.x; dragging.y = w.y; dragging.rx = w.x; dragging.ry = w.y;
+    draw();
+    return;
+  }
+  if (panning) {
+    panX = panning.px + (e.clientX - panning.x);
+    panY = panning.py + (e.clientY - panning.y);
+    draw();
+    return;
+  }
+  const hit = pick(px, py);
+  if (hit !== hover) { hover = hit; cv.style.cursor = hit ? 'pointer' : 'grab'; draw(); }
+});
+window.addEventListener('pointerup', () => {
+  if (dragging) {
+    const n = dragging;
+    dragging = null; cv.classList.remove('dragging');
+    if (n.rx !== undefined) { delete n.rx; delete n.ry; }
+    simulate(120);
+  }
+  panning = null;
+});
+cv.addEventListener('click', (e) => {
+  const rect = cv.getBoundingClientRect();
+  const hit = pick(e.clientX - rect.left, e.clientY - rect.top);
+  selected = hit || null;
+  renderPanel();
+  draw();
+});
+cv.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const rect = cv.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const before = toWorld(mx, my);
+  scale = Math.max(0.35, Math.min(3, scale * (e.deltaY < 0 ? 1.1 : 0.9)));
+  const after = toWorld(mx, my);
+  panX += (after.x - before.x) * scale;
+  panY += (after.y - before.y) * scale;
+  draw();
+}, { passive: false });
+
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+function renderPanel() {
+  if (!selected) { panel.classList.remove('on'); panel.innerHTML = ''; return; }
+  const n = selected;
+  const h = [];
+  if (n.kind === 'source') {
+    const d = n.detail;
+    h.push(`<h2>${esc(d.title || n.label)}</h2>`);
+    h.push(`<span class="tag">来源</span><span class="tag">${esc(d.kind || '')}</span><span class="tag">信任 ${esc(d.trust || '')}</span>`);
+    h.push(`<div class="k">出处</div><div class="body">${esc(d.author || '')}${d.date ? ' · ' + esc(String(d.date).slice(0, 10)) : ''}</div>`);
+    if (d.ref) h.push(`<div class="k">引用号</div><div class="body">${esc(d.ref)}</div>`);
+  } else {
+    const d = n.detail;
+    h.push(`<h2>${esc(d.text)}</h2>`);
+    h.push(`<span class="tag">${d.status === 'accepted' ? '已接受' : d.status === 'rejected' ? '已拒' : '待审'}</span>`);
+    if (d.scope) h.push(`<span class="tag">${esc(d.scope)}</span>`);
+    if (d.confidence != null) h.push(`<span class="tag">置信 ${esc(d.confidence)}</span>`);
+    if (d.attribution) h.push(`<div class="k">谁说的</div><div class="body">${d.attribution.kind === 'self' ? '她自己' : d.attribution.kind === 'user' ? '他' : '来源（' + esc(d.attribution.ref) + '）'}</div>`);
+    const evs = links.filter((l) => l.type === 'evidence' && l.from === n.id);
+    if (evs.length) {
+      h.push('<div class="k">证据</div>');
+      for (const e of evs) {
+        const src = byId.get(e.to);
+        h.push(`<div class="q">${esc(e.excerpt || '(无原文)')}${e.locator ? '<br><span style="color:#6b7785">' + esc(e.locator) + ' · ' + esc(src ? src.label : '') + '</span>' : ''}</div>`);
+      }
+    }
+    const rels = links.filter((l) => l.type === 'relation' && (l.from === n.id || l.to === n.id));
+    if (rels.length) {
+      h.push('<div class="k">关系</div>');
+      for (const r of rels) {
+        const other = byId.get(r.from === n.id ? r.to : r.from);
+        const dir = r.from === n.id ? '→' : '←';
+        h.push(`<div class="rel ${r.relation === 'CONTRADICTS' ? 'bad' : ''}"><b>${esc(r.relation)}</b> ${dir} ${esc(other ? other.label : '')}${r.status === 'unresolved' ? '（未定案）' : ''}${r.scopeNote ? '<br><span style="color:#6b7785">' + esc(r.scopeNote) + '</span>' : ''}</div>`);
+      }
+    }
+  }
+  panel.innerHTML = h.join('');
+  panel.classList.add('on');
+}
+
+$('q').addEventListener('input', draw);
+$('fEv').addEventListener('change', draw);
+$('fRel').addEventListener('change', draw);
+$('fAcc').addEventListener('change', draw);
+$('fit').addEventListener('click', () => { fitView(); draw(); });
+$('png').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.download = 'lingxi-cognition-graph.png';
+  a.href = cv.toDataURL('image/png');
+  a.click();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { selected = null; renderPanel(); draw(); } });
+
+resize();
+fitView();
+draw();
+</script>
+</body>
+</html>

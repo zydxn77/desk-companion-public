@@ -1,0 +1,51 @@
+{
+  "ts": "2026-11-14T16:22:56.876Z",
+  "steps": [
+    {
+      "name": "启动 + 快照",
+      "ok": true,
+      "detail": "适配器 2 个"
+    },
+    {
+      "name": "对话走 action 状态机",
+      "ok": true
+    },
+    {
+      "name": "对话回到 notice",
+      "ok": true
+    },
+    {
+      "name": "记忆写入",
+      "ok": true
+    },
+    {
+      "name": "执行工具",
+      "ok": true
+    },
+    {
+      "name": "OpenAI 桥可用",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "退出（bye）",
+      "ok": true,
+      "detail": "已发 bye 并收 stdin"
+    },
+    {
+      "name": "重启后记忆还在",
+      "ok": true,
+      "detail": "1 条"
+    },
+    {
+      "name": "重启后对话记录还在",
+      "ok": true
+    },
+    {
+      "name": "适配器重启后在线",
+      "ok": true,
+      "detail": "2 个适配器"
+    }
+  ],
+  "ok": true
+}

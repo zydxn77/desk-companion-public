@@ -1,0 +1,25 @@
+
+(electron) 'console-message' arguments are deprecated and will be removed. Please use Event<WebContentsConsoleMessageEventParams> object instead.
+[hub] connecting · 连 ws://127.0.0.1:8790
+[hub] online · 快照：5 个适配器
+[snapshot] menuItems= 19 petals= 8
+[snapshot] petalsIds= online: | voice: | memory: | game: | media: | fix: | self: | more:
+[snapshot] itemPetals= voice,game,online,memory,more,self,fix
+[snapshot] petalsJson= [{"id":"online","label":"她在线吗","order":10},{"id":"voice","label":"语音","order":20},{"id":"memory","label":"记忆与用量","order":30},{"id":"game","label":"打游戏模式","order":40},{"id":"media","label":"表情与看图","order":50},{"id":"fix","label":"修一修","order":60},{"id":"self","label":"桌面与媒体","order":70},{"id":"more","label":"设置与工具","order":80}]
+[snapshot] counts= {"voice":1,"game":2,"online":3,"memory":2,"more":6,"self":3,"fix":2}
+[ui] snapshot applied: 15 metrics, 0 sessions
+[renderer] snapshot applied: 15 metrics, 0 sessions
+[ui] [menu-items] 19 ["voice","game","online","memory","more","more","game","memory","more","more","self","fix","self","fix","self","more","online","online","more"]
+[renderer] [menu-items] 19 ["voice","game","online","memory","more","more","game","memory","more","more","self","fix","self","fix","self","more","online","online","more"]
+[ui] [menu-items] 19 ["voice","game","online","memory","more","more","game","memory","more","more","self","fix","self","fix","self","more","online","online","more"]
+[renderer] [menu-items] 19 ["voice","game","online","memory","more","more","game","memory","more","more","self","fix","self","fix","self","more","online","online","more"]
+[ackprobe] result= {"ok":true,"acked":true,"rid":"8hme2-PYJret"}
+[ackprobe] 界面提示 = "连 ws://127.0.0.1:8790"
+[ui] [menu-items] 19 ["voice","game","online","memory","more","more","game","memory","more","more","self","fix","self","fix","self","more","online","online","more"]
+[renderer] [menu-items] 19 ["voice","game","online","memory","more","more","game","memory","more","more","self","fix","self","fix","self","more","online","online","more"]
+[ui] [menu-items] 19 ["voice","game","online","memory","more","more","game","memory","more","more","self","fix","self","fix","self","more","online","online","more"]
+[renderer] [menu-items] 19 ["voice","game","online","memory","more","more","game","memory","more","more","self","fix","self","fix","self","more","online","online","more"]
+[test] 到点自动退出
+[bye] 中枢 ack = true
+[hub] offline · 断开 code=1001
+[bye] 等中枢退出用时 76 ms

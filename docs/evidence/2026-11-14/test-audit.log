@@ -1,0 +1,7 @@
+✅ 适配器异常：失败进终态，审计里有 error
+✅ 旧确认二次提交：动作结束后再 confirm 被拒
+✅ 取消：危险动作在 confirming 时取消 → cancelled
+✅ 审计带 decision：允许=allowed，拒绝=denied（6.3）
+✅ 参数级授权：没声明 argPattern 的工具带参数被拒
+
+5/5 通过

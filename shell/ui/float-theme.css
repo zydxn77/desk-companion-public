@@ -1,0 +1,93 @@
+/* 悬浮小工具统一主题令牌：划词工具条 / 翻译结果 / 圈选条。
+   三套预设与 style.css 保持一致：赛博深底、雾蓝浅底、薄荷浅底。
+   主题由主进程 loadFile 的 query.theme 注入，换肤时另有 float:theme 广播即时更新。 */
+
+:root {
+  color-scheme: dark;
+  --float-bg: rgba(10, 20, 28, .96);
+  --float-bg-soft: rgba(10, 20, 28, .9);
+  --float-line: rgba(120, 180, 255, .28);
+  --float-line-soft: rgba(120, 180, 255, .14);
+  --float-field: #1b2634;
+  --float-ink: #e8f2ff;
+  --float-ink-soft: #9fb0c3;
+  --float-ink-faint: #7f8fa3;
+  --float-accent: #6aa9ff;
+  --float-primary: #2f6b4f;
+  --float-primary-line: #3f8a66;
+  --float-primary-ink: #eafff4;
+  --float-shadow: 0 6px 20px rgba(0, 0, 0, .45);
+  --float-scrim: rgba(8, 12, 18, .55);
+}
+
+html[data-theme="mist"] {
+  color-scheme: light;
+  --float-bg: rgba(255, 255, 255, .97);
+  --float-bg-soft: rgba(247, 250, 253, .95);
+  --float-line: rgba(129, 153, 189, .42);
+  --float-line-soft: rgba(129, 153, 189, .2);
+  --float-field: #ffffff;
+  --float-ink: #34465d;
+  --float-ink-soft: #78899e;
+  --float-ink-faint: #8b9bad;
+  --float-accent: #526e96;
+  --float-primary: #3f6b45;
+  --float-primary-line: #3f6b45;
+  --float-primary-ink: #ffffff;
+  --float-shadow: 0 6px 20px rgba(45, 70, 100, .2);
+  --float-scrim: rgba(45, 70, 100, .35);
+}
+
+html[data-theme="mint"] {
+  color-scheme: light;
+  --float-bg: rgba(255, 255, 255, .97);
+  --float-bg-soft: rgba(248, 251, 249, .95);
+  --float-line: rgba(111, 159, 134, .42);
+  --float-line-soft: rgba(111, 159, 134, .2);
+  --float-field: #ffffff;
+  --float-ink: #30483a;
+  --float-ink-soft: #718579;
+  --float-ink-faint: #86998d;
+  --float-accent: #426b51;
+  --float-primary: #3f6b45;
+  --float-primary-line: #3f6b45;
+  --float-primary-ink: #ffffff;
+  --float-shadow: 0 6px 20px rgba(45, 90, 65, .2);
+  --float-scrim: rgba(45, 90, 65, .32);
+}
+
+html[data-theme="slate"] {
+  color-scheme: light;
+  --float-bg: rgba(255, 255, 255, .97);
+  --float-bg-soft: rgba(232, 240, 248, .95);
+  --float-line: rgba(91, 143, 188, .44);
+  --float-line-soft: rgba(91, 143, 188, .2);
+  --float-field: #ffffff;
+  --float-ink: #243b54;
+  --float-ink-soft: #6c8399;
+  --float-ink-faint: #8ba1b5;
+  --float-accent: #3f709e;
+  --float-primary: #4f9a72;
+  --float-primary-line: #4f9a72;
+  --float-primary-ink: #ffffff;
+  --float-shadow: 0 6px 20px rgba(40, 70, 100, .22);
+  --float-scrim: rgba(40, 70, 100, .36);
+}
+
+html[data-theme="blush"] {
+  color-scheme: light;
+  --float-bg: rgba(255, 255, 255, .97);
+  --float-bg-soft: rgba(255, 233, 239, .95);
+  --float-line: rgba(245, 124, 154, .44);
+  --float-line-soft: rgba(245, 124, 154, .2);
+  --float-field: #ffffff;
+  --float-ink: #6b3543;
+  --float-ink-soft: #9c6a7a;
+  --float-ink-faint: #be8d9b;
+  --float-accent: #e05b7b;
+  --float-primary: #e05b7b;
+  --float-primary-line: #f57c9a;
+  --float-primary-ink: #ffffff;
+  --float-shadow: 0 6px 20px rgba(120, 50, 70, .18);
+  --float-scrim: rgba(120, 50, 70, .3);
+}

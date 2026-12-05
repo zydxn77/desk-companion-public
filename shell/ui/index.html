@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <!-- §6：CSP 写死，禁 inline / 禁 eval / 不加载远程内容 -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <title>桌面灵溪</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="mode-collapsed">
+  <!--
+    THESIS: 桌面灵溪是三套可换的世界，不是一个玻璃卡片；拒绝「深色玻璃 + 霓虹圆环」这个类别默认。
+    OWN-WORLD: jade 青玉冷光 / brass 胡桃木与黄铜刻度 / botanical 米纸淡墨叶绿；
+    同一套令牌驱动圆标、径向盘、信息卡与面板窗，布局规则不随皮肤变。
+    STORY: 一瞥读出状态，两步内开口；换肤是换世界，只换材质与字，不换结构。
+    FIRST VIEWPORT: 主窗只剩一枚 Φ64 圆标（表 / 印章 / 纸牌三种材质），点开是整圈刻度盘；信息卡是它的抽屉。
+    FORM: 仪表台（我排的第 4 个方向，骰子指定）+ 植物图谱作第二套；seed key 0cc73f40。
+    FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md.
+  -->
+  <div id="stage">
+    <!-- 径向盘：八瓣两级，共用一个 SVG（原型 §3.2 的交互形状） -->
+    <svg id="ring" viewBox="0 0 700 700" aria-hidden="true">
+      <g id="ringSectors"></g>
+      <circle id="ringCenterHit" cx="350" cy="350" r="118" fill="transparent" />
+      <text id="ringCenterText" x="350" y="348" text-anchor="middle">灵溪</text>
+      <text id="ringCenterHint" x="350" y="372" text-anchor="middle">点中心收起</text>
+    </svg>
+
+    <!-- 信息卡：先出骨架，数据到了再填 -->
+    <section id="card" aria-hidden="true">
+      <div class="pane-drag" title="按住拖动面板"></div>
+      <header id="cardHead">
+        <!-- 2026-12-03 23:16：按用户截图重排顶部。左侧圆形头像（右下小绿点=在线状态）+ 名字·身份 /
+             时间两行；中间竖分隔；右侧图钉置顶（只留图标、可点切换）/ 静音 / 关闭 / 退出四枚按钮；按钮下方一行浅色说明。
+             静音开关沿用 #soundToggle id，语义仍是「音量归零，不打断播放」。 -->
+        <span id="cardIdent">
+          <span id="cardAvatar" role="button" tabindex="0" title="换图标（与桌面圆标同步）">
+            <img id="cardAvatarImg" alt="" />
+            <span class="av-glyph">灵</span>
+            <span class="av-dot" aria-hidden="true"></span>
+          </span>
+          <span id="cardIdentText">
+            <span id="cardTitleLine"><span id="cardTitle">灵溪</span><span class="card-role">桌面伴侣</span></span>
+            <span id="cardTimeBox">
+              <svg class="time-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+              <span id="cardTime">—</span>
+            </span>
+          </span>
+        </span>
+
+        <span class="card-head-sep" aria-hidden="true"></span>
+
+        <span id="cardHeadActions">
+          <span id="cardHeadBtns">
+            <!-- 23:16：置顶改回可点开关，只留一枚图钉（文字去掉），开启态靠高亮/斜置表达 -->
+            <button id="cardTopBtn" class="panel-top-btn pin-only" type="button" aria-label="切换置顶" aria-pressed="false" title="置顶：让信息卡压在其它窗口上面">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3-1-5z" /><path d="M12 14v6" /></svg>
+            </button>
+            <button id="soundToggle" class="head-icon-btn" type="button" aria-pressed="false" title="灵溪静音：点一下把音量调到 0，再点恢复">
+              <svg class="btn-icon sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" /><path d="M16 9a4 4 0 0 1 0 6" /><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11" /></svg>
+              <svg class="btn-icon sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" /><path d="M17 9l5 6M22 9l-5 6" /></svg>
+            </button>
+            <button id="cardClose" type="button" title="关闭信息卡" aria-label="关闭信息卡">×</button>
+            <button id="cardExit" type="button" title="退出桌面灵溪">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5" /><path d="M10 8l4 4-4 4" /><path d="M14 12H4" /></svg>
+              <span>退出</span>
+            </button>
+          </span>
+          <span class="card-head-caption" aria-hidden="true"><i></i><span>置顶 · 音效 · 关闭 · 退出</span><i></i></span>
+        </span>
+      </header>
+      <div id="cardSummary">正在问中枢……</div>
+      <!-- 2026-12-02 分区标题：遥测；角标走 mute 色，不写死青绿 -->
+      <section id="telemetryPanel" class="hud-panel corner-ticks tech-grid-bg" aria-label="系统遥测与账户">
+        <div class="cardSecHead" id="telemetryHead"><span class="csh-title">系统遥测与账户</span><span class="csh-meta">TELEMETRY // OK</span></div>
+        <div id="cardGrid">
+          <div class="cell" data-k="brain.model"><span class="k">大脑 / 模型</span><span class="v">—</span></div>
+          <div class="cell" data-k="voice.impl"><span class="k">语音</span><span class="v">—</span></div>
+          <div class="cell" data-k="voice.model" data-engine-only="gsvi"><span class="k">语音 · 模型音色</span><span class="v">—</span></div>
+          <div class="cell" data-k="qq"><span class="k">QQ</span><span class="v">—</span></div>
+          <div class="cell" data-k="wallet"><span class="k">余额</span><span class="v">—</span></div>
+          <div class="cell" data-k="last"><span class="k">最近一次动作</span><span class="v">—</span></div>
+        </div>
+      </section>
+
+
+      <!-- 便笺栏：分号拼接成一行（原型的样子）；点一下进编辑 -->
+      <div id="memoBar" class="hud-panel" title="点一下编辑提醒">
+        <span class="tag">提醒</span>
+        <span class="txt" id="memoText">—</span>
+        <span class="memo-chev" aria-hidden="true">⌄</span>
+      </div>
+
+
+      <section id="relayPanel" class="hud-panel" aria-label="快捷代说与交互">
+        <!-- 分区标题：代说与交互；徽章状态由 JS 同步 -->
+        <div class="cardSecHead" id="relayHead"><span class="csh-title">快捷代说与交互</span></div>
+
+        <!-- 卡片里直接说话：跟对话面板同一条链（圈选已移进「跟他说」面板） -->
+        <div id="cardChatRow">
+          <div id="cardChatLine">
+            <input id="cardChatInput" maxlength="500" placeholder="打字，灵溪直接帮你说… (↑↓ 翻历史)" />
+            <button id="cardChatSend" type="button">发送</button>
+          </div>
+          <button id="cardChatSpeak" type="button" title="代说：开了以后你打的字直接让灵溪念出来（配合虚拟声卡＝你自己在说话），不走大脑、不改写">代说</button>
+          <button id="cardTeamBtn" type="button" title="队友模式：一键把灵溪的话送进游戏 / QQ 电话 / 微信电话，对方只听到她、不串游戏声；再点一下全部还原">队友</button>
+          <button id="cardCaptionsBtn" type="button" title="游戏语音字幕：开局选 VoiceMeeter 通道听队友；点字幕窗的「现实麦」可听身边人说话">字幕</button>
+          <button id="gameModeBtn" type="button" aria-pressed="true" data-state="held" title="当前：语音占着显存。点一下让出显存（VRM清理）">VRM清理</button>
+        </div>
+
+        <!-- 第二排四个常用切换（播放 / 陪玩 / 大脑模型 / 权限） -->
+        <div id="cardToggles" aria-label="快捷切换">
+          <button id="mediaBtn" type="button" class="tgl" title="显示 / 收起播放面板">▶ 播放</button>
+          <button id="raidCompanionBtn" type="button" class="tgl" title="副本陪玩：开时读当前游戏、自动看图喊机制（只读屏幕+说话，不碰键鼠）">陪玩·关</button>
+          <button id="brainPresetBtn" type="button" class="tgl" title="大脑模型：点开选预设">大脑·—</button>
+          <button id="fullAccessBtn" type="button" class="tgl" title="完全权限：开时不再逐次确认、不再要求观察授权；硬规则仍生效，动作全程留痕">权限·严</button>
+        </div>
+      </section>
+
+      <!-- 红灯格的修复确认条（危险动作才出现） -->
+      <div id="fixbar" class="hidden">
+        <span id="fixbarText">要执行？</span>
+        <button id="fixbarCodeBtn" type="button" class="hidden" title="查看将执行的完整代码">看代码</button>
+        <button id="fixbarOk" type="button">确认</button>
+        <button id="fixbarNo" type="button">算了</button>
+      </div>
+
+      <!-- 跑代码确认：完整代码查看（textContent 渲染，不解析 HTML） -->
+      <div id="codeViewMask" class="hidden">
+        <div class="box">
+          <div class="head">将执行的代码 <span class="hint">代码在指定目录启动，实际边界是当前 Windows 用户权限，不保证限制在工作目录内</span></div>
+          <pre id="codeViewText"></pre>
+          <div class="foot"><button id="codeViewClose" type="button" class="primary">返回确认</button></div>
+        </div>
+      </div>
+
+      <!-- 便笺二级：整张卡盖住，直接编辑 -->
+      <div id="memoEditor">
+        <div class="head">
+          <span>提醒事项</span>
+          <span class="back-hint">右键返回</span>
+          <button id="memoClose" title="收起">×</button>
+        </div>
+        <ul id="memoList"></ul>
+        <div class="add">
+          <input id="memoInput" maxlength="200" placeholder="待办直接写；@每天21:30 到点；#条件 沪深300 price <= 2500 看行情" />
+          <button id="memoAdd">加</button>
+        </div>
+      </div>
+
+      <!-- 语音输出设备：只让语音单独走虚拟声卡，提示音/系统音不受影响 -->
+      <div id="audioOutEditor">
+        <div class="head">
+          <span>语音输出设备</span>
+          <span class="back-hint">右键返回</span>
+          <button id="audioOutClose" type="button" title="收起">×</button>
+        </div>
+        <p class="ao-note">只改灵溪说话的声音去哪；游戏音、音乐、提示音都不受影响。想让她的话进游戏语音，选 <b>Voicemeeter Input</b>。</p>
+        <div id="audioOutList"></div>
+        <button id="audioOutTest" type="button" class="ao-test">试听一句</button>
+      </div>
+
+      <!-- 界面显示名（2026-12-02）：只改称呼，不动人格与代码 -->
+      <div id="nameEditor">
+        <div class="head">
+          <span>名字</span>
+          <span class="back-hint">右键返回</span>
+          <button id="nameEditorClose" type="button" title="收起">×</button>
+        </div>
+        <p class="ao-note">只改桌面上显示的称呼；人格正本、代码里的设定和她说话的方式都不变。</p>
+        <div class="ne-row">
+          <input id="nameInput" maxlength="12" placeholder="灵溪" autocomplete="off" />
+          <button id="nameSave" type="button">保存</button>
+        </div>
+      </div>
+
+      <!-- 对话框外观：样式/颜色/字号，从气泡工具条收进「其他」 -->
+      <div id="dialogueEditor">
+        <div class="head">
+          <span>对话框</span>
+          <span class="back-hint">右键返回</span>
+          <button id="dialogueEditorClose" type="button" title="收起">×</button>
+        </div>
+        <p class="de-note">改动即时生效——桌面上弹出的气泡就是预览，关掉本面板自动收起。游戏中按 <b>Esc</b> 收起气泡。</p>
+        <div class="de-row de-style-row"><span>样式</span>
+          <select id="dlgStyle" hidden>
+            <option value="b5">05 漫画对话泡</option>
+            <option value="b1">01 方框角标</option>
+            <option value="b3">02 横向长条</option>
+            <option value="b03">03 方框角线</option>
+            <option value="b04">04 云朵思考泡</option>
+          </select>
+          <div id="dlgStyleList" class="de-style-list" role="radiogroup" aria-label="气泡样式预览">
+            <button type="button" data-style="b5" title="05 漫画对话泡"><i class="mini mini-b5"></i><em>漫画泡</em></button>
+            <button type="button" data-style="b1" title="01 方框角标"><i class="mini mini-b1"></i><em>方框</em></button>
+            <button type="button" data-style="b3" title="02 横向长条"><i class="mini mini-b3"></i><em>长条</em></button>
+            <button type="button" data-style="b03" title="03 方框角线"><i class="mini mini-b03"></i><em>角线</em></button>
+            <button type="button" data-style="b04" title="04 云朵思考泡"><i class="mini mini-b04"></i><em>云朵</em></button>
+          </div>
+        </div>
+        <div class="de-row"><span>颜色</span><input id="dlgColor" type="color" value="#45e6f5" aria-label="气泡颜色">
+          <button id="dlgThemeBtn" type="button" class="on" title="气泡颜色跟随当前主题">跟随主题</button></div>
+        <div class="de-row"><span>字号</span>
+          <input id="dlgFont" type="range" min="12" max="34" step="1" value="22" aria-label="文字大小">
+          <b id="dlgFontValue">22</b>
+        </div>
+        <div class="de-row"><span>大小</span>
+          <input id="dlgScale" type="range" min="0" max="200" step="5" value="100" aria-label="气泡大小" title="拖动或滚轮调节（上滚变大，下滚变小）">
+          <b id="dlgScaleValue" class="pct">100%</b>
+        </div>
+        <div class="de-row"><span>操作提示</span>
+          <button id="dlgToastBtn" type="button" class="on" title="面板里的操作回执是否也进桌面气泡（中枢状态提示不受影响）">操作提示：开</button>
+        </div>
+        <div class="de-row"><span>系统提示</span>
+          <button id="dlgStatusBtn" type="button" class="on" title="中枢连接状态（断开/无响应/拒绝等）是否进桌面气泡；关掉后状态栏和日志照常记录">系统提示：开</button>
+        </div>
+        <div class="tv-actions">
+          <button id="dlgToggleBtn" type="button"><i class="dot"></i><span>气泡：关</span></button>
+          <button id="dlgResetBtn" type="button">恢复默认</button>
+        </div>
+      </div>
+
+      <!-- 队友音量：只调 VM 的 B1 推子（队友听到的），不动 A1 本地监听 -->
+      <div id="teamVolEditor">
+        <div class="head">
+          <span>队友音量</span>
+          <span class="back-hint">右键返回</span>
+          <button id="teamVolClose" type="button" title="收起">×</button>
+        </div>
+        <p class="tv-note">只调队友听到的音量，你自己听到的不变。拖动或滚轮立即生效；队友模式开启时自动应用这个偏好。</p>
+        <div class="tv-read"><span id="teamVolValue">0.0 dB</span><span class="tv-hint">队友音量</span></div>
+        <input id="teamVolRange" type="range" min="-12" max="12" step="0.5" value="0" title="拖动滑块或用鼠标滚轮调节（上滚增大，下滚减小）" aria-label="队友音量（dB）" />
+        <div class="tv-scale"><span>-12 dB</span><span>0 dB</span><span>+12 dB</span></div>
+        <div class="tv-actions">
+          <button id="teamVolMinus" type="button" title="减 1 dB">− 1 dB</button>
+          <button id="teamVolReset" type="button" title="回到 0 dB">归零</button>
+          <button id="teamVolPlus" type="button" title="加 1 dB">+ 1 dB</button>
+        </div>
+      </div>
+
+      <!-- 设置行：「队友音量」+「其他」；面板字号 / 列表行高收进「其他」一级清单 -->
+      <div id="cardSettings" aria-label="设置">
+        <!-- 设计稿同款：队友音量直接给滑块；右侧值点开仍是原来的详细浮层 -->
+        <div id="teamVolBtn" class="cell setting" data-setting="teamVol" role="button" tabindex="0" title="队友音量：滑块或整行滚轮都能调（上滚增大，下滚减小）；只影响队友听到的音量，你自己听到的不变"><span class="k">队友音量</span><input id="cardVolRange" type="range" min="-12" max="12" step="0.5" value="0" aria-label="队友音量（dB）" title="拖动或滚轮调节，上滚增大" /><span id="cardVolValue" class="v">0.0 dB</span></div>
+        <button id="otherBtn" type="button" class="cell setting" data-setting="other" title="面板字号 / 列表行高 / 权限 / 文件权限 / 今日会话 / 主题 / 语音输出 / 重启中枢 / QQ / 声音 / 她的能力 / 记忆与账 / 桌面 / 设置与修复"><span class="k">其他</span><span class="v">15 项 ›</span></button>
+      </div>
+
+      <!-- 通用选项浮层：点设置行后填入选项（语音输出用专门的 audioOutEditor） -->
+      <div id="setOptEditor">
+        <div class="head">
+          <span id="setOptTitle">设置</span>
+          <span class="back-hint">右键返回</span>
+          <button id="setOptClose" type="button" title="收起">×</button>
+        </div>
+        <div id="setOptList"></div>
+      </div>
+
+      <!-- 「其他」浮层：七行状态与六瓣菜单合成一张连续清单，按功能交错排序；点花瓣展开动作 -->
+      <div id="otherEditor">
+        <div class="head">
+          <span id="otherTitle">其他</span>
+          <span class="back-hint">右键返回</span>
+          <button id="otherClose" type="button" title="收起">×</button>
+        </div>
+        <div id="otherMain">
+          <div id="otherList"></div>
+        </div>
+        <div id="petalActionList" hidden></div>
+      </div>
+
+      <!-- 添加音色两步向导：1 起名字/逐字稿 → 2 按格式逐个选文件 -->
+      <div id="voiceAddEditor">
+        <div class="head">
+          <span id="voiceAddTitle">添加音色 · 1/2</span>
+          <span class="back-hint">右键返回</span>
+          <button id="voiceAddClose" type="button" title="收起">×</button>
+        </div>
+        <div id="voiceAddStep1" class="va-step">
+          <p class="va-note">先给这个音色起个名字，再选它要用的文件。</p>
+          <label class="va-field"><span>名字</span><input id="voiceAddName" type="text" maxlength="24" placeholder="例如：小溪 · 温柔" /></label>
+          <div class="va-actions"><button id="voiceAddNext" type="button" class="primary">下一步：选文件</button></div>
+        </div>
+        <div id="voiceAddStep2" class="va-step" hidden>
+          <p class="va-note">按顺序选齐三类文件：GPT 权重、SoVITS 权重、参考音频。</p>
+          <div class="va-file"><span class="k">GPT 权重<br /><small>.ckpt / .pth</small></span><button type="button" data-pick="gpt">选择</button><em id="vaGptPath">未选</em></div>
+          <div class="va-file"><span class="k">SoVITS 权重<br /><small>.pth</small></span><button type="button" data-pick="sovits">选择</button><em id="vaSovitsPath">未选</em></div>
+          <div class="va-file"><span class="k">参考音频<br /><small>.wav</small></span><button type="button" data-pick="wav">选择</button><em id="vaWavPath">未选</em></div>
+          <label class="va-field"><span>逐字稿（可选）</span><textarea id="voiceAddPrompt" maxlength="200" placeholder="参考音频里说的那句话，越准越像"></textarea></label>
+          <div class="va-actions"><button id="voiceAddPrev" type="button">上一步</button><button id="voiceAddOk" type="button" class="primary" disabled>添加并启用</button></div>
+        </div>
+      </div>
+
+      <footer id="cardFoot"><span id="cardFootText">中枢：连接中…</span></footer>
+    </section>
+
+    <!-- 菜单编辑器：把入口当积木摆（容器 + 类别） -->
+    <section id="editor" aria-hidden="true">
+      <div class="pane-drag" title="按住拖动面板"></div>
+      <header>
+        <span>摆一摆菜单</span>
+        <span class="hint">拖动方块换组 · 双击组名改名</span>
+      </header>
+      <div id="editorRows"></div>
+      <footer>
+        <button id="edAdd">+ 新的一组</button>
+        <span class="spacer"></span>
+        <button id="edReset">恢复默认</button>
+        <button id="edSave" class="primary">保存</button>
+        <button id="edClose">完成</button>
+      </footer>
+    </section>
+
+    <!-- 记忆面板：看得到、删得掉 -->
+    <section id="memory" aria-hidden="true">
+      <div class="pane-drag" title="按住拖动面板"></div>
+      <header>
+        <span>她记得的事</span>
+        <span class="hint">改 / 撤 / × 删掉 · Esc 收起</span>
+      </header>
+      <div id="memList"></div>
+    </section>
+
+    <!-- 看历史：最近的对话（读中枢落盘的 chat.jsonl，重启后也在） -->
+    <section id="history" aria-hidden="true">
+      <div class="pane-drag" title="按住拖动面板"></div>
+      <header>
+        <span>最近的对话</span>
+        <span class="hint">最近的 60 条 · Esc 收起</span>
+      </header>
+      <div id="histList"></div>
+    </section>
+
+    <!-- 账本（V2 #5 界面入口）：目标 / 观察授权 / 待确认推断 / 浏览器只读开关
+         四块都是「写走动作、读走 ledger:read」——只读查询不进五类封套，和 memory:list 同理 -->
+    <section id="ledger" aria-hidden="true">
+      <div class="pane-drag" title="按住拖动面板"></div>
+      <header>
+        <span>她的账</span>
+        <span class="hint">Esc 收起</span>
+      </header>
+      <div id="ledgerBody">
+        <div class="lg-block">
+          <h3>目标<span class="lg-note" id="goalNote"></span></h3>
+          <div id="goalList" class="lg-list"></div>
+          <div class="lg-add">
+            <input id="goalTitle" maxlength="120" placeholder="提一个目标……（她只能提，确认归你）" />
+            <button id="goalAdd" type="button">记下</button>
+          </div>
+        </div>
+        <div class="lg-block">
+          <h3>观察授权<span class="lg-note" id="permNote"></span></h3>
+          <div id="permList" class="lg-list"></div>
+        </div>
+        <div class="lg-block">
+          <h3>待确认的推断<span class="lg-note" id="candNote">观察出来的，得你点头才进记忆</span></h3>
+          <div id="candList" class="lg-list"></div>
+        </div>
+        <div class="lg-block">
+          <h3>浏览器只读<span class="lg-note" id="browserNote"></span></h3>
+          <div id="browserList" class="lg-list"></div>
+        </div>
+      </div>
+      <div id="ledgerConfirm" class="hidden">
+        <span id="ledgerConfirmText">要执行？</span>
+        <button id="ledgerConfirmOk" type="button">确认</button>
+        <button id="ledgerConfirmNo" type="button">算了</button>
+      </div>
+    </section>
+
+    <!-- 对话：跟她说（QQ 风消息流 + 图片/文件附件） -->
+    <section id="chat" aria-hidden="true">
+      <div class="pane-drag" title="按住拖动面板"></div>
+      <header class="chat-head">
+        <div class="chat-peer">
+          <!-- 与信息卡头像、桌面图标同一张图；点一下走同一条换图标链路 -->
+          <span id="chatPeerAvatar" class="chat-peer-avatar" role="button" tabindex="0" title="换图标（与信息卡同步）" aria-label="换图标">
+            <img id="chatPeerAvatarImg" alt="" /><span class="chat-peer-glyph">灵</span>
+          </span>
+          <span class="chat-peer-meta"><strong>灵溪</strong><small>在线</small></span>
+        </div>
+        <button id="chatClose" type="button" title="收起">关闭</button>
+      </header>
+
+      <div id="chatLog" aria-label="对话记录"></div>
+
+      <div class="chat-drop" id="chatDrop" hidden aria-hidden="true"><span>松手添加图片或文件</span></div>
+
+      <footer class="chat-composer say">
+        <div class="chat-attachments" id="chatAttachments" hidden></div>
+        <div class="say-tools">
+          <button id="chatPick" type="button" title="发送图片" aria-label="发送图片">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg>
+          </button>
+          <button id="chatFilePick" type="button" title="发送文件" aria-label="发送文件">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V9z"/><path d="M13 3v6h6"/></svg>
+          </button>
+          <button id="chatLasso" type="button" title="圈选一块屏幕，把图带进对话">圈选</button>
+          <button id="asrBtn" type="button" title="语音转文字（点一次开麦，再点一次转写，结果只填输入框）">转文字</button>
+          <button id="chatMicBtn" class="chat-mic-btn" type="button" title="对灵溪说：点一次开麦，再点一次识别并直接发给她" aria-label="对灵溪说">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/></svg>
+            <span class="mic-label">听我说</span>
+          </button>
+        </div>
+        <div class="chat-compose-row">
+          <textarea id="chatInput" maxlength="2000" placeholder="跟她说一句…（Enter 发送）" aria-label="消息内容"></textarea>
+          <button id="chatSend" type="button">发送</button>
+        </div>
+      </footer>
+
+      <input id="chatImageInput" type="file" accept="image/*" multiple hidden />
+      <input id="chatFileInput" type="file" multiple hidden />
+
+      <div id="chatLightbox" class="chat-lightbox" hidden role="dialog" aria-modal="true" aria-label="图片预览">
+        <button id="chatLightboxClose" type="button" aria-label="关闭预览">×</button>
+        <img id="chatLightboxImg" alt="" />
+        <div id="chatLightboxCaption" class="chat-lightbox-caption"></div>
+      </div>
+
+    </section>
+
+    <!-- 划词右键菜单（复制 / 粘贴 / 搜索）：2026-12-04 从 #chat 里移出到 body 层。
+         原来嵌在 #chat section 内，card 视图下 #chat 被 display:none，菜单弹出来也是隐形；
+         fixed 定位放 body 下，任何视图右键都能用。 -->
+    <div id="chatTextMenu" class="chat-text-menu" hidden>
+      <button type="button" data-act="copy">复制</button>
+      <button type="button" data-act="paste">粘贴</button>
+      <button type="button" data-act="search">搜索</button>
+    </div>
+
+    <!-- 迟滞的进入线：虚线圆 = 进入阈值（R+4） -->
+    <div id="hint" aria-hidden="true"></div>
+    <!-- 2026-12-02：三个小控件（绿泡/蓝泡/对话栏缩略）都可独立拖动、滚轮缩放、右键复位；位置存本地 -->
+    <div id="dot"><span id="dotAvatarFrame" aria-hidden="true"><img id="dotImg" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" /></span><div id="glyph">溪</div><button id="cardBubble" type="button" aria-label="中枢状态"></button><span id="hubBadge" hidden>中枢在线</span>
+      <!-- 蓝泡泡=划词工具条，默认放在绿泡与对话栏缩略的中点；对话栏缩略默认在图标下方 -->
+      <button id="selToolBubble" class="on" type="button" title="划词工具条：开 / 关。拖动移动 · 滚轮缩放 · 右键复位" aria-label="划词工具条开关"></button>
+      <div id="dotQuick">
+        <button id="quickBarMini" type="button" title="快捷对话栏：显示 / 收起。拖动移动 · 滚轮缩放 · 右键复位" aria-label="快捷对话栏开关"><span class="mini-line"></span><span class="mini-send"></span></button>
+      </div>
+    </div>
+    <div id="toast" aria-live="polite"></div>
+
+    <!-- 主题化确认框：替代原生 window.confirm（原生白底黑字跟换肤完全脱节） -->
+    <div id="confirmMask" class="hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div id="confirmBox">
+        <div id="confirmTitle">灵溪</div>
+        <div id="confirmText"></div>
+        <input id="confirmInput" type="text" hidden autocomplete="off" spellcheck="false" />
+        <div id="confirmBtns">
+          <button id="confirmNo" type="button">取消</button>
+          <button id="confirmOk" type="button">确定</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="taxonomy.js"></script>
+  <script src="editor.js"></script>
+  <script src="voice-queue.js"></script>
+  <script src="voice-gapless.js"></script>
+  <script src="team-mode.js"></script>
+  <script src="audio-source.js"></script>
+  <script src="pcm-wav.js"></script>
+  <script src="geometry.js"></script>
+  <script src="scale-controller.js"></script>
+  <script src="app.js"></script>
+  <script src="app-view-loader.js"></script>
+  <div class="rz rz-n" data-dir="n"></div>
+  <div class="rz rz-s" data-dir="s"></div>
+  <div class="rz rz-w" data-dir="w"></div>
+  <div class="rz rz-e" data-dir="e"></div>
+  <div class="rz rz-nw" data-dir="nw"></div>
+  <div class="rz rz-ne" data-dir="ne"></div>
+  <div class="rz rz-sw" data-dir="sw"></div>
+  <div class="rz rz-se" data-dir="se"></div>
+</body>
+</html>

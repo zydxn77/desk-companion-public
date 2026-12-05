@@ -1,0 +1,251 @@
+{
+  "sources": [
+    {
+      "id": "src_7d6a8760",
+      "kind": "video",
+      "ref": "BV17zJo6rEdX",
+      "title": "MGTOW 谈“道德资产论”",
+      "author": "Morpheus红丸主义",
+      "publishedAt": "2026-10-20",
+      "capturedAt": 1794929957218,
+      "trustLevel": "low",
+      "contentHash": "09490e985dfd7dea",
+      "meta": {
+        "transcript": {
+          "file": "C:\\Users\\<用户名>\\OneDrive\\文档\\deepseek-harness\\default-workspace\\系列素材\\BV17zJo6rEdX-ai-zh-plain.txt",
+          "sha256": "09490e985dfd7dea",
+          "sentences": 176
+        }
+      }
+    }
+  ],
+  "claims": [
+    {
+      "id": "c-BV17zJo6rEdX-s6",
+      "text": "之所以报仇点到为止不是因为女主心软而是舍不得核销优质生息资产只要仇人活着自己的受害者身份就永远有效",
+      "source": {
+        "kind": "web",
+        "ref": "BV17zJo6rEdX"
+      },
+      "sourceRefs": [
+        "src_7d6a8760"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "src_7d6a8760"
+      },
+      "stance": "asserts",
+      "scope": "",
+      "status": "proposed",
+      "approval": null,
+      "confidence": 0.5,
+      "contextScope": [],
+      "memoryRefs": []
+    },
+    {
+      "id": "c-BV17zJo6rEdX-s9",
+      "text": "也不是因为剧情故意要虐而是为了给女主画债只要恩人活着女主的恩情债就永远挂在财务报表上",
+      "source": {
+        "kind": "web",
+        "ref": "BV17zJo6rEdX"
+      },
+      "sourceRefs": [
+        "src_7d6a8760"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "src_7d6a8760"
+      },
+      "stance": "asserts",
+      "scope": "",
+      "status": "proposed",
+      "approval": null,
+      "confidence": 0.5,
+      "contextScope": [],
+      "memoryRefs": []
+    },
+    {
+      "id": "c-BV17zJo6rEdX-s32",
+      "text": "所以你也就不难理解为什么那么多女人被渣男吃得死死的他们本质上不是离不开渣男本人而是舍不得那笔账面富贵",
+      "source": {
+        "kind": "web",
+        "ref": "BV17zJo6rEdX"
+      },
+      "sourceRefs": [
+        "src_7d6a8760"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "src_7d6a8760"
+      },
+      "stance": "asserts",
+      "scope": "",
+      "status": "proposed",
+      "approval": null,
+      "confidence": 0.5,
+      "contextScope": [],
+      "memoryRefs": []
+    },
+    {
+      "id": "c-BV17zJo6rEdX-s78",
+      "text": "你个带把儿的敢同样讲配得感那你就是普信男直接断了你对等反制的念想虽然另一边是95%的集美",
+      "source": {
+        "kind": "web",
+        "ref": "BV17zJo6rEdX"
+      },
+      "sourceRefs": [
+        "src_7d6a8760"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "src_7d6a8760"
+      },
+      "stance": "asserts",
+      "scope": "",
+      "status": "proposed",
+      "approval": null,
+      "confidence": 0.5,
+      "contextScope": [],
+      "memoryRefs": []
+    },
+    {
+      "id": "c-BV17zJo6rEdX-s79",
+      "text": "颜值在前5%但是那能一样吗不好意思话语权在手就是可以为所欲为至此永久不能销账在规则上已经达成",
+      "source": {
+        "kind": "web",
+        "ref": "BV17zJo6rEdX"
+      },
+      "sourceRefs": [
+        "src_7d6a8760"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "src_7d6a8760"
+      },
+      "stance": "asserts",
+      "scope": "",
+      "status": "proposed",
+      "approval": null,
+      "confidence": 0.5,
+      "contextScope": [],
+      "memoryRefs": []
+    },
+    {
+      "id": "c-BV17zJo6rEdX-s104",
+      "text": "实则就是为了靠道德来套利道德在他们手里从来不是信条而是拿捏他人的舆论工具别看他们今天挤出两滴鳄鱼的眼泪卖惨",
+      "source": {
+        "kind": "web",
+        "ref": "BV17zJo6rEdX"
+      },
+      "sourceRefs": [
+        "src_7d6a8760"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "src_7d6a8760"
+      },
+      "stance": "asserts",
+      "scope": "",
+      "status": "proposed",
+      "approval": null,
+      "confidence": 0.5,
+      "contextScope": [],
+      "memoryRefs": []
+    },
+    {
+      "id": "c-BV17zJo6rEdX-s109",
+      "text": "很多时候一样东西的价值并不取决于其真实性而是是否有人相信只要还有人在乎道德那道德制高点就真的有用",
+      "source": {
+        "kind": "web",
+        "ref": "BV17zJo6rEdX"
+      },
+      "sourceRefs": [
+        "src_7d6a8760"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "src_7d6a8760"
+      },
+      "stance": "asserts",
+      "scope": "",
+      "status": "proposed",
+      "approval": null,
+      "confidence": 0.5,
+      "contextScope": [],
+      "memoryRefs": []
+    }
+  ],
+  "evidence": [
+    {
+      "id": "e-BV17zJo6rEdX-s6",
+      "claimId": "c-BV17zJo6rEdX-s6",
+      "kind": "web",
+      "ref": "BV17zJo6rEdX",
+      "sourceRef": "src_7d6a8760",
+      "locator": "字幕 第23–28句",
+      "excerpt": "之所以报仇点到为止不是因为女主心软而是舍不得核销优质生息资产只要仇人活着自己的受害者身份就永远有效",
+      "contentHash": "09490e985dfd7dea"
+    },
+    {
+      "id": "e-BV17zJo6rEdX-s9",
+      "claimId": "c-BV17zJo6rEdX-s9",
+      "kind": "web",
+      "ref": "BV17zJo6rEdX",
+      "sourceRef": "src_7d6a8760",
+      "locator": "字幕 第39–42句",
+      "excerpt": "也不是因为剧情故意要虐而是为了给女主画债只要恩人活着女主的恩情债就永远挂在财务报表上",
+      "contentHash": "09490e985dfd7dea"
+    },
+    {
+      "id": "e-BV17zJo6rEdX-s32",
+      "claimId": "c-BV17zJo6rEdX-s32",
+      "kind": "web",
+      "ref": "BV17zJo6rEdX",
+      "sourceRef": "src_7d6a8760",
+      "locator": "字幕 第133–136句",
+      "excerpt": "所以你也就不难理解为什么那么多女人被渣男吃得死死的他们本质上不是离不开渣男本人而是舍不得那笔账面富贵",
+      "contentHash": "09490e985dfd7dea"
+    },
+    {
+      "id": "e-BV17zJo6rEdX-s78",
+      "claimId": "c-BV17zJo6rEdX-s78",
+      "kind": "web",
+      "ref": "BV17zJo6rEdX",
+      "sourceRef": "src_7d6a8760",
+      "locator": "字幕 第316–320句",
+      "excerpt": "你个带把儿的敢同样讲配得感那你就是普信男直接断了你对等反制的念想虽然另一边是95%的集美",
+      "contentHash": "09490e985dfd7dea"
+    },
+    {
+      "id": "e-BV17zJo6rEdX-s79",
+      "claimId": "c-BV17zJo6rEdX-s79",
+      "kind": "web",
+      "ref": "BV17zJo6rEdX",
+      "sourceRef": "src_7d6a8760",
+      "locator": "字幕 第321–327句",
+      "excerpt": "颜值在前5%但是那能一样吗不好意思话语权在手就是可以为所欲为至此永久不能销账在规则上已经达成",
+      "contentHash": "09490e985dfd7dea"
+    },
+    {
+      "id": "e-BV17zJo6rEdX-s104",
+      "claimId": "c-BV17zJo6rEdX-s104",
+      "kind": "web",
+      "ref": "BV17zJo6rEdX",
+      "sourceRef": "src_7d6a8760",
+      "locator": "字幕 第431–434句",
+      "excerpt": "实则就是为了靠道德来套利道德在他们手里从来不是信条而是拿捏他人的舆论工具别看他们今天挤出两滴鳄鱼的眼泪卖惨",
+      "contentHash": "09490e985dfd7dea"
+    },
+    {
+      "id": "e-BV17zJo6rEdX-s109",
+      "claimId": "c-BV17zJo6rEdX-s109",
+      "kind": "web",
+      "ref": "BV17zJo6rEdX",
+      "sourceRef": "src_7d6a8760",
+      "locator": "字幕 第451–454句",
+      "excerpt": "很多时候一样东西的价值并不取决于其真实性而是是否有人相信只要还有人在乎道德那道德制高点就真的有用",
+      "contentHash": "09490e985dfd7dea"
+    }
+  ],
+  "relations": []
+}

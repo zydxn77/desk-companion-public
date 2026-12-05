@@ -1,0 +1,308 @@
+{
+  "package": "bili7-transcript-add2-2026-11-16",
+  "note": "六期正文里只有正文才有的硬信息。证据用「短语」定位到具体句，工具负责取原句。",
+  "claims": [
+    {
+      "id": "c-cf-3",
+      "text": "十四年共处分 720.5 万人：2024 年同比增四成到 88.9 万，2025 年 98.3 万。",
+      "source": {
+        "kind": "web",
+        "ref": "BV1DVHA62EpB"
+      },
+      "sourceRefs": [
+        "s-cf"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "s-cf"
+      },
+      "stance": "asserts",
+      "scope": "中国·反腐",
+      "confidence": 0.85
+    },
+    {
+      "id": "c-cf-4",
+      "text": "2018 年 3 月国家监察委员会成立，把监察部、国家预防腐败局与检察机关的反腐职责整合到一起。",
+      "source": {
+        "kind": "web",
+        "ref": "BV1DVHA62EpB"
+      },
+      "sourceRefs": [
+        "s-cf"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "s-cf"
+      },
+      "stance": "asserts",
+      "scope": "中国·反腐",
+      "confidence": 0.85
+    },
+    {
+      "id": "c-trust-3",
+      "text": "存续环节：境外信托收益不管分没分到手，每年都要申报，按 20% 缴——这是新规和过去最大的区别。",
+      "source": {
+        "kind": "web",
+        "ref": "BV1xNMk6EELX"
+      },
+      "sourceRefs": [
+        "s-trust"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "s-trust"
+      },
+      "stance": "asserts",
+      "scope": "中国·税制",
+      "confidence": 0.85
+    },
+    {
+      "id": "c-trust-4",
+      "text": "信托终止清算按 20% 缴；移民当天要做税收清算，即所谓离境税。",
+      "source": {
+        "kind": "web",
+        "ref": "BV1xNMk6EELX"
+      },
+      "sourceRefs": [
+        "s-trust"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "s-trust"
+      },
+      "stance": "asserts",
+      "scope": "中国·税制",
+      "confidence": 0.85
+    },
+    {
+      "id": "c-flex-3",
+      "text": "被动灵活是一种欺骗：它掩盖了劳动风险从企业转移到个人。",
+      "source": {
+        "kind": "web",
+        "ref": "BV12EhL6PEsy"
+      },
+      "sourceRefs": [
+        "s-flex"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "s-flex"
+      },
+      "stance": "asserts",
+      "scope": "分配·就业",
+      "confidence": 0.8
+    },
+    {
+      "id": "c-ss-3",
+      "text": "美国普通雇员与雇主各缴工资 6.2%（合计 12.4%），工资里还要单独扣 Medicare 医保税；很多人交了也用不上。",
+      "source": {
+        "kind": "web",
+        "ref": "BV1DTWw6UE1y"
+      },
+      "sourceRefs": [
+        "s-ss"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "s-ss"
+      },
+      "stance": "asserts",
+      "scope": "中美·社保",
+      "confidence": 0.85
+    },
+    {
+      "id": "c-ss-4",
+      "text": "中国灵活就业者参加职工养老按 20% 缴费；月入越低，600 元占收入比越高（月入 1000 时占 60%）。",
+      "source": {
+        "kind": "web",
+        "ref": "BV1DTWw6UE1y"
+      },
+      "sourceRefs": [
+        "s-ss"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "s-ss"
+      },
+      "stance": "asserts",
+      "scope": "中美·社保",
+      "confidence": 0.8
+    },
+    {
+      "id": "c-fr-3",
+      "text": "2024 年法国社会保护待遇支出占 GDP 的 31.9%；发完福利后贫困率仍达 15.4%（税前 22.3%）。",
+      "source": {
+        "kind": "web",
+        "ref": "BV1GTnK6sE4Y"
+      },
+      "sourceRefs": [
+        "s-fr"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "s-fr"
+      },
+      "stance": "asserts",
+      "scope": "法国·福利",
+      "confidence": 0.85
+    },
+    {
+      "id": "c-fr-4",
+      "text": "米其林 2024 年 11 月宣布关闭法国两座工厂、解雇 1240 人，但集团当年净利润仍有 19 亿欧元并分红——经营不善解释不了关厂。",
+      "source": {
+        "kind": "web",
+        "ref": "BV1GTnK6sE4Y"
+      },
+      "sourceRefs": [
+        "s-fr"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "s-fr"
+      },
+      "stance": "asserts",
+      "scope": "法国·分配",
+      "confidence": 0.85
+    },
+    {
+      "id": "c-an-3",
+      "text": "2025 年净亏损 420 亿美元里约 340 亿是融资工具估值变化的非现金会计费用，不等于一年烧掉 420 亿现金。",
+      "source": {
+        "kind": "web",
+        "ref": "BV1bqa164E5G"
+      },
+      "sourceRefs": [
+        "s-anthropic"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "s-anthropic"
+      },
+      "stance": "asserts",
+      "scope": "AI·资本",
+      "confidence": 0.85
+    },
+    {
+      "id": "c-an-4",
+      "text": "45 亿美元收入对应 2 万亿美元估值，差了 400 多倍。",
+      "source": {
+        "kind": "web",
+        "ref": "BV1bqa164E5G"
+      },
+      "sourceRefs": [
+        "s-anthropic"
+      ],
+      "attribution": {
+        "kind": "source",
+        "ref": "s-anthropic"
+      },
+      "stance": "asserts",
+      "scope": "AI·资本",
+      "confidence": 0.85
+    }
+  ],
+  "evidence": [
+    {
+      "claimId": "c-cf-3",
+      "find": "一共处分了720.5万人"
+    },
+    {
+      "claimId": "c-cf-4",
+      "find": "国家监察委员会成立"
+    },
+    {
+      "claimId": "c-trust-3",
+      "find": "不管分还是没有分到你的手上"
+    },
+    {
+      "claimId": "c-trust-4",
+      "find": "这就是所谓的离境税"
+    },
+    {
+      "claimId": "c-flex-3",
+      "find": "掩盖了劳动风险从企业转移到个人的这个过程"
+    },
+    {
+      "claimId": "c-ss-3",
+      "find": "合计是12.4%"
+    },
+    {
+      "claimId": "c-ss-4",
+      "find": "缴费600块就占我收入的30%"
+    },
+    {
+      "claimId": "c-fr-3",
+      "find": "相当于GDP的31.9%"
+    },
+    {
+      "claimId": "c-fr-4",
+      "find": "解雇了1240名员工"
+    },
+    {
+      "claimId": "c-an-3",
+      "find": "非现金会计费用"
+    },
+    {
+      "claimId": "c-an-4",
+      "find": "差了400多倍"
+    },
+    {
+      "claimId": "c-ss-4",
+      "find": "缴费比例一般是按照20%"
+    },
+    {
+      "claimId": "c-cf-3",
+      "find": "2024年被处理的人数突然暴增了四成"
+    }
+  ],
+  "relations": [
+    {
+      "id": "r-cf-stat",
+      "from": "c-cf-3",
+      "to": "c-cf-1",
+      "type": "SUPPORTS",
+      "scopeNote": "十四年统计支撑「持续性」",
+      "confidence": 0.7
+    },
+    {
+      "id": "r-cf-reform",
+      "from": "c-cf-4",
+      "to": "c-cf-1",
+      "type": "SUPPORTS",
+      "scopeNote": "机构改革是持续性的制度基础",
+      "confidence": 0.7
+    },
+    {
+      "id": "r-trust-cont",
+      "from": "c-trust-3",
+      "to": "c-trust-1",
+      "type": "SUPPORTS",
+      "scopeNote": "存续环节是四道墙之一",
+      "confidence": 0.7
+    },
+    {
+      "id": "r-ss-us",
+      "from": "c-ss-3",
+      "to": "c-ss-2",
+      "type": "SUPPORTS",
+      "scopeNote": "美国侧的缴费与医保细节",
+      "confidence": 0.7
+    },
+    {
+      "id": "r-fr-gdp",
+      "from": "c-fr-3",
+      "to": "c-fr-1",
+      "type": "SUPPORTS",
+      "scopeNote": "福利高与不满并存的数据",
+      "confidence": 0.7
+    },
+    {
+      "id": "r-an-cash",
+      "from": "c-an-3",
+      "to": "c-an-2",
+      "type": "SUPPORTS",
+      "scopeNote": "把亏损口径讲清",
+      "confidence": 0.7
+    }
+  ]
+}

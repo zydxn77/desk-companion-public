@@ -1,0 +1,17 @@
+✅ 白名单私聊：收到并回 send_private_msg
+✅ 白名单外的人：不回
+✅ 群里没 @ 她：不回
+✅ 群里 @ 了她、但群对话开关是关的：不回
+✅ 打开群对话后，@ 了她：回 group
+✅ 群 @ 兼容多种格式：data.user_id / data.id / 数字 qq / CQ 字符串
+✅ 主动消息：sendText 能直接发出去
+✅ send_qq 工具：群号|内容 走直连发到群（不经 AstrBot）
+✅ send_qq 工具：单群省略群号 → 发到那个群，不再反问
+✅ 发语音：sendVoice 发 OneBot record 段，本地路径转 file URI
+✅ 发语音：会话格式不对时明确拒绝
+✅ 图片：下载到 data/images 并把路径交给大脑
+✅ 去重：同一个 message_id 只回一次
+✅ 限流：一分钟超过 ratePerMinute 的消息被丢掉
+✅ 不限流：ratePerMinute=0 时连续消息全放行
+
+15/15 通过

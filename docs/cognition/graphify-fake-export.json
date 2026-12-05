@@ -1,0 +1,163 @@
+{
+  "graph": "fake-graphify-export-2026-11-16",
+  "note": "假设的 Graphify 导出形状（实体-关系）。真导出格式未验，接线时只换读取器，不动这一层映射。",
+  "entities": [
+    {
+      "id": "v1",
+      "kind": "video",
+      "label": "AI的副作用，把学生变成末人",
+      "ref": "BV1z1YV6REDU",
+      "props": {
+        "publishedAt": "2026-09-11"
+      }
+    },
+    {
+      "id": "v2",
+      "kind": "video",
+      "label": "Anthropic上市文件泄露，2万亿估值怎么算？",
+      "ref": "BV1bqa164E5G",
+      "props": {
+        "publishedAt": "2026-10-02"
+      }
+    },
+    {
+      "id": "p1",
+      "kind": "person",
+      "label": "内部看美国"
+    },
+    {
+      "id": "t1",
+      "kind": "topic",
+      "label": "AI·教育"
+    },
+    {
+      "id": "t2",
+      "kind": "topic",
+      "label": "AI·资本"
+    },
+    {
+      "id": "s1",
+      "kind": "statement",
+      "label": "AI 的副作用不在机器犯错，而在把思考的哪一部分交给了它。",
+      "props": {
+        "stance": "asserts",
+        "confidence": 0.85
+      }
+    },
+    {
+      "id": "s2",
+      "kind": "statement",
+      "label": "PISA 里不用生成式 AI 的学生科学 509 分、每天用的 481 分。",
+      "props": {
+        "confidence": 0.85
+      }
+    },
+    {
+      "id": "s3",
+      "kind": "statement",
+      "label": "AI 降低了监督门槛，真问题是谁在用工具。",
+      "props": {
+        "confidence": 0.8
+      }
+    },
+    {
+      "id": "x9",
+      "kind": "song",
+      "label": "一个不该被映射的实体"
+    }
+  ],
+  "relations": [
+    {
+      "id": "e1",
+      "from": "s1",
+      "to": "v1",
+      "type": "SAID_IN"
+    },
+    {
+      "id": "e2",
+      "from": "s2",
+      "to": "v1",
+      "type": "SAID_IN"
+    },
+    {
+      "id": "e3",
+      "from": "s3",
+      "to": "v1",
+      "type": "SAID_IN"
+    },
+    {
+      "id": "e4",
+      "from": "s1",
+      "to": "t1",
+      "type": "ABOUT"
+    },
+    {
+      "id": "e5",
+      "from": "s2",
+      "to": "t1",
+      "type": "ABOUT"
+    },
+    {
+      "id": "e6",
+      "from": "s3",
+      "to": "t1",
+      "type": "ABOUT"
+    },
+    {
+      "id": "e7",
+      "from": "v1",
+      "to": "p1",
+      "type": "AUTHORED_BY"
+    },
+    {
+      "id": "e8",
+      "from": "v2",
+      "to": "p1",
+      "type": "AUTHORED_BY"
+    },
+    {
+      "id": "e9",
+      "from": "s2",
+      "to": "s1",
+      "type": "SUPPORTS"
+    },
+    {
+      "id": "e10",
+      "from": "s3",
+      "to": "s1",
+      "type": "OPPOSES"
+    },
+    {
+      "id": "e11",
+      "from": "s2",
+      "to": "v1",
+      "type": "EVIDENCE",
+      "props": {
+        "locator": "字幕 第3句",
+        "excerpt": "那经合组织最新的PISA报告发现了一个非常重要的研究结果"
+      }
+    },
+    {
+      "id": "e12",
+      "from": "s1",
+      "to": "v1",
+      "type": "EVIDENCE",
+      "props": {
+        "locator": "字幕 第11句",
+        "excerpt": "不是用不用AI,而是AI是在替你思考,还是在帮助你思考"
+      }
+    },
+    {
+      "id": "e13",
+      "from": "v1",
+      "to": "t1",
+      "type": "IN_TOPIC"
+    },
+    {
+      "id": "e14",
+      "from": "v1",
+      "to": "v2",
+      "type": "MENTIONS"
+    }
+  ]
+}

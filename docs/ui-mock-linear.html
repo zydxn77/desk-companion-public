@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>Linear 风格示意</title>
+<style>
+  @charset "UTF-8";
+  :root {
+    --bg: #08090a;
+    --panel: #111214;
+    --panel-2: #0e0f11;
+    --line: #23252a;
+    --line-soft: #1a1c20;
+    --ink: #f7f8f8;
+    --ink-2: #c9ccd1;
+    --mute: #8a8f98;
+    --mute-2: #62666d;
+    --accent: #5e6ad2;
+    --accent-soft: rgba(94, 106, 210, .16);
+    --ok: #4cb782;
+    --warn: #f2c94c;
+    --radius: 10px;
+    --radius-s: 7px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: radial-gradient(1200px 700px at 70% 10%, #14161a 0%, var(--bg) 60%);
+    color: var(--ink); font: 13px/1.55 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    display: flex; align-items: flex-start; justify-content: center; gap: 24px; padding: 48px;
+  }
+  .wrap { display: flex; gap: 24px; align-items: flex-start; }
+  .panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 16px 40px rgba(0,0,0,.55);
+  }
+  .head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line-soft); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(76,183,130,.12); }
+  .title { font-size: 13px; font-weight: 600; letter-spacing: .1px; }
+  .sub { margin-left: auto; font-size: 11px; color: var(--mute-2); font-variant-numeric: tabular-nums; }
+  .badge { font-size: 11px; color: var(--mute); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+
+  /* 信息面板 */
+  .card { width: 320px; }
+  .rows { padding: 6px 14px 10px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line-soft); }
+  .row:last-child { border-bottom: 0; }
+  .k { color: var(--mute); font-size: 12px; }
+  .v { color: var(--ink-2); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .v.ok { color: var(--ok); }
+  .v.dim { color: var(--mute-2); }
+  .memo { margin: 2px 14px 12px; padding: 8px 10px; border: 1px solid var(--line-soft); border-radius: var(--radius-s); color: var(--mute); font-size: 12px; }
+  .memo b { color: var(--mute-2); font-weight: 500; margin-right: 6px; }
+  .foot { display: flex; align-items: center; justify-content: space-between; padding: 0 14px 12px; color: var(--mute-2); font-size: 11px; }
+  .fab { background: var(--accent); color: #fff; border: 0; border-radius: 999px; padding: 5px 12px; font-size: 12px; }
+
+  /* 对话面板 */
+  .chat { width: 360px; display: flex; flex-direction: column; }
+  .log { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 82%; padding: 8px 11px; border-radius: 9px; font-size: 12.5px; line-height: 1.6; }
+  .msg.me { align-self: flex-end; background: var(--accent-soft); border: 1px solid rgba(94,106,210,.28); }
+  .msg.her { align-self: flex-start; background: #17191d; border: 1px solid var(--line-soft); color: var(--ink-2); }
+  .say { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--line-soft); }
+  .field { flex: 1; height: 32px; border-radius: var(--radius-s); border: 1px solid var(--line); background: #0c0d0f; color: var(--mute); font-size: 12px; padding: 0 10px; display: flex; align-items: center; }
+  .btn { height: 32px; padding: 0 14px; border-radius: var(--radius-s); border: 1px solid var(--line); background: transparent; color: var(--ink-2); font-size: 12px; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* 播放面板 */
+  .media { width: 360px; }
+  .mbody { padding: 10px 14px 14px; }
+  .mtop { display: flex; align-items: center; gap: 8px; }
+  .kind { font-size: 10.5px; color: var(--accent); border: 1px solid rgba(94,106,210,.35); border-radius: 5px; padding: 0 6px; }
+  .song { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--ink-2); }
+  .app { font-size: 11px; color: var(--mute-2); }
+  .bar { height: 3px; border-radius: 999px; background: #1b1d21; margin: 10px 0 6px; position: relative; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 38%; background: var(--accent); border-radius: 999px; }
+  .time { display: flex; justify-content: space-between; font-size: 11px; color: var(--mute-2); font-variant-numeric: tabular-nums; }
+  .ctl { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .icon { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--ink-2); font-size: 12px; }
+  .vol { flex: 1; height: 3px; background: #1b1d21; border-radius: 999px; position: relative; }
+  .vol i { position: absolute; left: 0; top: 0; bottom: 0; width: 65%; background: var(--mute); border-radius: 999px; }
+  .hint { margin-top: 18px; color: var(--mute-2); font-size: 11px; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- 信息面板 -->
+    <section class="panel card">
+      <div class="head"><span class="dot"></span><span class="title">灵溪</span><span class="sub">13:05:39</span></div>
+      <div class="rows">
+        <div class="row"><span class="k">大脑 / 模型</span><span class="v">doubao-seed-2-1-lite</span></div>
+        <div class="row"><span class="k">语音</span><span class="v ok">GSVI · 9881</span></div>
+        <div class="row"><span class="k">QQ</span><span class="v">AstrBot · 已接</span></div>
+        <div class="row"><span class="k">桌面权限</span><span class="v ok">开</span></div>
+        <div class="row"><span class="k">今日回话</span><span class="v">4 次</span></div>
+        <div class="row"><span class="k">余额</span><span class="v">¥12.34 · 今 ¥0.02</span></div>
+        <div class="row"><span class="k">最近一次动作</span><span class="v dim">打开记事本</span></div>
+      </div>
+      <div class="memo"><b>便笺</b>换新 sim 卡；车子年检；出清烟草…</div>
+      <div class="foot"><span>中枢：在线</span><button class="fab">跟她说</button></div>
+    </section>
+
+    <!-- 对话面板 -->
+    <section class="panel chat">
+      <div class="head"><span class="title">跟灵溪说话</span><span class="badge">Enter 发送</span><span class="sub">×</span></div>
+      <div class="log">
+        <div class="msg me">把播放面板的进度条加回来</div>
+        <div class="msg her">……加好了。拖进度会跳，音量按应用调。</div>
+        <div class="msg me">顺手把信息面板的重复项删掉</div>
+        <div class="msg her">删了。中枢连接、记忆条数、目标数都不再占行。</div>
+      </div>
+      <div class="say"><div class="field">跟她说一句…</div><button class="btn">圈选</button><button class="btn primary">发送</button></div>
+    </section>
+
+    <!-- 播放面板 -->
+    <section class="panel media">
+      <div class="head"><span class="dot" style="background:var(--accent);box-shadow:0 0 0 3px rgba(94,106,210,.15)"></span><span class="title">正在放</span><span class="sub">×</span></div>
+      <div class="mbody">
+        <div class="mtop"><span class="kind">视频</span><span class="song">顶级情绪演出！用 Fish Audio 的最新开源 TTS 为 GAL 配音</span><span class="app">MSEdge</span></div>
+        <div class="bar"><i></i></div>
+        <div class="time"><span>1:34</span><span>4:03</span></div>
+        <div class="ctl"><button class="icon">⏮</button><button class="icon">⏸</button><button class="icon">⏭</button><div class="vol"><i></i></div></div>
+      </div>
+    </section>
+  </div>
+  <div class="hint">Linear 风格示意：近黑底、1px 细边、靛蓝强调色、小圆角、紧凑行距；不是最终像素，看方向。</div>
+</body>
+</html>

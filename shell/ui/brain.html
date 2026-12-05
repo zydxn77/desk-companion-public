@@ -1,0 +1,2645 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>脑内工作流 · 运行状态星图</title>
+<style>
+  /* 全屏 Canvas 2D 画布：滚轮缩放、拖拽平移、双击复位。
+     用户 2026-11-28 明确要求循环动画，覆盖 DESIGN.md:80 的默认「不跑帧动画」约束；
+     高亮的 transition 语义保留在绘制层的逐帧衰减里。数据仍只读 health.json。
+     2026-11-30 20:13 用户要求回到纯平面 2D：不做 3D、也不做伪 3D，轨道是扁平椭圆共面排布，
+     无 WebGL、无透视除法、无近大远小/深度遮挡。保留面板/数值/滑块/暂停/保存/无限画布等交互。 */
+  :root {
+    --panel-font-scale:1; --ink:#e9f2f7; --mute:#93a7b8; --dim:#617484; --glow:#8fd0ff;
+    --violet:#b89cff; --amber:#ffd479; --ok:#7fd8a8; --bad:#ff8f8f; --off:#6b7a88;
+  }
+  * { box-sizing:border-box; }
+  html,body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; }
+  body {
+    background:#03060b; color:var(--ink); user-select:none;
+    font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; font-size: calc(12px * var(--panel-font-scale, 1)); line-height: 1.5;
+  }
+  /* 纯平面 2D：单画布铺满，所有轨道/星体/太阳/粒子都画在这一层，无额外 WebGL 层。 */
+  #sky { position:absolute; inset:0; width:100%; height:100%; display:block; cursor:grab; touch-action:none; background:#03060b; }
+  #sky.dragging { cursor:grabbing; }
+  #sky.hit { cursor:default; }
+  header {
+    position:absolute; top:0; left:0; right:0; z-index:2;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    height:30px; padding:0 10px;
+    -webkit-app-region: drag; cursor:move;
+    background:linear-gradient(180deg, rgba(5,8,12,.92), rgba(5,8,12,0));
+  }
+  .brand { display:flex; align-items:baseline; gap:9px; min-width:0; }
+  h1 { margin:0; font-size: calc(12px * var(--panel-font-scale, 1)); font-weight:600; letter-spacing:.6px; color:var(--glow); white-space:nowrap; }
+  .kicker { color:var(--dim); font-size: calc(9px * var(--panel-font-scale, 1)); letter-spacing:.6px; white-space:nowrap; }
+  .head-right { display:flex; align-items:center; gap:8px; }
+  #hubDot { width:7px; height:7px; border-radius:50%; background:var(--off); box-shadow:0 0 7px currentColor; color:var(--off); }
+  #hubDot.on { background:var(--ok); color:var(--ok); }
+  #hubDot.warn { background:var(--amber); color:var(--amber); }
+  #hubDot.off { background:var(--bad); color:var(--bad); }
+  #brainClose {
+    -webkit-app-region: no-drag;
+    border:1px solid rgba(143,208,255,.2); background:rgba(5,8,12,.55); color:var(--mute);
+    border-radius:4px; width:19px; height:19px; line-height:1; cursor:default; padding:0;
+  }
+  #brainClose:hover { color:var(--ink); border-color:var(--glow); }
+  /* 2026-12-03 置顶按钮：跟其它面板右上角同款，开启态高亮 */
+  #brainTopBtn {
+    -webkit-app-region:no-drag; border:1px solid rgba(143,208,255,.3); background:rgba(5,8,12,.55);
+    color:var(--mute); border-radius:4px; height:19px; line-height:1; cursor:default; padding:0 7px; font-size: calc(11px * var(--panel-font-scale, 1));
+  }
+  #brainTopBtn:hover { color:var(--ink); border-color:var(--glow); }
+  #brainTopBtn.on { color:var(--ink); border-color:var(--glow); background:rgba(95,208,230,.2); }
+  /* 控制面板（2026-11-30 18:08 用户要求做成参考图那种青蓝行式面板）：拖把手移动，
+     点元素 tag 选中→动画高亮，右侧数值直接改；位置持久化、重置复原。 */
+  #speedBar {
+    --panel-scale:1;
+    position:absolute; left:10px; bottom:8px; z-index:2; width:344px;
+    max-height:calc(100% - 40px); overflow-y:auto;
+    display:flex; flex-direction:column; gap:6px;
+    padding:0 10px 9px;
+    border:1px solid rgba(74,176,214,.38); border-radius:8px;
+    background:linear-gradient(160deg, rgba(7,24,33,.95), rgba(4,12,20,.97));
+    box-shadow:inset 0 0 26px rgba(31,120,160,.09), 0 6px 26px rgba(0,0,0,.5);
+    color:var(--mute);
+    transform:scale(var(--panel-scale)); transform-origin:top left;
+    will-change:left, top, transform;
+    transition:transform .14s ease; /* 拖动时不过渡 left/top，否则跟手会明显卡顿 */
+  }
+  #speedBar.dragging { transition:none; }
+  #barHandle {
+    flex:0 0 auto; -webkit-app-region:no-drag; cursor:move;
+    display:flex; align-items:center; gap:8px;
+    height:24px; margin:0 -10px 0; padding:0 11px;
+    border-bottom:1px solid rgba(74,176,214,.3); border-radius:7px 7px 0 0;
+    background:linear-gradient(90deg, rgba(31,120,160,.22), transparent);
+    color:#7fe6ff; font-size: calc(10px * var(--panel-font-scale, 1)); font-weight:600; letter-spacing:1px; user-select:none;
+  }
+  .handleTitle { flex:0 0 auto; white-space:nowrap; }
+  .handleTools { margin-left:auto; display:flex; align-items:center; gap:4px; -webkit-app-region:no-drag; }
+  .handleTools * { -webkit-app-region:no-drag; }
+  .scaleBtn {
+    width:16px; height:16px; padding:0; line-height:14px;
+    border:1px solid rgba(74,176,214,.35); border-radius:3px;
+    background:rgba(11,32,44,.8); color:#7fe6ff; font:inherit; font-size: calc(11px * var(--panel-font-scale, 1)); cursor:default;
+  }
+  .scaleBtn:hover { border-color:rgba(95,208,230,.8); background:rgba(31,120,160,.25); }
+  .panelScaleInput { width:40px; }
+  #panelResizer {
+    position:absolute; right:1px; bottom:1px; width:15px; height:15px;
+    -webkit-app-region:no-drag; cursor:nwse-resize; z-index:1;
+    background:linear-gradient(135deg, transparent 46%, rgba(95,208,230,.75) 48%, rgba(95,208,230,.75) 54%, transparent 56%),
+               linear-gradient(135deg, transparent 68%, rgba(95,208,230,.55) 70%, rgba(95,208,230,.55) 76%, transparent 78%);
+  }
+  #panelResizer:hover { background-color:rgba(95,208,230,.12); }
+  #barHandle:hover { background:rgba(74,176,214,.14); }
+  #speedBar.floating { box-shadow:inset 0 0 26px rgba(31,120,160,.09), 0 10px 34px rgba(0,0,0,.62); }
+  /* 靠边缩放：拖到窗口四边后收成一条小把手，悬停展开；不动时只占边缘一小条。 */
+  #speedBar.collapsed { width:132px; }
+  #speedBar.collapsed .panelSect, #speedBar.collapsed #panelResizer, #speedBar.collapsed .handleTools { display:none; }
+  #speedBar.collapsed #barHandle { border-bottom:0; }
+  #speedBar.collapsed .handleTitle::after { content:' · 贴边'; color:var(--dim); font-weight:400; letter-spacing:.5px; }
+  #speedBar.docked { border-color:rgba(95,208,230,.55); box-shadow:0 0 14px rgba(95,208,230,.18), 0 6px 26px rgba(0,0,0,.55); }
+  .panelSect { border:1px solid rgba(74,176,214,.26); border-radius:5px; padding:6px 7px 7px; background:rgba(6,18,26,.5); }
+  .sectTitle {
+    display:flex; align-items:center; gap:6px; margin-bottom:6px;
+    font-size: calc(9px * var(--panel-font-scale, 1)); color:#5fd0e6; letter-spacing:1px;
+  }
+  .sectTitle::before { content:''; width:2px; height:9px; background:#5fd0e6; box-shadow:0 0 6px #5fd0e6; }
+  .sectHint { margin-left:auto; color:var(--dim); font-size: calc(8px * var(--panel-font-scale, 1)); letter-spacing:0; }
+  .tagWrap { display:flex; flex-wrap:wrap; gap:4px; }
+  .elemTag {
+    -webkit-app-region:no-drag; cursor:default;
+    border:1px solid rgba(74,176,214,.32); border-radius:4px;
+    background:rgba(11,32,44,.72); color:var(--mute);
+    font:inherit; font-size: calc(10px * var(--panel-font-scale, 1)); line-height:1.2; padding:3px 7px;
+    transition:background .12s, border-color .12s, color .12s;
+  }
+  .elemTag:hover { border-color:rgba(95,208,230,.7); color:#cfeeff; }
+  .elemTag.on {
+    border-color:#5fd0e6; color:#eafaff; background:rgba(95,208,230,.2);
+    box-shadow:0 0 9px rgba(95,208,230,.35), inset 0 0 6px rgba(95,208,230,.14);
+  }
+  .ctrlRow { display:flex; align-items:center; gap:8px; min-height:24px; }
+  .actionRow { gap:6px; margin-top:2px; }
+  .actionRow .actionBtn { flex:1 1 auto; padding:4px 6px; }
+  .ctrlGroup { flex:1 1 0; display:flex; align-items:center; gap:6px; min-width:0; }
+  .speedCap { flex:0 0 58px; font-size: calc(10px * var(--panel-font-scale, 1)); color:var(--dim); letter-spacing:.4px; white-space:nowrap; }
+  #speedRange, #zoomRange, .tiltRange {
+    flex:1 1 auto; min-width:28px; height:4px; margin:0; padding:0;
+    -webkit-appearance:none; appearance:none; outline:none; cursor:default; border-radius:4px;
+    background:linear-gradient(90deg, rgba(74,176,214,.75), rgba(74,176,214,.18));
+  }
+  #speedRange::-webkit-slider-thumb, #zoomRange::-webkit-slider-thumb, .tiltRange::-webkit-slider-thumb {
+    -webkit-appearance:none; appearance:none; width:11px; height:11px; border:0; border-radius:50%;
+    background:#7fe6ff; box-shadow:0 0 8px rgba(95,208,230,.9); cursor:default;
+  }
+  #speedRange::-moz-range-thumb, #zoomRange::-moz-range-thumb, .tiltRange::-moz-range-thumb {
+    width:11px; height:11px; border:0; border-radius:50%;
+    background:#7fe6ff; box-shadow:0 0 8px rgba(95,208,230,.9); cursor:default;
+  }
+  #speedRange::-moz-range-track, #zoomRange::-moz-range-track, .tiltRange::-moz-range-track {
+    height:4px; border-radius:4px;
+    background:linear-gradient(90deg, rgba(74,176,214,.75), rgba(74,176,214,.18));
+  }
+  /* 数值可直接键入：去掉 number 的上下箭头， hover/focus 才露底，平时像读数一样干净。 */
+  .numInput {
+    flex:0 0 auto; width:36px; min-width:0; padding:1px 2px; margin:0;
+    border:1px solid rgba(74,176,214,.2); outline:none; background:rgba(4,14,20,.6);
+    font:inherit; font-size: calc(10px * var(--panel-font-scale, 1)); color:#7fe6ff; font-weight:600; font-variant-numeric:tabular-nums;
+    text-align:right; cursor:text; -moz-appearance:textfield; border-radius:3px;
+  }
+  .numInput::-webkit-inner-spin-button, .numInput::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+  .numInput:hover, .numInput:focus { background:rgba(31,120,160,.2); border-color:rgba(95,208,230,.6); }
+  .numUnit { flex:0 0 auto; font-size: calc(10px * var(--panel-font-scale, 1)); color:var(--dim); }
+  .selName { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size: calc(10px * var(--panel-font-scale, 1)); color:#7fe6ff; }
+  .selSizeRange {
+    flex:1 1 auto; min-width:44px; height:4px; margin:0 2px; padding:0;
+    -webkit-appearance:none; appearance:none; outline:none; cursor:default; border-radius:4px;
+    background:linear-gradient(90deg, rgba(95,208,230,.8), rgba(95,208,230,.18));
+  }
+  .selSizeRange::-webkit-slider-thumb {
+    -webkit-appearance:none; appearance:none; width:11px; height:11px; border:0; border-radius:50%;
+    background:#7fe6ff; box-shadow:0 0 8px rgba(95,208,230,.9); cursor:default;
+  }
+  .selSizeRange::-moz-range-thumb {
+    width:11px; height:11px; border:0; border-radius:50%;
+    background:#7fe6ff; box-shadow:0 0 8px rgba(95,208,230,.9); cursor:default;
+  }
+  .selSizeRange::-moz-range-track { height:4px; border-radius:4px; background:linear-gradient(90deg, rgba(95,208,230,.8), rgba(95,208,230,.18)); }
+  .selSizeRange:disabled { opacity:.32; cursor:default; }
+  .selSizeInput { width:44px; text-align:right; }
+  .selSizeInput:disabled { opacity:.32; cursor:default; }
+  .actionBtn {
+    flex:0 0 auto; -webkit-app-region:no-drag;
+    border-radius:4px; font:inherit; font-size: calc(10px * var(--panel-font-scale, 1)); line-height:1; padding:4px 10px; cursor:default;
+  }
+  #saveBtn {
+    border:1px solid rgba(95,208,230,.5);
+    background:rgba(95,208,230,.12); color:#9ee9fb;
+  }
+  #resetBtn {
+    margin-left:auto; -webkit-app-region:no-drag;
+    border:1px solid rgba(127,216,168,.45);
+    background:rgba(127,216,168,.1); color:#a9e6c8;
+  }
+  #pauseBtn {
+    border:1px solid rgba(255,212,121,.45);
+    background:rgba(255,212,121,.1); color:#ffd479;
+  }
+  #saveBtn:hover { color:#eafaff; border-color:#7fe6ff; background:rgba(95,208,230,.24); }
+  #pauseBtn:hover { color:#eafaff; border-color:#ffd479; background:rgba(255,212,121,.22); }
+  #resetBtn:hover { color:#eafaff; border-color:#7fd8a8; background:rgba(127,216,168,.2); }
+  .actionBtn:active { transform:translateY(1px); }
+  /* 2026-12-04：页签「运行星图 / 架构图」。架构图是 archify 生成的自包含 HTML，
+     用 iframe 嵌进来，不另起窗口；切过去时隐藏控制面板、暂停星图动画省 CPU。 */
+  #viewTabs {
+    position:absolute; top:30px; left:10px; z-index:3;
+    display:flex; gap:5px; -webkit-app-region:no-drag;
+  }
+  .viewTab {
+    -webkit-app-region:no-drag; cursor:default;
+    border:1px solid rgba(74,176,214,.32); border-radius:5px;
+    background:rgba(5,12,20,.85); color:var(--mute);
+    padding:3px 10px; font:inherit; font-size: calc(11px * var(--panel-font-scale, 1));
+    line-height:1.4;
+  }
+  #archDiagBtn {
+    -webkit-app-region:no-drag; cursor:default; display:none;
+    border:1px solid rgba(184,156,255,.4); border-radius:5px;
+    background:rgba(30,16,48,.85); color:var(--violet);
+    padding:3px 10px; font:inherit; font-size: calc(11px * var(--panel-font-scale, 1));
+    line-height:1.4;
+  }
+  body[data-brain-view="arch"] #archDiagBtn,
+  body[data-brain-view="gallery"] #archDiagBtn { display:inline-block; }
+  #archDiagBtn:hover { color:#d6c6ff; border-color:var(--violet); }
+  /* 诊断报告是开发期可选文档，仓库里未跟踪；缺失时置灰，别让用户点了没反应。 */
+  #archDiagBtn:disabled {
+    opacity:.45; cursor:not-allowed; color:var(--mute);
+    border-color:rgba(120,120,140,.3); background:rgba(20,20,28,.7);
+  }
+  #archDiagBtn:disabled:hover { color:var(--mute); border-color:rgba(120,120,140,.3); }
+  .viewTab:hover { color:var(--ink); border-color:var(--glow); }
+  .viewTab.on {
+    color:var(--glow); border-color:var(--glow);
+    background:rgba(95,208,230,.18); box-shadow:0 0 10px rgba(143,208,255,.25);
+  }
+  #archView { position:absolute; inset:0; z-index:1; background:#050a12; }
+  /* 2026-12-04 实拍修：archify 自己带顶部标题栏+导出/诊断工具栏，
+     iframe 若从 inset:0 铺满会和我们的页签叠成一团。让出 header(30)+页签(~30) 的高度。 */
+  body[data-brain-view="arch"] #archView { top:60px; }
+  #archView[hidden] { display:none; }
+  #archFrame { width:100%; height:100%; border:0; background:#050a12; }
+  /* 2026-12-04：图库页 —— 一排类型按钮 + iframe，和架构图共用隐藏规则。 */
+  #galleryView { position:absolute; inset:0; top:60px; z-index:1; background:#050a12; }
+  #galleryView[hidden] { display:none; }
+  #galleryNav {
+    position:absolute; top:0; left:0; right:0; z-index:2; height:30px;
+    display:flex; gap:3px; align-items:center; padding:0 8px; overflow-x:auto;
+    background:rgba(5,12,20,.96); border-bottom:1px solid rgba(74,176,214,.2);
+    scrollbar-width:none; -webkit-app-region:no-drag;
+  }
+  #galleryNav::-webkit-scrollbar { display:none; }
+  .galBtn {
+    -webkit-app-region:no-drag; cursor:default; flex:0 0 auto;
+    border:1px solid rgba(74,176,214,.28); border-radius:4px;
+    background:rgba(5,12,20,.85); color:var(--mute);
+    padding:2px 8px; font:inherit; font-size: calc(10px * var(--panel-font-scale, 1));
+    line-height:1.4; white-space:nowrap;
+  }
+  .galBtn:hover { color:var(--ink); border-color:var(--glow); }
+  .galBtn.on { color:var(--glow); border-color:var(--glow); background:rgba(95,208,230,.18); }
+  #galleryFrame { position:absolute; top:30px; left:0; width:100%; height:calc(100% - 30px); border:0; background:#050a12; }
+  /* 架构图/图库页：星图画布/控制面板/浮动提示全部收起，只留 header 和页签。 */
+  body[data-brain-view="arch"] #sky,
+  body[data-brain-view="arch"] #speedBar,
+  body[data-brain-view="arch"] #selHint,
+  body[data-brain-view="gallery"] #sky,
+  body[data-brain-view="gallery"] #speedBar,
+  body[data-brain-view="gallery"] #selHint { display:none; }
+  @media (max-width: 560px) {
+    .kicker { display:none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">
+    <h1>脑内工作流</h1>
+    <span class="kicker">滚轮缩放 · 拖空白平移 · 双击选中 · Esc 取消 · 面板点选高亮</span>
+  </span>
+  <span class="head-right">
+    <span id="hubDot" aria-hidden="true"></span>
+    <button id="brainTopBtn" type="button" title="置顶：让星图压在其它窗口上面">置顶</button>
+    <button id="brainClose" type="button" aria-label="关闭">×</button>
+  </span>
+</header>
+<canvas id="sky" role="img" aria-label="灵溪 Agent 流程到脑区的深空神经网络画布"></canvas>
+<nav id="viewTabs" aria-label="星图视图切换">
+  <button class="viewTab on" type="button" data-view="live" aria-pressed="true">运行星图</button>
+  <button class="viewTab" type="button" data-view="arch" aria-pressed="false">架构图</button>
+  <button class="viewTab" type="button" data-view="gallery" aria-pressed="false">图库</button>
+  <button id="archDiagBtn" type="button" title="架构诊断 / 环形星图：70M，用系统浏览器另开，不拖慢面板">架构诊断 ↗</button>
+</nav>
+<div id="archView" hidden>
+  <iframe id="archFrame" title="桌面灵溪运行时架构图" loading="lazy"></iframe>
+</div>
+<div id="galleryView" hidden>
+  <div id="galleryNav" role="tablist" aria-label="灵溪图库切换"></div>
+  <iframe id="galleryFrame" title="灵溪架构图" loading="lazy"></iframe>
+</div>
+<div id="speedBar">
+  <div id="barHandle" role="button" aria-label="拖动移动控制面板">
+    <span class="handleTitle">⠿ 控制面板</span>
+    <span class="handleTools">
+      <button id="panelScaleDown" class="scaleBtn" type="button" aria-label="缩小控制面板">−</button>
+      <input id="panelScaleValue" class="numInput panelScaleInput" type="number" min="0.5" max="2" step="0.05" value="1" aria-label="控制面板缩放数值，可直接键入">
+      <span class="numUnit">×</span>
+      <button id="panelScaleUp" class="scaleBtn" type="button" aria-label="放大控制面板">＋</button>
+    </span>
+  </div>
+  <div class="panelSect" id="elemSect">
+    <div class="sectTitle">元素选择 <span class="sectHint">点选高亮 · 选中的可改数值</span></div>
+    <div class="tagWrap" id="elemTags">
+      <button class="elemTag" data-kind="sun" data-id="sun" type="button">中心太阳</button>
+      <button class="elemTag" data-kind="ring" data-id="ring" type="button">绿色闭环</button>
+      <button class="elemTag" data-kind="progress" data-id="progress" type="button">进度条</button>
+      <button class="elemTag" data-kind="step" data-id="1" type="button">步骤 1</button>
+      <button class="elemTag" data-kind="step" data-id="2" type="button">步骤 2</button>
+      <button class="elemTag" data-kind="step" data-id="3" type="button">步骤 3</button>
+      <button class="elemTag" data-kind="step" data-id="4" type="button">步骤 4</button>
+      <button class="elemTag" data-kind="step" data-id="5" type="button">步骤 5</button>
+      <button class="elemTag" data-kind="step" data-id="6" type="button">步骤 6</button>
+      <button class="elemTag" data-kind="step" data-id="7" type="button">步骤 7</button>
+      <button class="elemTag" data-kind="step" data-id="8" type="button">步骤 8</button>
+      <button class="elemTag" data-kind="step" data-id="9" type="button">步骤 9</button>
+      <button class="elemTag" data-kind="region" data-id="sensory" type="button">感觉皮层</button>
+      <button class="elemTag" data-kind="region" data-id="language" type="button">语言区</button>
+      <button class="elemTag" data-kind="region" data-id="memory" type="button">海马体</button>
+      <button class="elemTag" data-kind="region" data-id="motor" type="button">运动皮层</button>
+      <button class="elemTag" data-kind="region" data-id="affect" type="button">杏仁核</button>
+      <button class="elemTag" data-kind="region" data-id="brainstem" type="button">前额叶</button>
+      <button class="elemTag" data-kind="region" data-id="cingulate" type="button">扣带回</button>
+      <button class="elemTag" data-kind="adapter" data-id="browser" type="button">浏览器</button>
+      <button class="elemTag" data-kind="adapter" data-id="audio" type="button">音频</button>
+      <button class="elemTag" data-kind="adapter" data-id="weather" type="button">天气</button>
+      <button class="elemTag" data-kind="adapter" data-id="qq" type="button">QQ</button>
+      <button class="elemTag" data-kind="adapter" data-id="tts" type="button">语音</button>
+      <button class="elemTag" data-kind="adapter" data-id="wechat" type="button">微信</button>
+      <button class="elemTag" data-kind="adapter" data-id="brain" type="button">大脑</button>
+      <button class="elemTag" data-kind="adapter" data-id="exec" type="button">执行器</button>
+      <button class="elemTag" data-kind="adapter" data-id="astrbot" type="button">AstrBot</button>
+      <button class="elemTag" data-kind="adapter" data-id="napcat" type="button">NapCat</button>
+      <button class="elemTag" data-kind="orbit" data-id="0" type="button">内轨</button>
+      <button class="elemTag" data-kind="orbit" data-id="1" type="button">中轨</button>
+      <button class="elemTag" data-kind="orbit" data-id="2" type="button">外轨</button>
+      <button class="elemTag" data-kind="orbit" data-id="3" type="button">适配轨</button>
+    </div>
+    <div class="ctrlRow" style="margin-top:6px">
+      <span class="ctrlGroup">
+        <span id="selName" class="selName">点上方选项或双击画布元素</span>
+        <input id="selSizeRange" class="selSizeRange" type="range" min="0.05" max="5" step="0.01" value="1" aria-label="选中元素大小滑块" disabled>
+        <input id="selSizeValue" class="numInput selSizeInput" type="number" step="any" value="1" aria-label="选中元素大小倍率，可直接键入任意数值" disabled>
+        <span class="numUnit">×</span>
+      </span>
+    </div>
+  </div>
+  <div class="panelSect" id="paramSect">
+    <div class="sectTitle">全局参数 <span class="sectHint">滑块或键入数值</span></div>
+    <div class="ctrlRow">
+      <span class="ctrlGroup">
+        <span class="speedCap">运行速度</span>
+        <input id="speedRange" type="range" min="0.25" max="3" step="0.05" value="1" aria-label="动画运行速度">
+        <input id="speedValue" class="numInput" type="number" step="any" value="1" aria-label="运行速度倍率，可直接键入任意正数，不限制上限">
+        <span class="numUnit">×</span>
+      </span>
+    </div>
+    <div class="ctrlRow">
+      <span class="ctrlGroup">
+        <span class="speedCap">画面缩放</span>
+        <input id="zoomRange" type="range" min="0.5" max="2" step="0.05" value="1" aria-label="画面缩放">
+        <input id="zoomValue" class="numInput" type="number" step="any" value="1" aria-label="画面缩放倍率，可直接键入任意正数，不限制上限">
+        <span class="numUnit">×</span>
+      </span>
+    </div>
+    <div class="ctrlRow">
+      <span class="ctrlGroup">
+        <span class="speedCap" data-orbit="0">内轨</span>
+        <input id="tiltRange0" class="tiltRange" type="range" min="-90" max="90" step="1" value="-16" aria-label="内轨道偏转角度">
+        <input id="tiltValue0" class="tiltValue numInput" type="number" min="-90" max="90" step="1" value="-16" aria-label="内轨道偏转角度数值，可直接键入">
+        <span class="numUnit">°</span>
+      </span>
+    </div>
+    <div class="ctrlRow">
+      <span class="ctrlGroup">
+        <span class="speedCap" data-orbit="1">中轨</span>
+        <input id="tiltRange1" class="tiltRange" type="range" min="-90" max="90" step="1" value="-16" aria-label="中轨道偏转角度">
+        <input id="tiltValue1" class="tiltValue numInput" type="number" min="-90" max="90" step="1" value="-16" aria-label="中轨道偏转角度数值，可直接键入">
+        <span class="numUnit">°</span>
+      </span>
+    </div>
+    <div class="ctrlRow">
+      <span class="ctrlGroup">
+        <span class="speedCap" data-orbit="2">外轨</span>
+        <input id="tiltRange2" class="tiltRange" type="range" min="-90" max="90" step="1" value="-16" aria-label="外轨道偏转角度">
+        <input id="tiltValue2" class="tiltValue numInput" type="number" min="-90" max="90" step="1" value="-16" aria-label="外轨道偏转角度数值，可直接键入">
+        <span class="numUnit">°</span>
+      </span>
+    </div>
+    <div class="ctrlRow">
+      <span class="ctrlGroup">
+        <span class="speedCap" data-orbit="3">适配轨</span>
+        <input id="tiltRange3" class="tiltRange" type="range" min="-90" max="90" step="1" value="-16" aria-label="适配器轨道偏转角度">
+        <input id="tiltValue3" class="tiltValue numInput" type="number" min="-90" max="90" step="1" value="-16" aria-label="适配器轨道偏转角度数值，可直接键入">
+        <span class="numUnit">°</span>
+      </span>
+    </div>
+    <div class="ctrlRow">
+      <span class="ctrlGroup">
+        <span class="speedCap" data-orbit="ring">星环</span>
+        <input id="ringTiltRange" class="tiltRange" type="range" min="-180" max="180" step="1" value="0" aria-label="九步星环整体旋转角度，双击归零">
+        <input id="ringTiltValue" class="numInput" type="number" min="-180" max="180" step="1" value="0" aria-label="九步星环旋转角度数值，可直接键入">
+        <span class="numUnit">°</span>
+      </span>
+    </div>
+    <div class="ctrlRow">
+      <span class="ctrlGroup">
+        <span class="speedCap">记忆流星</span>
+        <span id="memPoolCount" class="selName" title="星体从记忆池随机生成，不显示名字">记忆池 — 条</span>
+      </span>
+    </div>
+    <div class="ctrlRow actionRow">
+      <button id="saveBtn" class="actionBtn" type="button" aria-label="保存当前所有设置">保存当前设置</button>
+      <button id="pauseBtn" class="actionBtn" type="button" aria-label="暂停或继续动画">暂停动画</button>
+      <button id="resetBtn" class="actionBtn" type="button" aria-label="恢复所有参数默认值">重置</button>
+    </div>
+  </div>
+  <div id="panelResizer" role="button" aria-label="拖动缩放控制面板"></div>
+</div>
+<script>
+(function () {
+  'use strict';
+  // 2026-12-03 21:00：字号只放大文字。本页是独立 HTML，不走 app.js，自己读档 + 听广播。
+  const applyFontScale = (z) => {
+    const n = Number(z);
+    if (Number.isFinite(n) && n >= 1 && n <= 1.5) document.documentElement.style.setProperty('--panel-font-scale', String(n));
+  };
+  window.desk?.getPanelFont?.().then(applyFontScale).catch(() => {});
+  window.desk?.onPanelFont?.(applyFontScale);
+  // health.json 只有每适配器 session/metric/actions/streams 计数 + 在线态，没有 token/置信度/纠错事件。
+  const REGIONS = {
+    sensory:   { label: '感觉皮层', sources: ['audio', 'browser', 'weather'], field: 'metric' },
+    language:  { label: '语言区', sources: ['qq', 'tts', 'brain'], field: 'metric' },
+    memory:    { label: '海马体', sources: ['brain'], field: 'metric' },
+    motor:     { label: '运动皮层 / 小脑', sources: ['exec'], field: 'actions' },
+    affect:    { label: '杏仁核', sources: [], field: null },
+    brainstem: { label: '前额叶', sources: ['brain'], field: 'metric' },
+    cingulate: { label: '扣带回', sources: ['brain'], field: 'metric' },
+  };
+  const POS = {
+    sensory: [100, 100], brainstem: [240, 62], cingulate: [456, 62], language: [596, 100],
+    memory: [100, 310], affect: [240, 370], motor: [596, 310],
+  };
+  const HOME = {
+    hub: ['brainstem'], audio: ['sensory'], browser: ['sensory', 'motor'], weather: ['sensory'],
+    qq: ['language'], tts: ['language'], brain: ['brainstem', 'memory', 'cingulate', 'language'], exec: ['motor'],
+    wechat: ['language'], // 2026-11-30 补齐：health.json 实际有 wechat，旧 HOME 漏了它
+    // 2026-12-01：外部节点——AstrBot 插件台 / NapCat QQ 协议端，都挂在 QQ 语言一路
+    astrbot: ['language'], napcat: ['language'],
+  };
+  // 适配器星体（2026-11-30 22:0x 用户改主意：「把适配器也做成绕太阳中心的星体，适配轨道」）：
+  // 8 个适配器脱离脑区卫星身份，改走第 4 条专属轨道，绕中心太阳公转，带中文名 + 在线状态色；
+  // 可从面板 tag / 双击画布选中并数值调大小。轨道本身也有倾角滑块和大小 tag，和三轨同体系。
+  const ADAPTERS = {
+    browser: { label: '浏览器' },
+    audio:   { label: '音频' },
+    weather: { label: '天气' },
+    qq:      { label: 'QQ' },
+    tts:     { label: '语音' },
+    wechat:  { label: '微信' },
+    brain:   { label: '大脑' },
+    exec:    { label: '执行器' },
+    // 2026-12-01：外部进程，由中枢探活 6199/6099 后写进 health.json；
+    // 不是中枢适配器，但同走第 4 轨、带中文名和在线色，可点选调大小。
+    astrbot: { label: 'AstrBot' },
+    napcat:  { label: 'NapCat' },
+  };
+  const ADAPTER_NAMES = Object.keys(ADAPTERS);
+  // 步骤文字按用户 2026-11-28 给出的九行原文，不再用旧简称。
+  const STEPS = [
+    { id: 1, name: '用户输入 / 环境感知', region: 'sensory', sources: ['audio', 'browser', 'weather'], field: 'metric' },
+    { id: 2, name: '记忆检索', region: 'memory', sources: ['brain'], field: 'metric' },
+    { id: 3, name: '工作记忆 / 上下文', region: 'brainstem', sources: ['brain'], field: 'metric' },
+    { id: 4, name: '规划 / 决策', region: 'cingulate', sources: ['brain'], field: 'metric' },
+    { id: 5, name: '工具调用', region: 'motor', sources: ['exec'], field: 'actions' },
+    { id: 6, name: '工具返回 / 观察', region: 'sensory', sources: ['browser', 'exec'], field: 'streams' },
+    { id: 7, name: '反思 / 纠错', region: 'memory', sources: ['brain'], field: 'metric' },
+    { id: 8, name: '情绪 / 优先级', region: 'affect', sources: [], field: null },
+    { id: 9, name: '最终输出', region: 'language', sources: ['tts', 'qq'], field: 'metric' },
+  ];
+  // 九步骤环（2026-11-30 可读性修正）：外扩到 rx=224 / ry=158，配合放宽后的外轨道
+  // （rx=184）仍留 35px 以上呼吸区，序号和短标签不再被椭圆轨道或行星压住。⑤⑥ 仍在 H=430 画布内。
+  const ROUTES = {
+    1: { d: 'M 348 47 Q 430 47 492 84', px: 420, py: 65, nx: 348, ny: 47 },
+    2: { d: 'M 492 84 Q 554 121 569 178', px: 541, py: 133, nx: 492, ny: 84 },
+    3: { d: 'M 569 178 Q 583 234 542 284', px: 576, py: 231, nx: 569, ny: 178 },
+    4: { d: 'M 542 284 Q 501 334 425 354', px: 500, py: 325, nx: 542, ny: 284 },
+    5: { d: 'M 425 354 Q 348 373 271 354', px: 348, py: 364, nx: 425, ny: 354 },
+    6: { d: 'M 271 354 Q 195 334 154 284', px: 196, py: 325, nx: 271, ny: 354 },
+    7: { d: 'M 154 284 Q 113 234 127 178', px: 120, py: 231, nx: 154, ny: 284 },
+    8: { d: 'M 127 178 Q 142 121 204 84', px: 155, py: 133, nx: 127, ny: 178 },
+    9: { d: 'M 204 84 Q 267 47 348 47', px: 285, py: 65, nx: 204, ny: 84 },
+  };
+  const W = 696, H = 430;
+  const CX = 348, CY = 205, R = 84, N = 140, TAU = Math.PI * 2;
+  const FONT = '"Microsoft YaHei", "PingFang SC", system-ui, sans-serif';
+  const $ = (sel) => document.querySelector(sel);
+  const canvas = $('#sky');
+  const ctx = canvas.getContext('2d');
+  const DPR = Math.min(2, window.devicePixelRatio || 1);
+  let view = { scale: 1, x: 0, y: 0, dx: 0, dy: 0 }; // dx/dy = 无限画布拖动偏移
+  let zoomMul = 1;   // 画面缩放倍率（控制条「画面缩放」滑块），叠加在 fit 的自适应缩放之上
+  let ringTilt = 0;  // 九步星环整体旋转角（度）：底部「星环」滑块实时改，绕中心旋转绿虚线闭环
+  // 星环独立基准角（2026-11-30 用户反馈「点外轨时绿色闭环跟着一起动」）：
+  // 旧版 ringXY 用 orbitDeg(2) 读外轨倾角 + 共用进动，导致调外轨角度时绿环被一起转。
+  // 现在星环角度 = 固定基准 + 自己的 ringTilt 滑块，与四条轨道的倾角/进动完全解耦。
+  // 基准取 -16°（原外轨默认倾角），初次使用画面外观与改前一致。
+  const RING_BASE_DEG = -16;
+  let lastHealth = null, lastAdapters = null;
+  let focusStepId = null, pinned = false, hoverStepId = null, hoverRegion = null, hoverAdapter = null;
+  let pointerNx = 0, pointerNy = 0;
+  let lastTs = 0;   // 当前帧时间：行星在公转，命中测试得按同一时刻的位置算
+
+  // 元素级尺寸/位置微调（2026-11-30 用户要求）：双击选中某元素，底部数值框可直接键入任意正数调大小
+  // （不设上下限，用户说「调整数值不限制」）；滚轮始终只做整体画面缩放。每类元素独立倍率，进度条可拖动改位置。
+  // 全部持久化到 localStorage，重置按钮一键还原。
+  const ELEMENT_SIZES_KEY = 'brain.elementSizes', PROGRESS_POS_KEY = 'brain.progressPos';
+  // sel = { kind:'step'|'region'|'sun'|'orbit'|'ring'|'progress', id }
+  let sel = null;
+  let dragProgress = null;  // 拖动进度条时的抓取偏移
+  let canvasPan = null;     // 无限画布：拖空白处平移 { x, y, dx, dy, moved }
+  let suppressClick = false; // 平移结束那一下不当作聚焦点击
+  const elemSize = {
+    sun: 1, ring: 1, progress: 1,
+    steps: Object.fromEntries(STEPS.map((s) => [s.id, 1])),
+    regions: Object.fromEntries(Object.keys(REGIONS).map((k) => [k, 1])),
+    adapters: Object.fromEntries(ADAPTER_NAMES.map((n) => [n, 1])),
+    orbits: [1, 1, 1, 1], // 第 4 条 = 适配器轨道
+  };
+  const progressPos = { x: (W - 408) / 2, y: 398 };  // 默认居中、动画下方
+  // 数值不限制：只要求有限正数，避免 0/负数让半径/线宽为负导致绘制异常；不限上下限、不四舍五入。
+  function normSize(v) {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? n : 1;
+  }
+  function sizeOf(kind, id) {
+    if (kind === 'sun' || kind === 'ring' || kind === 'progress') return elemSize[kind];
+    if (kind === 'step') return elemSize.steps[id] ?? 1;
+    if (kind === 'region') return elemSize.regions[id] ?? 1;
+    if (kind === 'adapter') return elemSize.adapters[id] ?? 1;
+    if (kind === 'orbit') return elemSize.orbits[id] ?? 1;
+    return 1;
+  }
+  function setSize(kind, id, v) {
+    const s = normSize(v);
+    if (kind === 'sun' || kind === 'ring' || kind === 'progress') elemSize[kind] = s;
+    else if (kind === 'step') elemSize.steps[id] = s;
+    else if (kind === 'region') elemSize.regions[id] = s;
+    else if (kind === 'adapter') elemSize.adapters[id] = s;
+    else if (kind === 'orbit') elemSize.orbits[id] = s;
+    saveElemCustom();
+  }
+  function saveElemCustom() {
+    try {
+      localStorage.setItem(ELEMENT_SIZES_KEY, JSON.stringify(elemSize));
+      localStorage.setItem(PROGRESS_POS_KEY, JSON.stringify(progressPos));
+    } catch { /* 存储不可用时忽略 */ }
+  }
+  function loadElemCustom() {
+    try {
+      const raw = localStorage.getItem(ELEMENT_SIZES_KEY);
+      if (raw) {
+        const o = JSON.parse(raw);
+        if (Number.isFinite(o.sun)) elemSize.sun = normSize(o.sun);
+        if (Number.isFinite(o.ring)) elemSize.ring = normSize(o.ring);
+        if (Number.isFinite(o.progress)) elemSize.progress = normSize(o.progress);
+        for (const [k, v] of Object.entries(o.steps ?? {})) if (Number.isFinite(v)) elemSize.steps[k] = normSize(v);
+        for (const [k, v] of Object.entries(o.regions ?? {})) if (Number.isFinite(v)) elemSize.regions[k] = normSize(v);
+        for (const [k, v] of Object.entries(o.adapters ?? {})) if (ADAPTERS[k] && Number.isFinite(v)) elemSize.adapters[k] = normSize(v);
+        if (Array.isArray(o.orbits)) o.orbits.forEach((v, i) => { if (Number.isFinite(v) && i < 4) elemSize.orbits[i] = normSize(v); });
+      }
+      const pr = localStorage.getItem(PROGRESS_POS_KEY);
+      if (pr) {
+        const p = JSON.parse(pr);
+        if (Number.isFinite(p.x)) progressPos.x = p.x;
+        if (Number.isFinite(p.y)) progressPos.y = p.y;
+      }
+    } catch { /* 存储不可用时用默认 */ }
+  }
+  // 选中元素的数值调整（2026-11-30 用户要求）：面板点选 tag 或双击画布选中，数值框键入任意正数改大小。
+  const selNameEl = $('#selName'), selSizeEl = $('#selSizeValue'), selSizeRangeEl = $('#selSizeRange');
+  const elemTags = Array.from(document.querySelectorAll('.elemTag'));
+  function fmtSize(v) {
+    return Number.isInteger(v) ? String(v) : String(Math.round(v * 1000) / 1000);
+  }
+  function selLabel() {
+    if (!sel) return '';
+    if (sel.kind === 'sun') return '中心太阳';
+    if (sel.kind === 'ring') return '绿色闭环';
+    if (sel.kind === 'progress') return '进度条';
+    if (sel.kind === 'orbit') return ['内轨', '中轨', '外轨', '适配轨'][sel.id] ?? '轨道';
+    if (sel.kind === 'step') return '步骤星 ' + sel.id;
+    if (sel.kind === 'region') return '脑区 ' + (REGIONS[sel.id]?.label ?? sel.id);
+    if (sel.kind === 'adapter') return '适配器星体 ' + (ADAPTERS[sel.id]?.label ?? sel.id);
+    return sel.kind;
+  }
+  // 滑块量程 0.05×~5× 覆盖常用区间；键入仍无限制，超界时滑块自动扩量程以跟上读数。
+  function syncSelSizeRange(v) {
+    if (!selSizeRangeEl) return;
+    const n = normSize(v);
+    const lo = Math.min(0.05, n / 2), hi = Math.max(5, n * 2);
+    if (selSizeRangeEl.min !== String(lo)) selSizeRangeEl.min = fmtSize(lo);
+    if (selSizeRangeEl.max !== String(hi)) selSizeRangeEl.max = fmtSize(hi);
+    selSizeRangeEl.value = fmtSize(Math.min(hi, Math.max(lo, n)));
+  }
+  function updateSelUI() {
+    // tag 高亮与动画选中同源 sel：面板点选、双击画布、点空白取消都走这里同步。
+    for (const t of elemTags) {
+      const on = !!sel && t.dataset.kind === sel.kind && String(t.dataset.id) === String(sel.id);
+      t.classList.toggle('on', on);
+    }
+    if (!selNameEl || !selSizeEl) return;
+    selNameEl.textContent = sel ? selLabel() + ' · 数值快速调整' : '点上方选项或双击画布元素';
+    selSizeEl.disabled = !sel;
+    const v = sel ? sizeOf(sel.kind, sel.id) : 1;
+    selSizeEl.value = fmtSize(v);
+    if (selSizeRangeEl) selSizeRangeEl.disabled = !sel;
+    syncSelSizeRange(v);
+  }
+  // 面板点选 tag：选同一个再点则取消；选中即让动画高亮该元素（drawSelHint 读 sel）。
+  for (const t of elemTags) {
+    t.addEventListener('click', () => {
+      const kind = t.dataset.kind;
+      const id = kind === 'step' || kind === 'orbit' ? Number(t.dataset.id) : t.dataset.id;
+      if (sel && sel.kind === kind && String(sel.id) === String(id)) sel = null;
+      else sel = { kind, id };
+      updateSelUI();
+    });
+  }
+  selSizeEl?.addEventListener('input', () => {
+    if (!sel) return;
+    const n = Number(selSizeEl.value);
+    if (!Number.isFinite(n) || n <= 0) return; // 键入中间态（空/负）先不应用
+    setSize(sel.kind, sel.id, n);
+    syncSelSizeRange(n);
+  });
+  selSizeEl?.addEventListener('blur', () => updateSelUI()); // 非法输入失焦后恢复当前实际值
+  selSizeRangeEl?.addEventListener('input', () => {
+    if (!sel) return;
+    const n = normSize(selSizeRangeEl.value);
+    setSize(sel.kind, sel.id, n);
+    if (selSizeEl.value !== fmtSize(n)) selSizeEl.value = fmtSize(n);
+  });
+  // 悬停标签「靠边弹出、停留一秒再缩回」（2026-11-30 用户要求）：
+  // lastHoverAt 记最后一次命中时间；离开后 1s 内维持满显示，之后 0.35s 平滑收起。
+  const LABEL_HOLD_MS = 1000, LABEL_FADE_MS = 350;
+  let lastHoverAt = -1e9, labelReveal = 0;
+  let lastHoverStepId = null, lastHoverRegion = null;
+  // 返回当前标签显隐系数 0..1：命中即弹出，离开先停留 1s，再淡出收回。
+  // 纯函数：悬停停留系数 0~1。命中时满值，离开后先满显 1s，再 350ms 平滑淡出。
+  // 标签文字与节点图标放大共用这一个系数，避免文字停了但图标立刻缩回。
+  function hoverReveal(ts) {
+    const holding = hoverStepId != null || hoverRegion != null || pinned;
+    const t = holding ? 0 : ts - lastHoverAt;
+    if (t <= LABEL_HOLD_MS) return 1;
+    return Math.max(0, 1 - (t - LABEL_HOLD_MS) / LABEL_FADE_MS);
+  }
+  function labelRevealAt(ts) {
+    labelReveal = hoverReveal(ts);
+    return labelReveal;
+  }
+
+  function rng(seed) {
+    return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  }
+  function sum(state, names, field) {
+    if (!field) return null;
+    return names.reduce((n, k) => n + (Number(state?.[k]?.[field]) || 0), 0);
+  }
+  function stepValue(step, state) { return sum(state, step.sources, step.field); }
+  function regionStatus(key, adapters) {
+    const src = REGIONS[key].sources;
+    if (!src.length) return 'no-data';
+    if (src.every((s) => adapters?.[s] !== 'online')) return 'offline';
+    if (src.some((s) => adapters?.[s] !== 'online')) return 'partial';
+    return 'idle';
+  }
+  function adapterGroups(adapters) {
+    const groups = {};
+    for (const name of Object.keys(adapters ?? {})) {
+      for (const home of HOME[name] ?? ['brainstem']) (groups[home] ??= []).push(name);
+    }
+    return groups;
+  }
+
+  // 星尘：两条银河带 + 四角簇 + 均匀散点；亮度走幂律，绝大多数接近全暗，少数才耀眼。
+  const dust = (() => {
+    const r = rng(20261128), out = [];
+    for (let i = 0; i < 420; i++) {
+      let x, y;
+      if (i < 260) {
+        const t = r();
+        x = 8 + t * (W - 16);
+        y = 118 + 74 * Math.sin(t * Math.PI * 1.15) + (r() + r() + r() - 1.5) * 84;
+      } else if (i < 370) {
+        const cx = [92, 596, 232, 470][i % 4], cy = [96, 100, 344, 336][i % 4];
+        x = cx + (r() - 0.5) * 190;
+        y = cy + (r() - 0.5) * 150;
+      } else {
+        x = r() * W + 8; y = r() * H + 5;
+      }
+      out.push({
+        x: Math.max(6, Math.min(W - 6, x)), y: Math.max(6, Math.min(H - 6, y)),
+        r: 0.35 + Math.pow(r(), 4) * 1.8,
+        base: 0.04 + Math.pow(r(), 5) * 0.9,
+        ph: r() * TAU, sp: 0.00031 + r() * 0.00047,
+        flare: r() < 0.03,
+      });
+    }
+    return out;
+  })();
+  // 星座：只从 12 颗锚星各连最近两颗，避免簇内全连的网格感。
+  const starlines = (() => {
+    const r = rng(77123), pts = [], out = [];
+    for (let i = 0; i < 12; i++) {
+      const cx = [92, 596, 232, 470][i % 4], cy = [96, 100, 344, 336][i % 4];
+      pts.push([cx + (r() - 0.5) * 150, cy + (r() - 0.5) * 120]);
+    }
+    for (let i = 0; i < pts.length; i++) {
+      const near = [];
+      for (let j = 0; j < pts.length; j++) {
+        if (j === i) continue;
+        const dx = pts[i][0] - pts[j][0], dy = pts[i][1] - pts[j][1];
+        near.push([dx * dx + dy * dy, j]);
+      }
+      near.sort((a, b) => a[0] - b[0]);
+      for (let k = 0; k < Math.min(2, near.length); k++) {
+        const j = near[k][1];
+        if (j < i) continue;
+        out.push({ a: pts[i], b: pts[j], base: 0.35 + r() * 0.5, ph: r() * TAU });
+      }
+    }
+    return out;
+  })();
+  // 确定性斐波那契球面点云 + 每点最近 4 邻，连线亮度按前后半球分层。
+  const core = (() => {
+    const r = rng(44117), pts = [];
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (i / (N - 1)) * 2;
+      const rad = Math.sqrt(Math.max(0, 1 - y * y));
+      const a = i * 2.399963229728653 + (r() - 0.5) * 0.28;
+      pts.push({ x: Math.cos(a) * rad, y: y + (r() - 0.5) * 0.035, z: Math.sin(a) * rad, j: r() });
+    }
+    const edges = [];
+    for (let i = 0; i < N; i++) {
+      const near = [];
+      for (let j = 0; j < N; j++) {
+        if (j === i) continue;
+        const dx = pts[i].x - pts[j].x, dy = pts[i].y - pts[j].y, dz = pts[i].z - pts[j].z;
+        near.push([dx * dx + dy * dy + dz * dz, j]);
+      }
+      near.sort((a, b) => a[0] - b[0]);
+      for (let k = 0; k < 2; k++) {
+        const j = near[k][1];
+        if (j < i || r() < 0.4) continue;
+        edges.push({ a: i, b: j, j: r() });
+      }
+    }
+    return { pts, edges };
+  })();
+  // 共面星盘（2026-11-30）：四条轨道各自有倾角（默认同为 -16°，保持共面初态），
+  // 进动仍共用。底部四根滑块可独立改变内/中/外/适配轨角度；行星跟随所在轨道的角度。
+  const ORBIT_TILTS = [-16, -16, -16, -16]; // 内/中/外/适配轨盘面倾角（度），底部滑块实时改
+  const ORBIT_PRECESS = 0.000006;  // 整个盘面的缓慢进动，三条轨道共用
+  // 轨道半径小幅放宽（2026-11-30 13:3x）：三条轨道间距从 30/30 拉到 32/32，
+  // 外缘 172→184，行星之间和九步标签之间都留出更舒展的呼吸区。
+  const orbits = [
+    { rx: 120, ry: 50, dashed: false },
+    { rx: 152, ry: 63, dashed: true },
+    { rx: 184, ry: 76, dashed: false },
+    { rx: 212, ry: 96, dashed: true }, // 第 4 轨：8 颗适配器星体绕中心太阳公转
+  ];
+  // 太阳系化（2026-11-30）：七脑区各绑一条椭圆轨道，按内快外慢的周期公转。
+  // POS 不再直接当绘制坐标，而是当作「初始方位锚点」：反算它在轨道上的相位角，
+  // 行星从原来的大致方位出发，沿轨道缓慢公转，保留原有布局语义。
+  const PLANETS = {
+    brainstem: { orbit: 0, dir: 1 },
+    cingulate: { orbit: 0, dir: 1 },
+    language:  { orbit: 1, dir: -1 },
+    sensory:   { orbit: 1, dir: -1 },
+    memory:    { orbit: 2, dir: 1 },
+    motor:     { orbit: 2, dir: 1 },
+    affect:    { orbit: 2, dir: 1 },
+  };
+  const ORBIT_SPEED = [0.000085, 0.00005, 0.00003, 0.000022]; // 内圈约 74s/圈，外圈约 209s/圈，适配轨约 285s/圈
+  // 轨道角度以动画中心 (CX,CY) 为基点（2026-11-30 用户要求）：轨道和行星先按
+  // 「未倾斜」的基准椭圆走统一 3D 投影（保留近大远小/前后遮挡），再把投影结果绕
+  // 画面中心旋转本轨角度。这样调角度时整条轨道严格以动画中心为基点转动，不会因
+  // 透视让椭圆中心随角度漂移；三条轨道与行星共用 orbitPoint，始终贴在轨道上。
+  function orbitDeg(oi, ts) {
+    return (ORBIT_TILTS[oi] + ts * ORBIT_PRECESS) * Math.PI / 180;
+  }
+  function spinScreen(p, deg) {
+    if (!deg) return p;
+    const cd = Math.cos(deg), sd = Math.sin(deg);
+    const dx = p.x - CX, dy = p.y - CY;
+    return { x: CX + dx * cd - dy * sd, y: CY + dx * sd + dy * cd, depth: p.depth, k: p.k };
+  }
+  // 轨道上的一点：纯 2D 平面椭圆 → 绕动画中心旋转，返回屏幕坐标。
+  // 无透视除法、无近大远小——扁平椭圆正俯视，绝不斜视。
+  // 双击选中轨道后数值调大小：只缩放绘制半径，不改初相位（planets 相位仍按原始锚点反算）。
+  function orbitPoint(o, a, oi, ts) {
+    const m = elemSize.orbits[oi] ?? 1;
+    const px = CX + Math.cos(a) * o.rx * m, py = CY + Math.sin(a) * o.ry * m;
+    return spinScreen({ x: px, y: py, depth: 0, k: 1 }, orbitDeg(oi, ts));
+  }
+  // 流光（2026-11-30 15:54 用户要求三条都要）：内快外慢 + 相位错开，避免三条光重叠成一条。
+  const FLOW_SPEEDS = [0.000058, 0.000045, 0.000034, 0.000026];
+  // 虚线基础亮度（2026-11-30 用户反馈外轨看不见）：由内到外递增，外轨最亮。
+  const DASH_BASE = [0.2, 0.24, 0.3, 0.22];
+  // 三条轨道主题色（2026-11-30 16:0x 用户要求）：内蓝 / 中金 / 外红。
+  // dash=虚线底、star=静态星点、flow=巡行流光、head=光点，RGB 三元组便于拼 rgba。
+  const ORBIT_COLORS = [
+    { dash: '143,208,255', star: '170,214,255', flow: '150,215,255', head: '205,238,255' },
+    { dash: '255,214,140', star: '255,226,170', flow: '255,206,120', head: '255,236,180' },
+    { dash: '255,150,150', star: '255,185,185', flow: '255,140,130', head: '255,205,195' },
+    { dash: '150,220,200', star: '180,235,215', flow: '140,225,205', head: '205,245,230' }, // 适配轨：青绿
+  ];
+  function planetPhase(key, ts) {
+    const p = PLANETS[key], o = orbits[p.orbit];
+    const ax = POS[key][0] - CX, ay = POS[key][1] - CY;
+    // 相位只从 POS 锚点相对动画中心的方位反算；倾角旋转交给 orbitPoint 统一做，
+    // 行星跟着所在轨道一起绕动画中心转，不再各自算一套旋转。
+    const phase0 = Math.atan2(ay / o.ry, ax / o.rx);
+    return (phase0 + ts * ORBIT_SPEED[p.orbit] * p.dir) / TAU;
+  }
+  function planetPos(key, ts) {
+    const p = PLANETS[key], o = orbits[p.orbit];
+    const a = planetPhase(key, ts) * TAU;
+    return orbitPoint(o, a, p.orbit, ts);
+  }
+  // 适配器星体位置（2026-11-30 22:0x）：8 颗均匀分布，绕中心太阳走第 4 条专属轨道；
+  // 轨道半径/倾角由 elemSize.orbits[3] / ORBIT_TILTS[3] 控制，与其余三轨完全同体系。
+  // 星体自身大小由 sizeOf('adapter', name) 控制（drawRegions 里读）。
+  function adapterPos(name, ts) {
+    const i = ADAPTER_NAMES.indexOf(name);
+    const a = -Math.PI / 2 + i * TAU / ADAPTER_NAMES.length + ts * 0.00004;
+    return orbitPoint(orbits[3], a, 3, ts);
+  }
+  // 星光连续滑行（2026-11-30）：按浮点位置在采样点之间线性插值。
+  // 旧版用 Math.round(head) 取整数采样点，采样间距一大星光就一顿一顿；插值后是亚像素平滑移动。
+  function ptAt(pts, h) {
+    if (pts.length < 2) return pts[0] ?? [0, 0];
+    const x = Math.max(0, Math.min(pts.length - 1, h));
+    const i = Math.min(pts.length - 2, Math.floor(x));
+    const t = x - i;
+    return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t,
+            pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t];
+  }
+  // 单一数据光：20 秒走完九步，约 2.2 秒一步。全场只有这一颗光在动，
+  // 其余轨道/星尘都降为背景，第一眼就能看出「现在从哪一步传到哪一步」。
+  const FLOW_SPEED = 0.00005;
+  // 统一动画时钟（2026-11-30 用户要求「速度要包括星体和轨道」「角度别突然变」）：
+  // 全场景只读这一个累计时钟，不再各用 performance.now 的绝对时间戳。
+  // 拖速度滑块只改变时钟推进快慢，相位连续；切后台按 dt 上限推进，回来不会跳角度。
+  // —— 记忆流星（2026-12-02）：把记忆池条目随机化作流星，落向脑区行星/意识海 ——
+  // 数据：window.desk.memoryList() 拉一次 + onMemory 广播持续更新；只用 active 条目，不带名字。
+  // 视觉沿用用户确认的预览：44 点拖尾、alpha .9 + 白色内芯、头部放大、每批随机 1~4 颗、间隔 1.2~2.6s。
+  let memoryPool = [], meteors = [], ripples = [], hipFlash = 0, hipAt = null;
+  let meteorAcc = 0, meteorNextGap = 1400, meteorTotal = 0;
+  const mRand = (a, b) => a + Math.random() * (b - a);
+  function setMemoryPool(items) {
+    memoryPool = Array.isArray(items) ? items.filter((it) => it && it.status !== 'deleted' && it.text) : [];
+    const el = $('#memPoolCount');
+    if (el) el.textContent = '记忆池 ' + memoryPool.length + ' 条 · 已放 ' + meteorTotal;
+  }
+  function spawnMeteor() {
+    if (!memoryPool.length) return;
+    const mem = memoryPool[Math.floor(Math.random() * memoryPool.length)];
+    const isFact = mem.type === 'fact';
+    const imp = Number(mem.importance);
+    const col = isFact ? '#85B7EB' : '#FAC775';
+    const strong = imp >= 0.6;
+    // 落点：一半概率砸在线适配器星体上，另一半落入中心意识海。
+    const online = ADAPTER_NAMES.filter((n) => lastAdapters?.[n] === 'online');
+    const hip = online.length > 0 && Math.random() < 0.55;
+    let target;
+    if (hip) target = adapterPos(online[Math.floor(Math.random() * online.length)], flowClock);
+    else target = { x: CX + mRand(-12, 12), y: CY + mRand(-12, 12) };
+    const side = Math.floor(Math.random() * 4);
+    let p0;
+    if (side === 0) p0 = { x: mRand(-40, W + 40), y: -30 };
+    else if (side === 1) p0 = { x: W + 30, y: mRand(-10, H * 0.7) };
+    else if (side === 2) p0 = { x: mRand(-40, W + 40), y: H + 30 };
+    else p0 = { x: -30, y: mRand(-10, H * 0.7) };
+    const mx = (p0.x + target.x) / 2 + mRand(-140, 140);
+    const my = (p0.y + target.y) / 2 + mRand(-100, 100);
+    meteors.push({ p0, p1: { x: mx, y: my }, p2: target, t: 0,
+      dur: mRand(1900, 2700), col, r: strong ? 3 : 2.1, trail: [], hip });
+    meteorTotal++;
+    const el = $('#memPoolCount');
+    if (el) el.textContent = '记忆池 ' + memoryPool.length + ' 条 · 已放 ' + meteorTotal;
+  }
+  function spawnMeteorBatch() {
+    const n = 1 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < n; i++) setTimeout(spawnMeteor, i * mRand(90, 220));
+  }
+  function bez2(m, t) {
+    const u = 1 - t;
+    return { x: u * u * m.p0.x + 2 * u * t * m.p1.x + t * t * m.p2.x,
+             y: u * u * m.p0.y + 2 * u * t * m.p1.y + t * t * m.p2.y };
+  }
+  // 用真实帧间隔推进（不受速度倍率/暂停影响），保证流星节奏稳定。
+  let lastMeteorTs = null;
+  function drawMeteors(realTs) {
+    const dt = lastMeteorTs == null ? 16 : Math.min(40, realTs - lastMeteorTs);
+    lastMeteorTs = realTs;
+    if (!document.hidden && !animPaused && memoryPool.length) {
+      meteorAcc += dt;
+      if (meteorAcc > meteorNextGap) { meteorAcc = 0; meteorNextGap = mRand(1200, 2600); spawnMeteorBatch(); }
+    }
+    ripples = ripples.filter((r) => r.a > 0);
+    for (const r of ripples) {
+      ctx.globalAlpha = r.a; ctx.strokeStyle = r.col; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.rad, 0, TAU); ctx.stroke();
+      ctx.globalAlpha = 1; r.rad += 1.5; r.a -= 0.02;
+    }
+    meteors = meteors.filter((m) => {
+      m.t += dt / m.dur;
+      const t = Math.min(1, m.t), pos = bez2(m, t);
+      m.trail.push(pos); if (m.trail.length > 44) m.trail.shift();
+      const L = m.trail.length;
+      for (let i = 1; i < L; i++) {
+        const f = i / L;
+        ctx.globalAlpha = f * 0.9; ctx.strokeStyle = m.col; ctx.lineWidth = 0.6 + 3.6 * f;
+        ctx.beginPath(); ctx.moveTo(m.trail[i - 1].x, m.trail[i - 1].y); ctx.lineTo(m.trail[i].x, m.trail[i].y); ctx.stroke();
+        if (f > 0.72) {
+          ctx.globalAlpha = (f - 0.72) * 2.6; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 0.4 + 1.1 * f;
+          ctx.beginPath(); ctx.moveTo(m.trail[i - 1].x, m.trail[i - 1].y); ctx.lineTo(m.trail[i].x, m.trail[i].y); ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = m.col; ctx.beginPath(); ctx.arc(pos.x, pos.y, m.r * 2.1, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(pos.x, pos.y, m.r, 0, TAU); ctx.fill();
+      ctx.strokeStyle = m.col; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(pos.x - m.r * 3, pos.y); ctx.lineTo(pos.x + m.r * 3, pos.y);
+      ctx.moveTo(pos.x, pos.y - m.r * 3); ctx.lineTo(pos.x, pos.y + m.r * 3); ctx.stroke();
+      if (t >= 1) {
+        ripples.push({ x: pos.x, y: pos.y, rad: 4, a: 0.9, col: m.col });
+        if (m.hip) { hipFlash = 1; hipAt = { x: pos.x, y: pos.y }; }
+        return false;
+      }
+      return true;
+    });
+    if (hipFlash > 0 && hipAt) {
+      ctx.globalAlpha = hipFlash; ctx.strokeStyle = '#9FE1CB'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(hipAt.x, hipAt.y, 7 + 8 * (1 - hipFlash), 0, TAU); ctx.stroke();
+      ctx.globalAlpha = 1; hipFlash -= 0.02;
+    }
+  }
+  let flowSpeedMul = 1, flowClock = 0, lastFlowTs = null, animPaused = false;
+  function advanceFlow(ts) {
+    if (lastFlowTs == null) { lastFlowTs = ts; return; }
+    const dt = Math.max(0, Math.min(100, ts - lastFlowTs)); // 后台切回时防止一大跳
+    lastFlowTs = ts;
+    if (document.hidden || animPaused) return; // 暂停/后台时只推进基准时间，动画时钟冻结，恢复不跳
+    flowClock += dt * flowSpeedMul;
+  }
+  function flowFrame(ts) {
+    const x = (flowClock * FLOW_SPEED) % 1 * STEPS.length;
+    const fromIdx = Math.floor(x);
+    return { fromIdx, toIdx: (fromIdx + 1) % STEPS.length, phase: x - fromIdx, pos: x / STEPS.length };
+  }
+  // 九星脉冲：暗 → 接近时渐亮 → 抵达瞬间最亮 → 离开后渐灭（2026-11-30 20:58 用户要求「从暗到亮再到灭」）。
+  // 抵达前 phase 0.86→1 用 t² 从 0 冲到 1；抵达后 phase 0→0.42 用 (1-p/0.42)² 从 1 渐灭到 0。
+  // 两段在 phase=1/0 处首尾相接、峰值连续，不再「下一帧瞬间归零」；其余时段九颗星统一暗着。
+  function stepFlash(f, id) {
+    if (id === f.toIdx + 1) {
+      const t = Math.max(0, (f.phase - 0.86) / 0.14);
+      return t * t;
+    }
+    if (id === f.fromIdx + 1) {
+      const after = Math.max(0, 1 - f.phase / 0.42);
+      return after * after;
+    }
+    return 0;
+  }
+  // 步骤三态（2026-11-30 用户反馈）：当前高亮、已完成的微亮冷色、未开始的清晰暗灰。
+  // 不再用 globalAlpha 把非当前步骤压到 0.16——那样整圈 ①③④⑦⑧⑨ 几乎融进黑背景。
+  function stepStateOf(id, activeId) {
+    if (id === activeId) return 'active';
+    const passed = (activeId - id + STEPS.length) % STEPS.length;
+    return passed <= 4 ? 'done' : 'todo';
+  }
+  // 步骤对应脑区跟着一起亮：抵达的渐亮与离开后的余辉都跟随，行星也暗→亮→灭。
+  function regionFlash(key, ts) {
+    const f = flowFrame(ts), to = STEPS[f.toIdx], from = STEPS[f.fromIdx];
+    return Math.max(to.region === key ? stepFlash(f, to.id) : 0,
+      from.region === key ? stepFlash(f, from.id) : 0);
+  }
+  // 语义联动强度：当前步骤对应的脑区持续微亮，抵达冲到峰值后再渐灭。
+  function linkBoost(key, ts) {
+    const f = flowFrame(ts), to = STEPS[f.toIdx], from = STEPS[f.fromIdx];
+    if (to.region === key) return 0.34 + 0.66 * stepFlash(f, to.id);
+    if (from.region === key) return 0.66 * stepFlash(f, from.id);
+    return 0;
+  }
+  // ③④⑦ 这类「整理/汇聚」步骤，光束会从脑区继续收束到中心意识海。
+  const GATHER_STEPS = new Set([3, 4, 7]);
+  function samplePath(d) {
+    const tok = d.match(/[MLCQ]|-?\d+(?:\.\d+)?/g) || [], out = [];
+    let i = 0, x = 0, y = 0;
+    while (i < tok.length) {
+      const cmd = tok[i++];
+      if (cmd === 'M' || cmd === 'L') {
+        x = Number(tok[i++]); y = Number(tok[i++]); out.push([x, y]);
+      } else if (cmd === 'Q') {
+        // 二次贝塞尔：内圈步骤点的弧线，采样给星光传导用。
+        const qx = Number(tok[i++]), qy = Number(tok[i++]);
+        const x3 = Number(tok[i++]), y3 = Number(tok[i++]);
+        for (let s = 1; s <= 16; s++) {
+          const t = s / 16, u = 1 - t;
+          out.push([
+            u * u * x + 2 * u * t * qx + t * t * x3,
+            u * u * y + 2 * u * t * qy + t * t * y3,
+          ]);
+        }
+        x = x3; y = y3;
+      } else if (cmd === 'C') {
+        const x1 = Number(tok[i++]), y1 = Number(tok[i++]);
+        const x2 = Number(tok[i++]), y2 = Number(tok[i++]);
+        const x3 = Number(tok[i++]), y3 = Number(tok[i++]);
+        for (let s = 1; s <= 20; s++) {
+          const t = s / 20, u = 1 - t;
+          out.push([
+            u * u * u * x + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3,
+            u * u * u * y + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3,
+          ]);
+        }
+        x = x3; y = y3;
+      }
+    }
+    return out;
+  }
+  const routes = Object.fromEntries(Object.entries(ROUTES).map(([id, r]) => [id, { path: new Path2D(r.d), pts: samplePath(r.d) }]));
+
+  // 2026-11-30 20:13 用户要求回到纯平面 2D：已删除整套 WebGL/真 3D 代码。
+  // 轨道/行星/九步环/意识海全部走下面的纯 2D 坐标，无透视除法、无深度排序。
+
+  function resize() {
+    const cw = canvas.clientWidth || window.innerWidth;
+    const ch = canvas.clientHeight || window.innerHeight;
+    canvas.width = Math.max(1, Math.round(cw * DPR));
+    canvas.height = Math.max(1, Math.round(ch * DPR));
+  }
+  function fit() {
+    const cw = canvas.clientWidth || window.innerWidth;
+    const ch = canvas.clientHeight || window.innerHeight;
+    view.scale = Math.min(cw / W, ch / H) * 0.96 * zoomMul;
+    // 无限画布：居中只是基准位，用户拖动的 dx/dy 一直叠加；改窗口/缩放也不丢平移。
+    view.x = (cw - W * view.scale) / 2 + view.dx;
+    view.y = (ch - H * view.scale) / 2 + view.dy;
+  }
+  // 画面缩放 + 无限画布平移：fit 的基准缩放 × 用户倍率，draw/screenToWorld 共用 view.x/y。
+  // 改倍率后重算 fit 即可整体等比缩放；拖空白处的平移也直接改 view.dx/dy 再 fit。
+  function screenToWorld(mx, my) { return { x: (mx - view.x) / view.scale, y: (my - view.y) / view.scale }; }
+  function project(p, spin, tilt) {
+    const cs = Math.cos(spin), sn = Math.sin(spin), ct = Math.cos(tilt), st = Math.sin(tilt);
+    const x1 = p.x * cs + p.z * sn, z1 = -p.x * sn + p.z * cs;
+    const y2 = p.y * ct - z1 * st, z2 = p.y * st + z1 * ct;
+    const SR = R * elemSize.sun;  // 中心神经太阳可双击选中后数值调大小
+    return { x: CX + x1 * SR, y: CY - y2 * SR, z: z2 };
+  }
+  // —— 纯平面 2D 坐标（2026-11-30 20:13 用户要求：不做 3D、也不做伪 3D）——
+  // 设计坐标原样就是画布坐标：无 yaw/pitch、无透视除法、无近大远小/深度遮挡。
+  // 保留 depth/k 字段只为让下游绘制代码不用改（这里恒为 0 / 1，深度排序自然退化为按原序）。
+  function sceneXY(x, y, ts, z = 0) {
+    return { x, y, z: 0, depth: 0, k: 1 };
+  }
+  // 意识海：扁平星尘 disc，只做极缓慢自转，不再球面投影。
+  const SEA_SCALE = 380;
+  function projectSea(p) {
+    return { x: CX + p.x * SEA_SCALE, y: CY - p.y * SEA_SCALE, z: 0, depth: 0, k: 1 };
+  }
+  // 九步星环坐标：纯 2D 平面缩放 + 绕动画中心旋转。
+  // 角度只取「固定基准 + 星环滑块」，不再读任何轨道倾角/进动——点外轨、调外轨角度
+  // 都不会带动绿色闭环；星环要转只走底部「星环」滑块。
+  function ringXY(x, y, ts) {
+    const m = elemSize.ring;
+    const p = { x: CX + (x - CX) * m, y: CY + (y - CY) * m, depth: 0, k: 1 };
+    return spinScreen(p, (RING_BASE_DEG + ringTilt) * Math.PI / 180);
+  }
+  // 意识海粒子：三层景深（近/中/远），确定性种子，亮度走幂律。
+  const seaDust = (() => {
+    const r = rng(20261129), out = [];
+    for (let layer = 0; layer < 3; layer++) {
+      const count = [90, 70, 45][layer];
+      for (let i = 0; i < count; i++) {
+        const a = r() * TAU, y = r() * 2 - 1;
+        const rad = Math.sqrt(Math.max(0, 1 - y * y)) * (0.35 + r() * 0.65);
+        out.push({
+          x: Math.cos(a) * rad, y: y * 0.8, z: Math.sin(a) * rad,
+          layer, r: 0.25 + Math.pow(r(), 3) * 1.1,
+          base: 0.05 + Math.pow(r(), 4) * 0.5, ph: r() * TAU, sp: 0.0004 + r() * 0.0006,
+        });
+      }
+    }
+    return out;
+  })();
+  function activeStep(ts) {
+    if (focusStepId != null) return STEPS.find((s) => s.id === focusStepId) ?? null;
+    if (hoverStepId != null) return STEPS.find((s) => s.id === hoverStepId) ?? null;
+    if (hoverRegion != null) return STEPS.find((s) => s.region === hoverRegion) ?? null;
+    // 鼠标刚离开、还在 1s 停留 + 350ms 淡出期内：继续沿用最后一次悬停的节点，
+    // 让图标放大和标签一起停留，而不是 hoverStepId 一清空就瞬间缩回。
+    if (ts != null && hoverReveal(ts) > 0) {
+      if (lastHoverStepId != null) return STEPS.find((s) => s.id === lastHoverStepId) ?? null;
+      if (lastHoverRegion != null) return STEPS.find((s) => s.region === lastHoverRegion) ?? null;
+    }
+    return null;
+  }
+  const clouds = [
+    { x: 150, y: 110, rx: 250, ry: 120, deg: -18, c: '26,44,87', a: 0.055 },
+    { x: 540, y: 310, rx: 230, ry: 105, deg: 24, c: '18,60,72', a: 0.042 },
+    { x: 370, y: 210, rx: 300, ry: 170, deg: 8, c: '42,29,70', a: 0.035 },
+  ];
+  function drawBackground(ts, dim) {
+    ctx.save();
+    ctx.translate(pointerNx * 4, pointerNy * 4);
+    for (const cl of clouds) {
+      ctx.save();
+      ctx.translate(cl.x, cl.y);
+      ctx.rotate(cl.deg * Math.PI / 180);
+      ctx.scale(1, cl.ry / cl.rx);
+      const g = ctx.createRadialGradient(0, 0, 4, 0, 0, cl.rx);
+      g.addColorStop(0, 'rgba(' + cl.c + ',' + (cl.a * dim).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(' + cl.c + ',0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, cl.rx, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+    const vig = ctx.createRadialGradient(CX, CY, 120, CX, CY, 430);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.55)');
+    ctx.fillStyle = vig; ctx.fillRect(-320, -220, W + 640, H + 440);
+    ctx.lineWidth = 0.6;
+    for (const s of starlines) {
+      const a = (s.base * 0.05 * (0.62 + 0.38 * Math.sin(ts * 0.00032 + s.ph)) * dim).toFixed(3);
+      ctx.strokeStyle = 'rgba(143,208,255,' + a + ')';
+      ctx.beginPath(); ctx.moveTo(s.a[0], s.a[1]); ctx.lineTo(s.b[0], s.b[1]); ctx.stroke();
+    }
+    for (const p of dust) {
+      const av = p.base * (0.55 + 0.45 * Math.sin(ts * p.sp + p.ph)) * dim;
+      const a = av.toFixed(3);
+      const warm = p.flare && p.ph > Math.PI;
+      ctx.fillStyle = 'rgba(' + (warm ? '255,217,168' : '207,232,255') + ',' + a + ')';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill();
+      if (p.flare) {
+        ctx.strokeStyle = 'rgba(' + (warm ? '255,217,168' : '219,234,255') + ',' + (av * 0.5).toFixed(3) + ')';
+        ctx.lineWidth = 0.5;
+        ctx.beginPath();
+        ctx.moveTo(p.x - 3.2, p.y); ctx.lineTo(p.x + 3.2, p.y);
+        ctx.moveTo(p.x, p.y - 3.2); ctx.lineTo(p.x, p.y + 3.2);
+        ctx.stroke();
+        ctx.lineWidth = 0.6;
+      }
+    }
+    ctx.restore();
+  }
+  // 纯 2D 平面轨道（2026-11-30 20:13 用户要求去掉伪 3D）：扁平椭圆点走 orbitPoint，
+  // 无深度排序、无近大远小——所有分段同一亮度与线宽，行星用同一函数与之重合。
+  function drawOrbits(ts, dim) {
+    const orbitPt = (o, a, oi) => orbitPoint(o, a, oi, ts);
+    for (let oi = 0; oi < orbits.length; oi++) {
+      const o = orbits[oi];
+      const col = ORBIT_COLORS[oi]; // 内蓝 / 中金 / 外红：虚线、星点、流光都跟随本轨主题色
+      const boost = 1;
+      ctx.save();
+      ctx.lineCap = 'round';
+      // 完整闭合环：逐段画（跳过段留真实缺口），扁平椭圆、深浅一致。
+      const SEG = 96;
+      // 轨道底用可见的虚线：光点前方保持"虚"，只有走过才由下方实体光带点亮。
+      // 基础亮度按轨道从内到外递增（0.2/0.24/0.3），外轨虚线段加长到 [4,4] 保证可见。
+      ctx.setLineDash(oi === orbits.length - 1 ? [4, 4] : [3, 4]);
+      ctx.strokeStyle = 'rgba(' + col.dash + ',' + Math.min(0.46, DASH_BASE[oi] * dim * boost).toFixed(3) + ')';
+      ctx.lineWidth = 0.6;
+      for (let i = 0; i < SEG; i++) {
+        if (o.dashed && i % 3 === 0) continue;
+        const p0 = orbitPt(o, i / SEG * TAU, oi), p1 = orbitPt(o, (i + 1) / SEG * TAU, oi);
+        ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      // 静态星点：均匀分布在扁平椭圆上。
+      const ORBIT_STARS = 48;
+      for (let k = 0; k < ORBIT_STARS; k++) {
+        const p = orbitPt(o, k / ORBIT_STARS * TAU, oi);
+        const twinkle = 0.5 + 0.5 * Math.sin(ts * 0.0014 + k * 0.9 + oi);
+        const a2 = (0.08 + twinkle * 0.1) * dim * boost;
+        ctx.fillStyle = 'rgba(' + col.star + ',' + a2.toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(p.x, p.y, 0.35, 0, TAU); ctx.fill();
+      }
+      // 轨道流光（2026-11-30 15:54 用户要求三条都有）：三条各走各的速度与错开相位；只有光点走过的弧段是实体实线，前方仍是虚线底。
+      {
+        const head = (ts * FLOW_SPEEDS[oi] + oi * 0.33) % 1;
+        const hp = orbitPt(o, head * TAU, oi);
+        const trail = [];
+        const TAIL = 20, STEP = 1.05;
+        for (let h = head * ORBIT_STARS - TAIL * STEP; h < head * ORBIT_STARS; h += STEP) {
+          const k = ((h % ORBIT_STARS) + ORBIT_STARS) % ORBIT_STARS;
+          trail.push(orbitPt(o, k / ORBIT_STARS * TAU, oi));
+        }
+        trail.push(hp);
+        for (let i = 1; i < trail.length; i++) {
+          const ratio = i / (trail.length - 1), fade = ratio * ratio;
+          ctx.strokeStyle = 'rgba(' + col.flow + ',' + (fade * 0.5 * dim).toFixed(3) + ')';
+          ctx.lineWidth = 0.3 + fade * 1.15;
+          ctx.beginPath(); ctx.moveTo(trail[i - 1].x, trail[i - 1].y);
+          ctx.lineTo(trail[i].x, trail[i].y); ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(' + col.head + ',' + (0.72 * dim).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(hp.x, hp.y, 1.3, 0, TAU); ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+  // 中心太阳的日冕粒子（2026-11-30，参照 code_artifact.html）：确定性种子预生成 72 颗，
+  // 每帧按时间向外飘散，越过外圈就回收重生；无外链、无随机漂移，刷新后轨迹一致。
+  const coronaParticles = (() => {
+    const r = rng(20261130), out = [];
+    for (let i = 0; i < 72; i++) {
+      out.push({
+        angle: r() * TAU,
+        dist: R * (0.9 + r() * 0.9),
+        maxDist: R * (1.8 + r() * 0.9),
+        speed: 0.006 + r() * 0.014,
+        size: 0.5 + r() * 1.5,
+        alpha: 0.35 + r() * 0.45,
+      });
+    }
+    return out;
+  })();
+  function drawNeuralCore(ts, dim) {
+    const breathe = 0.94 + 0.06 * Math.sin(ts * 0.0004);
+    const SR = R * elemSize.sun;  // 太阳倍率：日冕、纤维、粒子、辉光同步缩放
+    // 神经太阳（2026-11-30 用户要求「中心点换成神经结构组合的太阳」）：
+    // 中心不再是暖光球 + 恒星十字芒，而是由 140 个胞体节点 + 突触连线编织成的球状太阳：
+    // 神经轴突向外放射代替星芒，神经冲动沿突触流动，中心白热核收口，保留太阳的发光感。
+    const corona = ctx.createRadialGradient(CX, CY, SR * 0.55, CX, CY, SR * 2.05);
+    corona.addColorStop(0, 'rgba(255,234,186,' + (0.14 * breathe * dim).toFixed(3) + ')');
+    corona.addColorStop(0.34, 'rgba(255,200,132,' + (0.06 * breathe * dim).toFixed(3) + ')');
+    corona.addColorStop(0.72, 'rgba(255,184,110,' + (0.022 * dim).toFixed(3) + ')');
+    corona.addColorStop(1, 'rgba(255,184,110,0)');
+    ctx.fillStyle = corona; ctx.beginPath(); ctx.arc(CX, CY, SR * 2.05, 0, TAU); ctx.fill();
+
+    // 柔和神经薄雾（2026-11-30 用户反馈「中心太阳像病毒」）：删掉 36 束带末端小球的尖刺，
+    // 改成 14 束很短、没有端点的暖色弧光，只作为球面外缘的呼吸感，不再有病毒刺突感。
+    ctx.save();
+    ctx.translate(CX, CY); ctx.rotate(ts * 0.000012);
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 14; i++) {
+      const a = i / 14 * TAU;
+      const wob = Math.sin(i * 2.7) * 0.1;
+      const len = SR * (0.16 + 0.08 * Math.sin(i * 1.7));
+      ctx.strokeStyle = 'rgba(255,222,170,' + (0.045 * breathe * dim).toFixed(3) + ')';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * SR * 0.92, Math.sin(a) * SR * 0.92);
+      ctx.quadraticCurveTo(Math.cos(a + wob * 0.5) * (SR * 0.92 + len * 0.5),
+        Math.sin(a + wob * 0.5) * (SR * 0.92 + len * 0.5),
+        Math.cos(a + wob) * (SR * 0.92 + len), Math.sin(a + wob) * (SR * 0.92 + len));
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 神经递质粒子：数量/亮度都压低，只留轻微漂浮感，避免变成一圈小圆点。
+    for (const p of coronaParticles) {
+      const travel = (ts * p.speed) % (p.maxDist - p.dist);
+      const d = p.dist + travel;
+      const life = 1 - (d - p.dist) / (p.maxDist - p.dist);
+      const a = p.angle + ts * 0.000012;
+      const px = CX + Math.cos(a) * d * elemSize.sun, py = CY + Math.sin(a) * d * elemSize.sun;
+      ctx.fillStyle = 'rgba(255,226,170,' + (p.alpha * life * 0.22 * dim).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(px, py, Math.max(0.2, p.size * life * 0.7), 0, TAU); ctx.fill();
+    }
+
+    // 神经球衬底辉光：让突触网络浮在暖光里，而不是压在实心光球上。
+    const glow = ctx.createRadialGradient(CX, CY, 4, CX, CY, SR * 1.08);
+    glow.addColorStop(0, 'rgba(255,238,198,' + (0.26 * breathe * dim).toFixed(3) + ')');
+    glow.addColorStop(0.42, 'rgba(255,202,138,' + (0.11 * breathe * dim).toFixed(3) + ')');
+    glow.addColorStop(1, 'rgba(255,202,138,0)');
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(CX, CY, SR * 1.08, 0, TAU); ctx.fill();
+
+    // 突触连线：140 个胞体的最近邻边，压低对比度并加一层柔和等离子雾，
+    // 让网络看起来是太阳内部的纹理，而不是一颗颗分离的点。
+    const spin = ts * 0.00003, tilt = 0.22;
+    const proj = core.pts.map((p) => project(p, spin, tilt));
+    const plasma = ctx.createRadialGradient(CX, CY, SR * 0.05, CX, CY, SR * 0.82);
+    plasma.addColorStop(0, 'rgba(255,236,190,' + (0.2 * breathe * dim).toFixed(3) + ')');
+    plasma.addColorStop(0.55, 'rgba(255,202,138,' + (0.08 * breathe * dim).toFixed(3) + ')');
+    plasma.addColorStop(1, 'rgba(255,202,138,0)');
+    ctx.fillStyle = plasma; ctx.beginPath(); ctx.arc(CX, CY, SR * 0.82, 0, TAU); ctx.fill();
+    ctx.lineCap = 'round';
+    for (const e of core.edges) {
+      const a = proj[e.a], b = proj[e.b], z = (a.z + b.z) / 2;
+      const front = z > 0;
+      const alpha = (front ? 0.07 + e.j * 0.15 : 0.02 + e.j * 0.035) * dim
+        * (0.9 + 0.1 * Math.sin(ts * 0.0004 + e.j * 8));
+      ctx.strokeStyle = (front ? 'rgba(255,224,170,' : 'rgba(176,130,84,') + alpha.toFixed(3) + ')';
+      ctx.lineWidth = front ? 0.45 + e.j * 0.3 : 0.35;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    // 神经冲动：更少、更淡的信号亮点，只暗示网络在活动。
+    for (let i = 0; i < core.edges.length; i += 6) {
+      const e = core.edges[i];
+      if (e.j < 0.62) continue;
+      const a = proj[e.a], b = proj[e.b];
+      if ((a.z + b.z) / 2 <= 0) continue;
+      const t = (ts * 0.0004 + e.j) % 1;
+      ctx.fillStyle = 'rgba(255,242,210,' + (0.22 * dim).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, 0.5, 0, TAU); ctx.fill();
+    }
+    // 胞体节点：小而不刺眼，和等离子雾融在一起。
+    for (let i = 0; i < proj.length; i++) {
+      const p = proj[i], front = p.z > 0, j = core.pts[i].j;
+      const a = (front ? 0.18 + p.z * j * 0.22 : 0.07) * dim;
+      const rad = front ? 0.45 + p.z * j * 0.75 : 0.35;
+      if (front) {
+        ctx.fillStyle = 'rgba(255,206,142,' + (a * 0.22).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(p.x, p.y, rad * 1.6, 0, TAU); ctx.fill();
+      }
+      ctx.fillStyle = (front ? 'rgba(255,240,210,' : 'rgba(196,150,100,') + a.toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, TAU); ctx.fill();
+    }
+    // 白热核：太阳中心最亮点，径向辉光收口。
+    const hot = ctx.createRadialGradient(CX, CY, 1, CX, CY, SR * 0.42);
+    hot.addColorStop(0, 'rgba(255,251,236,' + (0.45 * breathe * dim).toFixed(3) + ')');
+    hot.addColorStop(0.4, 'rgba(255,220,158,' + (0.16 * breathe * dim).toFixed(3) + ')');
+    hot.addColorStop(1, 'rgba(255,220,158,0)');
+    ctx.fillStyle = hot; ctx.beginPath(); ctx.arc(CX, CY, SR * 0.42, 0, TAU); ctx.fill();
+  }
+  // 意识海（纯 2D 平面）：①星云/暗角/星尘在 drawBackground 已画；这里 ②扁平同心
+  // 椭圆网格 ③体积光柱 ④三层星尘；⑤神经球辉光在 drawNeuralCore，⑥流程线在
+  // drawFlows，⑦脑区节点在 drawRegions。无球面投影、无透视除法、无深度排序。
+  function drawSea(ts, dim) {
+    ctx.save();
+    // ② 扁平同心椭圆网格：几圈极淡的轨道海面，纯 2D 椭圆，不随相机倾斜。
+    ctx.lineWidth = 0.5;
+    ctx.strokeStyle = 'rgba(126,180,214,' + (0.045 * dim).toFixed(3) + ')';
+    for (let g = -2; g <= 2; g++) {
+      const rx = 150 + (g + 2) * 62, ry = rx * 0.42;
+      ctx.beginPath(); ctx.ellipse(CX, CY, rx, ry, 0, 0, TAU); ctx.stroke();
+    }
+    // ③ 体积光柱：三束斜射的淡青光，用径向渐变模拟。
+    for (let b = 0; b < 3; b++) {
+      const a = b / 3 * TAU + ts * 0.00003;
+      const p = projectSea({ x: Math.cos(a) * 0.6, y: -0.2, z: Math.sin(a) * 0.6 });
+      const beamR = 26 + b * 8;
+      const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, beamR);
+      g.addColorStop(0, 'rgba(120,205,220,' + (0.05 * dim).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(120,205,220,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p.x, p.y, beamR, 0, TAU); ctx.fill();
+    }
+    // ④ 三层星尘：层号决定基础亮度/大小，无景深排序，近中远只是亮度分层。
+    for (const p of seaDust) {
+      const s = projectSea(p);
+      const near = (p.layer === 0 ? 1 : p.layer === 1 ? 0.62 : 0.34);
+      const twinkle = 0.6 + 0.4 * Math.sin(ts * p.sp + p.ph);
+      const a = Math.min(0.9, p.base * near * twinkle * dim);
+      ctx.fillStyle = (near > 0.5 ? 'rgba(205,236,255,' : 'rgba(120,168,206,') + a.toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(s.x, s.y, Math.max(0.3, p.r * near), 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
+  // 九步主路径（纯 2D 平面）：路径点、节点、标签都走 ringXY 平面坐标，
+  // 无深度排序/近大远小，文字固定字号保证可读。
+  function drawFlows(ts, adapters, step, realTs) {
+    const state = lastHealth?.state ?? {};
+    const f = flowFrame(ts);
+    const focus = activeStep(realTs);
+    const activeId = f.toIdx + 1;
+    // 光点当前正在走的路径 = 起点节点的 id（2026-11-30 用户反馈「走过才实体」）。
+    // 注意 isActive 是光点即将到达的节点，它身后的路径还没走，绝不能提前画成实体。
+    const currentId = STEPS[f.fromIdx].id;
+    const nodeProj = Object.fromEntries(STEPS.map((s) => {
+      const r = ROUTES[s.id];
+      return [s.id, ringXY(r.nx, r.ny, ts)];
+    }));
+    const projected = (route) => route.pts.map(([x, y]) => {
+      const q = ringXY(x, y, ts);
+      return [q.x, q.y];
+    });
+    // 纯 2D：按步骤顺序画，无深度排序/穿插遮挡。
+    for (const s of STEPS) {
+      const route = routes[s.id];
+      if (!route) continue;
+      const pts = projected(route);
+      const rn = nodeProj[s.id];
+      const scale = 1;
+      const live = s.sources.some((n) => adapters?.[n] === 'online');
+      const value = stepValue(s, state);
+      const tone = !s.sources.length ? '143,208,255' : live ? '127,216,168' : value > 0 ? '255,212,121' : '255,143,143';
+      const isFocus = focus?.id === s.id;
+      const phase = stepStateOf(s.id, activeId);
+      const isActive = phase === 'active';
+      // 2026-11-30 20:50：节点只在流光「抵达瞬间」由 flash 爆亮，不再因 active 态提前常亮。
+      // emph 只跟鼠标 hover/点选走（主光不再贡献常态强调），离开停留 1s 后平滑缩回。
+      const emph = isFocus ? hoverReveal(realTs) : 0;
+      const quiet = focus && !isFocus ? 0.45 : 1;
+      ctx.globalAlpha = 1;
+      // 路径实体化由光点驱动：正在走的那条只铺极淡轨道底，实体感交给光点身后的渐隐尾迹；
+      // 其余路径按状态淡画，前方未走的一段绝不做成实体亮线。
+      const isCurrent = s.id === currentId;
+      // 九步星之间的绿色虚线环（2026-11-30 用户要求）：九段统一绿色虚线首尾相连，
+      // 把九颗星串成一个可辨认的整体闭环；光点前方保持"虚"，走过仍由下方实体光带点亮。
+      const lineAlpha = (isCurrent ? 0.3 : phase === 'done' ? 0.4 : phase === 'todo' ? 0.34 : 0.34) * quiet;
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(127,216,168,' + lineAlpha.toFixed(3) + ')';
+      ctx.lineWidth = (isCurrent ? 0.9 : isActive ? 1.1 : 0.9) * scale;
+      ctx.beginPath();
+      pts.forEach(([px, py], i) => { if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // 单向箭头：方向不再靠猜，箭头永远指向下一步；随虚线环一起转绿，当前步骤更亮。
+      const a1 = pts[Math.max(0, pts.length - 3)], a2 = pts[pts.length - 1];
+      const ang = Math.atan2(a2[1] - a1[1], a2[0] - a1[0]);
+      ctx.save(); ctx.translate(a2[0], a2[1]); ctx.rotate(ang);
+      ctx.fillStyle = 'rgba(127,216,168,' + ((0.5 + (isFocus ? 0.4 : 0)) * quiet).toFixed(3) + ')';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-5 * scale, -3 * scale); ctx.lineTo(-5 * scale, 3 * scale); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      // 九步节点升格为星体（2026-11-30 用户要求）：带四角星芒 + 柔光晕 + 白热内核，
+      // 与外圈无芒的脑区行星区分开。半径公式保持不变，停留 1s 的放大/缩回逻辑照旧。
+      const flash = stepFlash(f, s.id);
+      // 半径平时一致；抵达瞬间随 flash 冲大，hover 时随 emph 放大，不再因 active 态常驻放大。
+      const nodeR = (5 + 2.5 * emph + 3.5 * flash) * scale * sizeOf('step', s.id);
+      // 色温：抵达瞬间用数据健康色（暖），完成转冷青，未开始灰暗；active 不再提前变暖。
+      const starTone = flash > 0.04 ? tone : phase === 'done' ? '143,208,255' : '186,202,214';
+      drawStepStar(rn.x, rn.y, nodeR, starTone, phase, flash, emph, quiet);
+      // 序号压在白热内核上：深色描边保证亮核上仍可读。
+      ctx.font = ((flash > 0.04 || isFocus) ? '700 9px ' : '600 8px ') + FONT;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 2.4; ctx.strokeStyle = 'rgba(3,6,11,.92)';
+      ctx.strokeText(String(s.id), rn.x, rn.y + 0.5);
+      ctx.fillStyle = (flash > 0.04 || isFocus) ? '#ffffff'
+        : phase === 'done' ? 'rgba(226,244,255,' + (0.95 * quiet).toFixed(3) + ')'
+        : 'rgba(232,240,246,' + (0.9 * quiet).toFixed(3) + ')';
+      ctx.fillText(String(s.id), rn.x, rn.y + 0.5);
+      if (phase === 'done' && !isFocus) {
+        ctx.fillStyle = 'rgba(127,216,168,' + (0.8 * quiet).toFixed(3) + ')';
+        ctx.font = '700 7px ' + FONT;
+        ctx.fillText('✓', rn.x + 9 * scale, rn.y - 8 * scale);
+      }
+      // 短标签常显：只显示斜杠前的核心词，详情仍走悬停/锁定。
+      const short = s.name.split('/')[0].trim();
+      const dx = rn.x - CX, dy = rn.y - CY, len = Math.hypot(dx, dy) || 1;
+      const lx = dx / len, ly = dy / len;
+      const tx = rn.x + lx * 14 * scale, ty = rn.y + ly * 14 * scale;
+      ctx.font = ((flash > 0.04 || isFocus) ? '700 10px ' : '600 9px ') + FONT;
+      ctx.textAlign = lx > 0.3 ? 'left' : lx < -0.3 ? 'right' : 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(3,6,11,.95)';
+      ctx.strokeText(short, tx, ty);
+      ctx.fillStyle = (flash > 0.04 || isFocus) ? '#ffffff'
+        : phase === 'done' ? 'rgba(190,224,244,' + (0.92 * quiet).toFixed(3) + ')'
+        : 'rgba(213,224,232,' + (0.82 * quiet).toFixed(3) + ')';
+      ctx.fillText(short, tx, ty);
+      // 悬停标签：靠边弹出（从径向外一点点滑入）+ 停留 1s 再淡出收回，不再瞬间消失。
+      const reveal = labelRevealAt(ts);
+      const labelId = reveal > 0
+        ? (lastHoverStepId != null ? lastHoverStepId : (pinned ? focusStepId : null))
+        : null;
+      if (labelId === s.id && reveal > 0) {
+        const slide = (1 - reveal) * 10;   // 弹出时从外侧滑入
+        const lx2 = dx / len, ly2 = dy / len;
+        const lxp = rn.x + lx2 * slide, lyp = rn.y - 12 * scale + ly2 * slide;
+        ctx.globalAlpha = reveal;
+        ctx.font = '600 9px ' + FONT;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+        ctx.lineWidth = 3; ctx.strokeStyle = '#05080c';
+        ctx.strokeText(s.name, lxp, lyp);
+        ctx.fillStyle = '#e9f2f7'; ctx.fillText(s.name, lxp, lyp);
+        ctx.globalAlpha = 1;
+      }
+    }
+    // 全场唯一一颗移动数据光：沿当前段巡行，到终点时上面那个节点已经同步闪亮。
+    const current = STEPS[f.fromIdx], pts = projected(routes[current.id]);
+    const live = current.sources.some((n) => adapters?.[n] === 'online');
+    const tone = !current.sources.length ? '143,208,255' : live ? '127,216,168' : '255,212,121';
+    const head = f.phase * (pts.length - 1);
+    const at = ptAt(pts, head);
+    // 实体光带：只有光点走过的这段画实线，越往外越虚化，前方仍是虚线底。
+    const TAIL = 16, STEP = 1.05, trail = [];
+    for (let h = head - TAIL * STEP; h < head; h += STEP) if (h >= 0) trail.push(ptAt(pts, h));
+    trail.push(at);
+    ctx.lineCap = 'round';
+    for (let i = 1; i < trail.length; i++) {
+      const ratio = i / (trail.length - 1), fade = ratio * ratio;
+      ctx.strokeStyle = 'rgba(' + tone + ',' + (fade * 0.62).toFixed(3) + ')';
+      ctx.lineWidth = 0.3 + fade * 1.8;
+      ctx.beginPath(); ctx.moveTo(trail[i - 1][0], trail[i - 1][1]);
+      ctx.lineTo(trail[i][0], trail[i][1]); ctx.stroke();
+    }
+    const halo = ctx.createRadialGradient(at[0], at[1], 0, at[0], at[1], 12);
+    halo.addColorStop(0, 'rgba(255,255,255,.9)');
+    halo.addColorStop(0.35, 'rgba(' + tone + ',.4)');
+    halo.addColorStop(1, 'rgba(' + tone + ',0)');
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(at[0], at[1], 12, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(at[0], at[1], 2, 0, TAU); ctx.fill();
+  }
+  // 内外圈语义联动（2026-11-30 用户反馈）：外圈走到哪一步，就从该节点射一条细光束
+  // 到对应脑区行星；③工作记忆/④规划/⑦反思再把命中的点继续收束到中心意识海。
+  // 内圈因此不再是装饰，而是当前步骤正在操作哪片脑区的直接可视化。
+  function drawSemanticLink(ts) {
+    const f = flowFrame(ts), s = STEPS[f.toIdx], rawFrom = ROUTES[s.id];
+    const from = ringXY(rawFrom.nx, rawFrom.ny, ts);
+    const target = planetPos(s.region, ts);
+    const strength = 0.3 + 0.7 * stepFlash(f, s.id);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    const beam = ctx.createLinearGradient(from.x, from.y, target.x, target.y);
+    beam.addColorStop(0, 'rgba(255,238,196,' + (0.06 * strength).toFixed(3) + ')');
+    beam.addColorStop(0.6, 'rgba(143,208,255,' + (0.2 * strength).toFixed(3) + ')');
+    beam.addColorStop(1, 'rgba(143,208,255,' + (0.46 * strength).toFixed(3) + ')');
+    ctx.strokeStyle = beam; ctx.lineWidth = 0.9;
+    ctx.setLineDash([2, 5]);
+    ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(target.x, target.y); ctx.stroke();
+    ctx.setLineDash([]);
+    for (let i = 0; i < 4; i++) {
+      const u = (ts * 0.00036 + i / 4 + s.id * 0.13) % 1;
+      const x = from.x + (target.x - from.x) * u, y = from.y + (target.y - from.y) * u;
+      ctx.fillStyle = 'rgba(184,230,255,' + (0.3 * strength).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(x, y, 1.1, 0, TAU); ctx.fill();
+    }
+    if (GATHER_STEPS.has(s.id)) {
+      const gather = ctx.createLinearGradient(target.x, target.y, CX, CY);
+      gather.addColorStop(0, 'rgba(255,238,196,' + (0.32 * strength).toFixed(3) + ')');
+      gather.addColorStop(1, 'rgba(255,240,205,' + (0.1 * strength).toFixed(3) + ')');
+      ctx.strokeStyle = gather; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.moveTo(target.x, target.y); ctx.lineTo(CX, CY); ctx.stroke();
+      for (let i = 0; i < 4; i++) {
+        const u = (ts * 0.00042 + i / 4 + s.id * 0.07) % 1;
+        const x = target.x + (CX - target.x) * u, y = target.y + (CY - target.y) * u;
+        ctx.fillStyle = 'rgba(255,236,196,' + (0.36 * strength * (1 - u * 0.5)).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(x, y, 1.2, 0, TAU); ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(255,224,170,' + (0.16 * strength).toFixed(3) + ')';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(CX, CY, R * 0.55 + strength * 5, 0, TAU); ctx.stroke();
+    }
+    const halo = ctx.createRadialGradient(target.x, target.y, 0, target.x, target.y, 19);
+    halo.addColorStop(0, 'rgba(255,255,255,' + (0.3 * strength).toFixed(3) + ')');
+    halo.addColorStop(0.4, 'rgba(143,208,255,' + (0.16 * strength).toFixed(3) + ')');
+    halo.addColorStop(1, 'rgba(143,208,255,0)');
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(target.x, target.y, 19, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+  // 九步总览进度轨道（2026-11-30 用户要求）：动画下方「一整条」进度轨道，不再分格、也不贴步骤文字。
+  // 1-9 序号作为刻度嵌在整条内部（走过冷青、当前高亮、未开始暗灰），填充按 f.pos 从 0→1 推进。
+  // 2026-11-30 用户要求「进度条流动不需要亮度，也不限制放在哪里」：删掉内部白色亮带和发光头点，
+  // 位置也不再钳制在固定画布内，可随无限画布拖到任意位置。
+  const PROGRESS_Y = 398, PROGRESS_W = 408, PROGRESS_H = 8;
+  function drawStepProgress(ts) {
+    const f = flowFrame(ts), activeId = f.toIdx + 1;
+    const arrived = f.phase >= 0.72;
+    // 进度条可拖动改位置（progressPos）+ 双击选中后数值框改宽度（elemSize.progress）。
+    const x = progressPos.x, y = progressPos.y;
+    const PW = PROGRESS_W * elemSize.progress;
+    const roundBar = (bx, by, bw, bh) => {
+      const rr = Math.min(bh / 2, bw / 2, 2.5);
+      ctx.beginPath();
+      ctx.moveTo(bx + rr, by); ctx.lineTo(bx + bw - rr, by);
+      ctx.quadraticCurveTo(bx + bw, by, bx + bw, by + rr);
+      ctx.lineTo(bx + bw, by + bh - rr); ctx.quadraticCurveTo(bx + bw, by + bh, bx + bw - rr, by + bh);
+      ctx.lineTo(bx + rr, by + bh); ctx.quadraticCurveTo(bx, by + bh, bx, by + bh - rr);
+      ctx.lineTo(bx, by + rr); ctx.quadraticCurveTo(bx, by, bx + rr, by); ctx.closePath();
+    };
+    ctx.save();
+    // 一条完整的槽底 + 细描边。
+    roundBar(x, y, PW, PROGRESS_H);
+    ctx.fillStyle = 'rgba(5,8,12,.8)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(143,208,255,.3)'; ctx.lineWidth = 0.8; ctx.stroke();
+    // 整条填充：按整体进度推进，蓝→绿渐变。
+    const fillW = Math.max(0, Math.min(1, f.pos)) * PW;
+    if (fillW > 0.5) {
+      const grad = ctx.createLinearGradient(x, 0, x + PW, 0);
+      grad.addColorStop(0, 'rgba(143,208,255,.85)');
+      grad.addColorStop(1, arrived ? 'rgba(127,216,168,.95)' : 'rgba(143,208,255,.95)');
+      roundBar(x, y, fillW, PROGRESS_H);
+      ctx.fillStyle = grad; ctx.fill();
+    }
+    // 进度头只留一个很小的冷色刻度点，不再发白光。
+    ctx.fillStyle = arrived ? 'rgba(127,216,168,.7)' : 'rgba(143,208,255,.65)';
+    ctx.beginPath(); ctx.arc(x + fillW, y + PROGRESS_H / 2, 1.2, 0, TAU); ctx.fill();
+    // 1-9 序号刻度嵌在条内：每步中心一格，深色描边保证亮填充上仍可读。
+    // 进度条按用户要求做窄（H 8），刻度字号与描边同步收一档。
+    ctx.font = '700 8px ' + FONT;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const cell = PW / STEPS.length;
+    for (let i = 0; i < STEPS.length; i++) {
+      const id = i + 1, cx = x + (i + 0.5) * cell;
+      const phase = stepStateOf(id, activeId);
+      const hit = stepFlash(f, id);
+      ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(3,6,11,.72)';
+      ctx.strokeText(String(id), cx, y + PROGRESS_H / 2 + 0.5);
+      ctx.fillStyle = hit > 0.04 ? '#ffffff'
+        : phase === 'done' ? 'rgba(190,240,215,.95)' : 'rgba(186,202,214,.7)';
+      ctx.fillText(String(id), cx, y + PROGRESS_H / 2 + 0.5);
+    }
+    ctx.restore();
+  }
+  // 九步星体（2026-11-30）：把内圈九个步骤圆点升格为恒星——四角星芒 + 柔光晕 + 白热内核。
+  // 与外圈脑区行星（drawPlanetNode 的无芒柔光能量球）形成两层语义：
+  //   步骤星 = 正在执行的工序（带芒、冷硬、有身份），脑区星 = 数据来源（无芒、柔和）。
+  // 2026-11-30 20:50：节点平时统一暗（完成态略亮一点点），不再因 active 态提前常亮；
+  // 只有流光抵达瞬间 flash 或鼠标 hover 才爆亮。放大由调用处的 flash/emph 驱动。
+  function drawStepStar(x, y, r, tone, state, flash, emph, quiet) {
+    const bright = state === 'done' ? 0.46 : 0.4;
+    const lit = Math.min(1.45, bright * quiet + flash * 1.15 + emph * 0.6);
+    const prev = ctx.globalCompositeOperation;
+    ctx.globalCompositeOperation = 'lighter';
+    // ① 柔光晕：中心亮、外缘全透明；闪光时外扩一档。
+    const haloR = r * (2.0 + flash * 1.1 + emph * 0.35);
+    const halo = ctx.createRadialGradient(x, y, r * 0.2, x, y, haloR);
+    halo.addColorStop(0, 'rgba(255,255,255,' + (0.32 * lit).toFixed(3) + ')');
+    halo.addColorStop(0.34, 'rgba(' + tone + ',' + (0.22 * lit).toFixed(3) + ')');
+    halo.addColorStop(1, 'rgba(' + tone + ',0)');
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(x, y, haloR, 0, TAU); ctx.fill();
+    // ② 四角星芒：细长三角从内核外缘放射，内侧留空给序号；当前步骤更长。
+    const spike = r * 2.5 * (1 + flash * 0.7 + emph * 0.25);
+    const inner = r * 0.55, w = r * 0.17;
+    ctx.fillStyle = 'rgba(' + tone + ',' + (0.82 * lit).toFixed(3) + ')';
+    for (let k = 0; k < 4; k++) {
+      const a = k * Math.PI / 2, ux = Math.cos(a), uy = Math.sin(a), px = -uy, py = ux;
+      ctx.beginPath();
+      ctx.moveTo(x + ux * spike, y + uy * spike);
+      ctx.lineTo(x + px * w, y + py * w);
+      ctx.lineTo(x + ux * inner, y + uy * inner);
+      ctx.lineTo(x - px * w, y - py * w);
+      ctx.closePath(); ctx.fill();
+    }
+    // ③ 白热内核：全星最亮点。
+    const coreR = r * 0.78;
+    const core = ctx.createRadialGradient(x, y, 0, x, y, coreR);
+    core.addColorStop(0, 'rgba(255,255,255,' + (0.9 * lit).toFixed(3) + ')');
+    core.addColorStop(0.55, 'rgba(' + tone + ',' + (0.55 * lit).toFixed(3) + ')');
+    core.addColorStop(1, 'rgba(' + tone + ',0)');
+    ctx.fillStyle = core; ctx.beginPath(); ctx.arc(x, y, coreR, 0, TAU); ctx.fill();
+    ctx.globalCompositeOperation = prev;
+  }
+  // 脑区星体（2026-11-30 12:4x）：用户要求去掉粒子星环，只留空灵光晕流能量体。
+  // 主数据光抵达对应步骤时（regionFlash），给一次短促的白色泛光 + 整体增亮。
+  function drawPlanetNode(x, y, planetR, tone, breathe, flash) {
+    const lit = Math.min(1.35, breathe + flash * 0.4);
+    const sdx = CX - x, sdy = CY - y;
+    const sd = Math.hypot(sdx, sdy) || 1;
+    const lx = sdx / sd, ly = sdy / sd;          // 从行星指向太阳的单位向量
+    const prevComposite = ctx.globalCompositeOperation;
+    ctx.globalCompositeOperation = 'lighter';
+    // 抵达闪光：先铺一层白热泛光，再叠常规光晕流；峰值过后自然消失。
+    if (flash > 0.002) {
+      const bloom = ctx.createRadialGradient(x, y, 0, x, y, planetR * 2.6);
+      bloom.addColorStop(0, 'rgba(255,255,255,' + (0.42 * flash).toFixed(3) + ')');
+      bloom.addColorStop(0.35, 'rgba(' + tone + ',' + (0.3 * flash).toFixed(3) + ')');
+      bloom.addColorStop(1, 'rgba(' + tone + ',0)');
+      ctx.fillStyle = bloom; ctx.beginPath(); ctx.arc(x, y, planetR * 2.6, 0, TAU); ctx.fill();
+    }
+    // ① 半透明能量球：整体体量，中心偏亮、边缘全透明，没有深色实体边界。
+    // 2026-11-30 22:1x 用户「脑区的泡泡不要了」：删掉原先套在星体外面的
+    // 大范围柔光雾（半径 2.2×）+ 菲涅尔亮环（1.25×）两层，只留能量球本体和白热内核。
+    const bodyR = planetR * 1.35; // 紧凑发光球：比原泡泡小一圈，但比内核大得足够辨认
+    const body = ctx.createRadialGradient(
+      x + lx * bodyR * 0.3, y + ly * bodyR * 0.3, 0, x, y, bodyR
+    );
+    body.addColorStop(0, 'rgba(' + tone + ',' + (0.62 * lit).toFixed(3) + ')');
+    body.addColorStop(0.55, 'rgba(' + tone + ',' + (0.28 * lit).toFixed(3) + ')');
+    body.addColorStop(1, 'rgba(' + tone + ',0)');
+    ctx.fillStyle = body; ctx.beginPath(); ctx.arc(x, y, bodyR, 0, TAU); ctx.fill();
+    // ② 白热内核：偏朝太阳一侧，是全星最亮点，随行星公转移动。
+    const hx = x + lx * bodyR * 0.24, hy = y + ly * bodyR * 0.24, hr = bodyR * 0.5;
+    const core = ctx.createRadialGradient(hx, hy, 0, hx, hy, hr);
+    core.addColorStop(0, 'rgba(255,255,255,' + (0.95 * lit).toFixed(3) + ')');
+    core.addColorStop(0.35, 'rgba(' + tone + ',' + (0.55 * lit).toFixed(3) + ')');
+    core.addColorStop(1, 'rgba(' + tone + ',0)');
+    ctx.fillStyle = core; ctx.beginPath(); ctx.arc(hx, hy, hr, 0, TAU); ctx.fill();
+    ctx.globalCompositeOperation = prevComposite;
+  }
+  // 适配器星体（2026-11-30）：比脑区行星小一号的柔光能量球，在线绿/离线红，
+  // 名字常显在旁边（悬停/选中更亮）；选中态由 drawSelHint 画脉动环。与脑区行星的
+  // 区别：星体更小、带中文名、走第 4 轨绕中心太阳公转，让 8 个适配器一眼可辨。
+  function drawAdapterStar(x, y, r, tone, lit, label, emph) {
+    const prev = ctx.globalCompositeOperation;
+    ctx.globalCompositeOperation = 'lighter';
+    const auraR = r * (2.1 + emph * 0.5);
+    const aura = ctx.createRadialGradient(x, y, r * 0.15, x, y, auraR);
+    aura.addColorStop(0, 'rgba(' + tone + ',' + (0.32 * lit).toFixed(3) + ')');
+    aura.addColorStop(0.45, 'rgba(' + tone + ',' + (0.1 * lit).toFixed(3) + ')');
+    aura.addColorStop(1, 'rgba(' + tone + ',0)');
+    ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(x, y, auraR, 0, TAU); ctx.fill();
+    const body = ctx.createRadialGradient(x, y, 0, x, y, r);
+    body.addColorStop(0, 'rgba(255,255,255,' + (0.85 * lit).toFixed(3) + ')');
+    body.addColorStop(0.5, 'rgba(' + tone + ',' + (0.5 * lit).toFixed(3) + ')');
+    body.addColorStop(1, 'rgba(' + tone + ',0)');
+    ctx.fillStyle = body; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+    ctx.globalCompositeOperation = prev;
+    // 名字常显：深色描边压住背景，在线绿/离线红区分状态，悬停或选中转白。
+    ctx.font = '600 8px ' + FONT;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.lineWidth = 2.6; ctx.strokeStyle = 'rgba(3,6,11,.9)';
+    ctx.strokeText(label, x, y - r - 4);
+    ctx.fillStyle = emph > 0.5 ? '#ffffff'
+      : tone === '127,216,168' ? 'rgba(167,232,196,.95)' : 'rgba(232,196,196,.95)';
+    ctx.fillText(label, x, y - r - 4);
+  }
+  // 七脑区行星沿各自轨道公转，适配器星体走第 4 轨，全部是纯 2D 平面绘制。
+  function drawRegions(ts, adapters, step, dim) {
+    // 适配器星体（22:0x 改）：走第 4 轨绕中心太阳，不再挂靠脑区，也不画宿主连线；
+    // 语义联动改为当前步骤 sources 含该适配器时微亮，和九步流程呼应。
+    // 面板 tag 选中或双击选中（sel）的星体额外增亮，呼应「点选高亮」。
+    for (const name of ADAPTER_NAMES) {
+      // 只画 health.json 里实际存在的适配器；未上报的跳过，避免画出假星体。
+      if (!(name in (adapters ?? {}))) continue;
+      const meta = ADAPTERS[name];
+      const ap = adapterPos(name, ts);
+      const on = adapters?.[name] === 'online';
+      const boost = STEPS[flowFrame(ts).toIdx]?.sources?.includes(name) ? 1 : 0;
+      const isSel = sel && sel.kind === 'adapter' && sel.id === name;
+      const emph = isSel ? 1 : hoverAdapter === name ? 0.7 : 0;
+      const tone = on ? '127,216,168' : '255,143,143';
+      const lit = Math.min(1, (0.55 + boost * 0.35 + emph * 0.45) * dim);
+      const r = (5.5 + boost * 1.2 + emph * 1.5) * sizeOf('adapter', name);
+      drawAdapterStar(ap.x, ap.y, r, tone, lit, meta.label, emph);
+    }
+    const items = Object.entries(REGIONS).map(([key, reg]) => ({ key, reg, pos: planetPos(key, ts) }));
+    for (const { key, reg, pos } of items) {
+      const st = regionStatus(key, adapters);
+      const dimmed = step && step.region !== key;
+      ctx.globalAlpha = dimmed ? 0.13 : 1;
+      const scale = 1;
+      const breathe = 0.72 + 0.28 * Math.sin(ts * 0.0011 + pos.x * 0.03);
+      const tone = st === 'no-data' ? '107,122,136' : st === 'offline' ? '255,143,143' : st === 'partial' ? '255,212,121' : '143,208,255';
+      const r0 = key === 'memory' ? 23 : key === 'brainstem' ? 22 : 20;
+      const r = r0 * sizeOf('region', key);
+      const flash = Math.max(regionFlash(key, ts), linkBoost(key, ts) * 0.55);
+      // 星环已去掉；主数据光抵达对应步骤时，这颗脑区行星一起闪一下；
+      // 语义光束持续期间也维持一层微亮，让外圈步骤和内圈脑区看起来在协同工作。
+      drawPlanetNode(pos.x, pos.y, r * 0.44 * scale, tone, breathe, flash);
+      // 文字默认不显示：悬停脑区、或点击锁定该脑区路径才出现；靠边弹出并停留 1s 再缩回。
+      // 内容改用用户指定的九行 Agent 流程文字，而非旧脑区标签。
+      const reveal = labelRevealAt(ts);
+      const showLabel = reveal > 0 && (lastHoverRegion === key || (pinned && step && step.region === key));
+      if (showLabel) {
+        const label = STEPS.find((s) => s.region === key)?.name ?? reg.label;
+        const rdx = pos.x - CX, rdy = pos.y - CY, rlen = Math.hypot(rdx, rdy) || 1;
+        const slide = (1 - reveal) * 10;
+        const lxp = pos.x + (rdx / rlen) * slide, lyp = pos.y - 29 * scale + (rdy / rlen) * slide;
+        ctx.globalAlpha = reveal;
+        ctx.font = '600 9px ' + FONT;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+        ctx.lineWidth = 3; ctx.strokeStyle = '#05080c';
+        ctx.strokeText(label, lxp, lyp);
+        ctx.fillStyle = '#e9f2f7'; ctx.fillText(label, lxp, lyp);
+        ctx.globalAlpha = 1;
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+  // ts = 统一动画时钟（随速度倍率推进）；realTs = 真实帧时间，只给悬停停留计时用。
+  function draw(ts, realTs) {
+    const step = activeStep(realTs);
+    const dim = step ? 0.45 : 1;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(DPR * view.scale, 0, 0, DPR * view.scale, DPR * view.x, DPR * view.y);
+    // 纯 2D 平面场景：不透明底 + 全部元素都画在这一层。
+    ctx.fillStyle = '#03060b'; ctx.fillRect(-4000, -4000, 8000, 8000);
+    drawBackground(ts, dim);
+    drawSea(ts, dim);
+    drawOrbits(ts, dim);
+    drawNeuralCore(ts, dim);
+    drawSemanticLink(ts);
+    drawFlows(ts, lastAdapters ?? {}, step, realTs);
+    drawRegions(ts, lastAdapters ?? {}, step, dim);
+    drawMeteors(realTs);
+    drawStepProgress(ts);
+    drawSelHint(ts);
+  }
+  // 选中提示（2026-11-30 用户要求）：双击选中的元素画脉动虚线环 + 倍率读数，
+  // 让「底部数值框只调这一个」有明确反馈；点其它地方/Esc/再次双击取消。
+  function drawSelHint(ts) {
+    if (!sel) return;
+    let cx = null, cy = null, rad = 18;
+    if (sel.kind === 'sun') { cx = CX; cy = CY; rad = R * elemSize.sun + 10; }
+    else if (sel.kind === 'adapter') {
+      const ap = adapterPos(sel.id, ts);
+      cx = ap.x; cy = ap.y; rad = 9 * sizeOf('adapter', sel.id);
+    }
+    else if (sel.kind === 'progress') {
+      const pw = PROGRESS_W * elemSize.progress;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(127,216,168,.9)'; ctx.lineWidth = 1.2;
+      ctx.setLineDash([5, 3]);
+      ctx.strokeRect(progressPos.x - 5, progressPos.y - 6, pw + 10, PROGRESS_H + 12);
+      ctx.setLineDash([]);
+      ctx.font = '600 10px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+      ctx.fillStyle = 'rgba(127,216,168,.98)';
+      ctx.fillText('进度条 · 拖动移动 / 数值调宽 ' + fmtSize(elemSize.progress) + '×', progressPos.x - 5, progressPos.y - 9);
+      ctx.restore();
+      return;
+    } else if (sel.kind === 'step') {
+      const raw = ROUTES[sel.id]; if (!raw) return;
+      const pos = ringXY(raw.nx, raw.ny, ts); cx = pos.x; cy = pos.y; rad = 16 * sizeOf('step', sel.id);
+    } else if (sel.kind === 'region') {
+      const pos = planetPos(sel.id, ts); cx = pos.x; cy = pos.y; rad = 26 * sizeOf('region', sel.id);
+    } else if (sel.kind === 'orbit') {
+      // 轨道：沿整条画一圈高亮虚线
+      const o = orbits[sel.id]; if (!o) return;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(127,216,168,.85)'; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      for (let i = 0; i <= 96; i++) { const pt = orbitPoint(o, i / 96 * TAU, sel.id, ts); if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y); }
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.font = '600 10px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.fillStyle = 'rgba(127,216,168,.98)';
+      const tag = (['内轨', '中轨', '外轨', '适配轨'][sel.id] ?? '轨道') + ' · 数值调大小 ' + fmtSize(sizeOf('orbit', sel.id)) + '×';
+      ctx.fillText(tag, CX, CY - R * elemSize.sun - 18);
+      ctx.restore();
+      return;
+    } else if (sel.kind === 'ring') {
+      // 绿环：沿九个节点画高亮虚线
+      ctx.save();
+      ctx.strokeStyle = 'rgba(127,216,168,.9)'; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      const loop = Object.entries(ROUTES).map(([id, r]) => ringXY(r.nx, r.ny, ts));
+      loop.forEach((pt, i) => { if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y); });
+      ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+      ctx.font = '600 10px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.fillStyle = 'rgba(127,216,168,.98)';
+      ctx.fillText('绿色闭环 · 数值调大小 ' + fmtSize(elemSize.ring) + '×', CX, CY - R * elemSize.sun - 18);
+      ctx.restore();
+      return;
+    }
+    if (cx == null) return;
+    const pulse = 0.6 + 0.4 * Math.sin(ts * 0.005);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(127,216,168,' + (0.55 + 0.35 * pulse).toFixed(3) + ')';
+    ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.arc(cx, cy, rad + 5 + pulse * 2, 0, TAU); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = '600 10px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.fillStyle = 'rgba(127,216,168,.98)';
+    const label = (sel.kind === 'sun' ? '中心太阳' : sel.kind === 'step' ? '步骤星 ' + sel.id
+      : sel.kind === 'adapter' ? '适配器 ' + (ADAPTERS[sel.id]?.label ?? sel.id)
+      : '脑区 ' + (REGIONS[sel.id]?.label ?? sel.id))
+      + ' · 数值调大小 ' + fmtSize(sizeOf(sel.kind, sel.id)) + '×';
+    ctx.fillText(label, cx, cy - rad - 9);
+    ctx.restore();
+  }
+  // 用户要求：动画锁 30 帧。rAF 仍驱动节奏，但按时间戳节流，动画速度按毫秒算不受影响。
+  const FRAME_MS = 1000 / 30;
+  let lastFrameTs = -FRAME_MS;
+  function frame(ts) {
+    requestAnimationFrame(frame);
+    if (ts - lastFrameTs < FRAME_MS) return;
+    lastFrameTs = ts;
+    // 2026-12-04：架构图页时星图整块 display:none，继续 advanceFlow/draw 是白烧 CPU。
+    // 保留 rAF 节奏（不打断动画时钟），只跳过推进与绘制；切回来接着走，不会跳帧。
+    if (document.body.dataset.brainView === 'arch' || document.body.dataset.brainView === 'gallery') return;
+    advanceFlow(ts);
+    lastTs = flowClock; // 命中测试跟动画同一时钟，行星/轨道缩放后点击不偏
+    if (!document.hidden) draw(flowClock, ts);
+  }
+  // 点到线段距离平方（轨道/绿环命中用）
+  function distToSeg2(px, py, ax, ay, bx, by) {
+    const vx = bx - ax, vy = by - ay, len2 = vx * vx + vy * vy || 1;
+    const t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / len2));
+    const dx = px - (ax + t * vx), dy = py - (ay + t * vy);
+    return dx * dx + dy * dy;
+  }
+  // 命中测试（2026-11-30）：六类元素都可双击选中后数值框调大小——进度条、九步星、脑区行星、
+  // 中心太阳、三条轨道、绿色闭环。返回 {kind, id}，并保留 step/region 别名供点击聚焦用。
+  function hitTest(mx, my) {
+    const p = screenToWorld(mx, my);
+    // ① 进度条（矩形命中，优先于其它，便于拖动）
+    const px = progressPos.x, py = progressPos.y, pw = PROGRESS_W * elemSize.progress;
+    if (p.x >= px - 4 && p.x <= px + pw + 4 && p.y >= py - 7 && p.y <= py + PROGRESS_H + 7) {
+      return { kind: 'progress', id: 'progress' };
+    }
+    // ② 脑区行星（命中半径随倍率）
+    for (const key of Object.keys(REGIONS)) {
+      const pos = planetPos(key, lastTs);
+      const dx = p.x - pos.x, dy = p.y - pos.y;
+      const rr = 26 * sizeOf('region', key);
+      if (dx * dx + dy * dy < rr * rr) return { kind: 'region', id: key, region: key };
+    }
+    // ②b 适配器星体（走第 4 轨绕中心太阳，命中半径随倍率）
+    for (const name of ADAPTER_NAMES) {
+      const ap = adapterPos(name, lastTs);
+      const dx = p.x - ap.x, dy = p.y - ap.y;
+      const rr = 12 * sizeOf('adapter', name);
+      if (dx * dx + dy * dy < rr * rr) return { kind: 'adapter', id: name, adapter: name };
+    }
+    // ③ 九步星（命中半径随倍率）
+    for (const [id, raw] of Object.entries(ROUTES)) {
+      const pos = ringXY(raw.nx, raw.ny, lastTs);
+      const dx = p.x - pos.x, dy = p.y - pos.y;
+      const rr = 11 * sizeOf('step', Number(id));
+      if (dx * dx + dy * dy < rr * rr) return { kind: 'step', id: Number(id), step: Number(id) };
+    }
+    // ④ 中心太阳（按缩放后的半径命中）
+    const sdx = p.x - CX, sdy = p.y - CY;
+    const sr = R * elemSize.sun;
+    if (sdx * sdx + sdy * sdy < sr * sr) return { kind: 'sun', id: 'sun' };
+    // ⑤ 绿色闭环：九步星两两连线，距任一段 < 7px 命中 ring
+    const loop = Object.entries(ROUTES).map(([id, raw]) => ringXY(raw.nx, raw.ny, lastTs));
+    for (let i = 0; i < loop.length; i++) {
+      const a = loop[i], b = loop[(i + 1) % loop.length];
+      if (distToSeg2(p.x, p.y, a.x, a.y, b.x, b.y) < 7 * 7) return { kind: 'ring', id: 'ring' };
+    }
+    // ⑥ 三条轨道：采样成折线，距任一段 < 8px 命中
+    const seg = 96;
+    for (let oi = 0; oi < orbits.length; oi++) {
+      const o = orbits[oi];
+      let prev = null;
+      for (let i = 0; i <= seg; i++) {
+        const cur = orbitPoint(o, i / seg * TAU, oi, lastTs);
+        if (prev && distToSeg2(p.x, p.y, prev.x, prev.y, cur.x, cur.y) < 8 * 8) {
+          return { kind: 'orbit', id: oi };
+        }
+        prev = cur;
+      }
+    }
+    return null;
+  }
+  // 无限画布：拖空白处平移、滚轮整体缩放；点击聚焦/双击选中/拖动进度条仍按世界坐标命中。
+  function mouseWorld(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { mx: e.clientX - rect.left, my: e.clientY - rect.top, p: screenToWorld(e.clientX - rect.left, e.clientY - rect.top) };
+  }
+  canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    pointerNx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+    pointerNy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1;
+    // 拖空白处：纯 2D 无限画布平移。
+    if (canvasPan) {
+      const dx = e.clientX - canvasPan.x, dy = e.clientY - canvasPan.y;
+      if (Math.abs(dx) + Math.abs(dy) > 2) canvasPan.moved = true;
+      view.dx = canvasPan.dx + dx; view.dy = canvasPan.dy + dy;
+      fit();
+      canvas.classList.add('dragging');
+      return;
+    }
+    // 拖动进度条优先：跟随鼠标平移，位置不限制（无限画布上可放任意位置）。
+    if (dragProgress) {
+      const { p } = mouseWorld(e);
+      progressPos.x = Math.round(p.x - dragProgress.dx);
+      progressPos.y = Math.round(p.y - dragProgress.dy);
+      canvas.classList.add('hit');
+      return;
+    }
+    const hit = hitTest(e.clientX - rect.left, e.clientY - rect.top);
+    hoverRegion = hit?.region ?? null;
+    hoverStepId = hit?.step ?? null;
+    hoverAdapter = hit?.adapter ?? null;
+    if (hit) {
+      lastHoverAt = performance.now();
+      lastHoverStepId = hit.step ?? null;
+      lastHoverRegion = hit.region ?? null;
+    }
+    canvas.classList.toggle('hit', !!hit);
+  });
+  // 控制面板可拖动 / 缩放 / 靠边（2026-11-30 用户要求）：拖把手移动，按钮/数值/右下角手柄缩放，
+  // 拖到窗口四边吸附成贴边小条，悬停展开；位置与缩放持久化、重置复原。
+  // 默认靠底（CSS bottom:8px），首次拖动后切到 left/top 绝对定位并钳制在视口内。
+  const speedBarEl = $('#speedBar'), barHandleEl = $('#barHandle');
+  const PANEL_POS_KEY = 'brain.panelPos';
+  const PANEL_SCALE_MIN = 0.5, PANEL_SCALE_MAX = 2, DOCK_EDGE = 26;
+  const DOCK_SIDES = ['left', 'right', 'top', 'bottom'];
+  const panelScaleInput = $('#panelScaleValue'), panelResizerEl = $('#panelResizer');
+  let panelDrag = null, panelResize = null, panelDock = null, panelDockTimer = null, panelScale = 1;
+  let panelMoveRaf = 0, panelMoveTarget = null; // 拖动用 rAF 合并写 DOM，避免每次 mousemove 都触发布局
+  function panelVisualSize() {
+    if (!speedBarEl) return { w: 0, h: 0 };
+    // getBoundingClientRect 会受 CSS transition 中间帧影响；布局宽高 × 当前缩放才是稳定目标尺寸。
+    return { w: speedBarEl.offsetWidth * panelScale, h: speedBarEl.offsetHeight * panelScale };
+  }
+  function clampXY(x, y) {
+    const { w, h } = panelVisualSize();
+    return {
+      x: Math.max(0, Math.min(window.innerWidth - w, x)),
+      y: Math.max(0, Math.min(window.innerHeight - h, y)),
+    };
+  }
+  function applyPanelPos(x, y) {
+    if (!speedBarEl) return;
+    speedBarEl.style.bottom = 'auto';
+    speedBarEl.style.left = Math.round(x) + 'px';
+    speedBarEl.style.top = Math.round(y) + 'px';
+    speedBarEl.classList.add('floating');
+  }
+  function schedulePanelMove(x, y) {
+    panelMoveTarget = { x, y };
+    if (panelMoveRaf) return;
+    panelMoveRaf = requestAnimationFrame(() => {
+      panelMoveRaf = 0;
+      if (!panelMoveTarget) return;
+      applyPanelPos(panelMoveTarget.x, panelMoveTarget.y);
+      panelMoveTarget = null;
+    });
+  }
+  function clampPanelPos() {
+    if (!speedBarEl || speedBarEl.style.top === '') return;
+    const r = speedBarEl.getBoundingClientRect(), p = clampXY(r.left, r.top);
+    if (Math.abs(p.x - r.left) > 0.5 || Math.abs(p.y - r.top) > 0.5) applyPanelPos(p.x, p.y);
+  }
+  function savePanelPos() {
+    if (!speedBarEl) return;
+    const r = speedBarEl.getBoundingClientRect();
+    try { localStorage.setItem(PANEL_POS_KEY, JSON.stringify({ x: r.left, y: r.top, scale: panelScale, dock: panelDock })); } catch { /* 忽略 */ }
+  }
+  function applyPanelScale(v, persist = true) {
+    const n = Number(v);
+    const next = Number.isFinite(n) && n > 0
+      ? Math.min(PANEL_SCALE_MAX, Math.max(PANEL_SCALE_MIN, Math.round(n * 100) / 100)) : 1;
+    panelScale = next;
+    if (speedBarEl) {
+      speedBarEl.style.setProperty('--panel-scale', String(next));
+      speedBarEl.style.transform = 'scale(' + next + ')';
+    }
+    if (panelScaleInput && document.activeElement !== panelScaleInput) panelScaleInput.value = String(next);
+    clampPanelPos();
+    if (persist) savePanelPos();
+  }
+  function clearDock() {
+    panelDock = null;
+    if (panelDockTimer) { clearTimeout(panelDockTimer); panelDockTimer = null; }
+    speedBarEl?.classList.remove('docked', 'collapsed', 'dock-open');
+  }
+  function dockXY(side) {
+    if (!speedBarEl) return { x: 0, y: 0 };
+    const { w, h } = panelVisualSize(), r = speedBarEl.getBoundingClientRect();
+    let x = r.left, y = r.top;
+    if (side === 'left') x = 0;
+    else if (side === 'right') x = window.innerWidth - w;
+    else if (side === 'top') y = 0;
+    else if (side === 'bottom') y = window.innerHeight - h;
+    return clampXY(x, y);
+  }
+  function setPanelDock(side) {
+    if (!speedBarEl) return;
+    if (panelDockTimer) { clearTimeout(panelDockTimer); panelDockTimer = null; }
+    if (!DOCK_SIDES.includes(side)) {
+      clearDock(); clampPanelPos(); return;
+    }
+    panelDock = side;
+    speedBarEl.classList.add('docked', 'collapsed');
+    speedBarEl.classList.remove('dock-open');
+    const p = dockXY(side);
+    applyPanelPos(p.x, p.y);
+  }
+  function expandDock() {
+    if (!panelDock || panelDrag || panelResize || !speedBarEl) return;
+    if (panelDockTimer) { clearTimeout(panelDockTimer); panelDockTimer = null; }
+    speedBarEl.classList.remove('collapsed');
+    speedBarEl.classList.add('dock-open');
+    const p = dockXY(panelDock);
+    applyPanelPos(p.x, p.y);
+  }
+  function collapseDockSoon() {
+    if (!panelDock || panelDrag || panelResize || !speedBarEl) return;
+    if (panelDockTimer) clearTimeout(panelDockTimer);
+    panelDockTimer = setTimeout(() => {
+      if (!panelDock || panelDrag || panelResize || !speedBarEl) return;
+      speedBarEl.classList.add('collapsed');
+      speedBarEl.classList.remove('dock-open');
+      const p = dockXY(panelDock);
+      applyPanelPos(p.x, p.y);
+      panelDockTimer = null;
+    }, 180);
+  }
+  function detectDockSide() {
+    if (!speedBarEl) return null;
+    const r = speedBarEl.getBoundingClientRect();
+    if (r.left <= DOCK_EDGE) return 'left';
+    if (r.right >= window.innerWidth - DOCK_EDGE) return 'right';
+    if (r.top <= DOCK_EDGE) return 'top';
+    if (r.bottom >= window.innerHeight - DOCK_EDGE) return 'bottom';
+    return null;
+  }
+  function loadPanelPos() {
+    if (!speedBarEl) return;
+    try {
+      const raw = localStorage.getItem(PANEL_POS_KEY);
+      if (!raw) return;
+      const p = JSON.parse(raw);
+      if (Number.isFinite(p.scale)) applyPanelScale(p.scale, false);
+      if (Number.isFinite(p.x) && Number.isFinite(p.y)) {
+        if (DOCK_SIDES.includes(p.dock)) {
+          panelDock = p.dock;
+          speedBarEl.classList.add('docked', 'collapsed');
+          speedBarEl.classList.remove('dock-open');
+          const q = dockXY(p.dock);
+          applyPanelPos(q.x, q.y);
+        } else applyPanelPos(p.x, p.y);
+      }
+    } catch { /* 存储不可用时用默认靠底 */ }
+  }
+  function resetPanelPos() {
+    if (!speedBarEl) return;
+    panelScale = 1;
+    speedBarEl.style.setProperty('--panel-scale', '1');
+    speedBarEl.style.transform = 'scale(1)';
+    if (panelScaleInput) panelScaleInput.value = '1';
+    clearDock();
+    speedBarEl.style.left = ''; speedBarEl.style.top = ''; speedBarEl.style.bottom = '';
+    speedBarEl.classList.remove('floating');
+  }
+  // 缩放控件：按钮步进 0.1×，数值可直接键入；拖右下角手柄按位移比例连续缩放。
+  $('.handleTools')?.addEventListener('mousedown', (e) => e.stopPropagation());
+  $('#panelScaleDown')?.addEventListener('click', () => applyPanelScale(panelScale - 0.1));
+  $('#panelScaleUp')?.addEventListener('click', () => applyPanelScale(panelScale + 0.1));
+  function commitPanelScaleText() {
+    const v = Number(panelScaleInput?.value);
+    applyPanelScale(panelScaleInput?.value === '' || !Number.isFinite(v) ? panelScale : v);
+  }
+  panelScaleInput?.addEventListener('input', () => {
+    const v = Number(panelScaleInput.value);
+    if (panelScaleInput.value !== '' && Number.isFinite(v) && v >= PANEL_SCALE_MIN && v <= PANEL_SCALE_MAX) applyPanelScale(v);
+  });
+  panelScaleInput?.addEventListener('change', commitPanelScaleText);
+  panelScaleInput?.addEventListener('blur', commitPanelScaleText);
+  panelResizerEl?.addEventListener('mousedown', (e) => {
+    if (!speedBarEl) return;
+    e.preventDefault(); e.stopPropagation();
+    if (panelDockTimer) { clearTimeout(panelDockTimer); panelDockTimer = null; }
+    const r = speedBarEl.getBoundingClientRect();
+    panelResize = { x: e.clientX, y: e.clientY, w: Math.max(1, r.width), h: Math.max(1, r.height), scale: panelScale };
+  });
+  barHandleEl?.addEventListener('mousedown', (e) => {
+    if (!speedBarEl) return;
+    if (e.target.closest?.('.handleTools')) return;
+    if (panelDockTimer) { clearTimeout(panelDockTimer); panelDockTimer = null; }
+    if (panelDock) {
+      panelDock = null;
+      speedBarEl.classList.remove('docked', 'collapsed', 'dock-open');
+    }
+    const r = speedBarEl.getBoundingClientRect(), { w, h } = panelVisualSize();
+    panelDrag = { dx: e.clientX - r.left, dy: e.clientY - r.top, w, h };
+    speedBarEl.classList.add('floating', 'dragging');
+    e.preventDefault();
+  });
+  speedBarEl?.addEventListener('mouseenter', expandDock);
+  speedBarEl?.addEventListener('mouseleave', collapseDockSoon);
+  window.addEventListener('mousemove', (e) => {
+    if (panelResize && speedBarEl) {
+      const dx = e.clientX - panelResize.x, dy = e.clientY - panelResize.y;
+      const ratio = 1 + Math.max(dx / panelResize.w, dy / panelResize.h);
+      applyPanelScale(panelResize.scale * ratio, false);
+      return;
+    }
+    if (!panelDrag || !speedBarEl) return;
+    // 尺寸在 mousedown 时缓存，拖动中不再读 offsetWidth/Height，避免每帧强制同步布局。
+    const vw = panelDrag.w, vh = panelDrag.h;
+    schedulePanelMove(Math.max(0, Math.min(window.innerWidth - vw, e.clientX - panelDrag.dx)),
+      Math.max(0, Math.min(window.innerHeight - vh, e.clientY - panelDrag.dy)));
+  });
+  canvas.addEventListener('mousedown', (e) => {
+    const { p, mx, my } = mouseWorld(e);
+    const hit = hitTest(mx, my);
+    if (hit?.kind === 'progress') {
+      // 抓取进度条：记录鼠标相对起点的偏移，拖动时保持抓点不跳变。
+      dragProgress = { dx: p.x - progressPos.x, dy: p.y - progressPos.y };
+      e.preventDefault();
+    } else if (!hit) {
+      // 空白处按下即准备平移画布，轻微移动才算拖动。
+      canvasPan = { x: e.clientX, y: e.clientY, dx: view.dx, dy: view.dy, moved: false };
+      e.preventDefault();
+    }
+  });
+  window.addEventListener('mouseup', () => {
+    if (dragProgress) { dragProgress = null; saveElemCustom(); }
+    if (canvasPan) {
+      if (canvasPan.moved) suppressClick = true;
+      canvasPan = null;
+      canvas.classList.remove('dragging');
+    }
+    if (panelResize) { panelResize = null; savePanelPos(); }
+    if (panelDrag) {
+      panelDrag = null;
+      speedBarEl?.classList.remove('dragging');
+      if (panelMoveRaf) { cancelAnimationFrame(panelMoveRaf); panelMoveRaf = 0; }
+      if (panelMoveTarget) { applyPanelPos(panelMoveTarget.x, panelMoveTarget.y); panelMoveTarget = null; }
+      const side = detectDockSide();
+      if (side) setPanelDock(side);
+      savePanelPos();
+    }
+  });
+  canvas.addEventListener('dblclick', (e) => {
+    const { mx, my } = mouseWorld(e);
+    const hit = hitTest(mx, my);
+    if (!hit) {
+      sel = null; updateSelUI();
+      view.dx = 0; view.dy = 0; fit();
+      return; // 双击空白：回画布原点
+    }
+    // 再次双击同一元素则取消选中
+    if (sel && sel.kind === hit.kind && String(sel.id) === String(hit.id)) sel = null;
+    else sel = { kind: hit.kind, id: hit.id };
+    updateSelUI();
+    e.preventDefault();
+  });
+  canvas.addEventListener('click', (e) => {
+    if (dragProgress) return;  // 拖动中不触发聚焦
+    if (suppressClick) { suppressClick = false; return; } // 刚平移完，不当作点击空白
+    const { mx, my } = mouseWorld(e);
+    const hit = hitTest(mx, my);
+    // 用户要求：点击其它地方放弃选中。命中同一元素则保留选中，命中其它元素或空白都清除。
+    if (sel && (!hit || hit.kind !== sel.kind || String(hit.id) !== String(sel.id))) {
+      sel = null; updateSelUI();
+    }
+    if (sel) return;  // 选中态下点击自身不触发聚焦/取消聚焦
+    if (!hit) { focusStepId = null; pinned = false; return; }
+    if (hit.adapter != null) { focusStepId = null; pinned = false; return; } // 适配器星体只参与选中/调大小，不锁定步骤聚焦
+    if (hit.step != null) {
+      if (pinned && focusStepId === hit.step) { focusStepId = null; pinned = false; }
+      else { focusStepId = hit.step; pinned = true; }
+    } else {
+      const id = STEPS.find((s) => s.region === hit.region)?.id ?? null;
+      if (pinned && focusStepId === id) { focusStepId = null; pinned = false; }
+      else { focusStepId = id; pinned = true; }
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    focusStepId = null; pinned = false; sel = null; updateSelUI();
+  });
+  // 画布自适应缩放（2026-11-30）：尺寸变化时既要重设像素缓冲，也要重算 fit 的缩放比例，
+  // 否则 view.scale 停在旧值，整个画面（含流光尾迹/线宽/光点等动画元素）不会跟着画布等比缩放。
+  // 用 ResizeObserver 监听 canvas 本身：面板尺寸由主进程 smoothResize 调整，window.resize 不一定可靠触发。
+  if (typeof ResizeObserver !== 'undefined') {
+    let lastW = 0, lastH = 0;
+    new ResizeObserver(() => {
+      const cw = canvas.clientWidth, ch = canvas.clientHeight;
+      if (cw === lastW && ch === lastH) return;
+      lastW = cw; lastH = ch;
+      resize(); fit();
+    }).observe(canvas);
+  }
+  window.addEventListener('resize', () => { resize(); fit(); });
+  window.addEventListener('resize', () => clampPanelPos());
+  // 滚轮（2026-11-30 用户要求）：只做整体画面缩放，倍数不限（用乘法步进，大倍率下也顺手）；
+  // 单个元素的大小改用面板数值框直接键入，滚轮不再改元素大小。
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const step = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+    const next = Math.max(0.01, Math.round(zoomMul * step * 1e6) / 1e6);
+    if (next !== zoomMul) applyZoom(next);
+  }, { passive: false });
+  async function tick() {
+    if (document.hidden) return;
+    let status = null;
+    try { status = await window.desk?.getStatus?.(); } catch { /* 读不到就按离线画 */ }
+    lastHealth = status?.health ?? null;
+    lastAdapters = lastHealth?.adapters ?? {};
+    const dot = $('#hubDot');
+    const s = String(status?.state ?? 'offline');
+    dot.className = s === 'online' ? 'on' : s === 'connecting' ? 'warn' : 'off';
+  }
+  document.getElementById('brainClose')?.addEventListener('click', () => window.desk?.panelClose?.('brain'));
+  // 2026-12-03 置顶按钮：主进程按 sender 判 kind，这里只读状态画按钮、点击切换。
+  (async () => {
+    const btn = document.getElementById('brainTopBtn');
+    if (!btn) return;
+    let pinned = false;
+    const paint = () => {
+      btn.textContent = pinned ? '已置顶' : '置顶';
+      btn.classList.toggle('on', pinned);
+      btn.title = pinned ? '取消置顶：切回普通层级' : '置顶：让星图压在其它窗口上面';
+    };
+    try { const r = await window.desk?.getPanelTop?.(); pinned = !!(r && r.on); paint(); } catch {}
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      try { const r = await window.desk?.setPanelTop?.(!pinned); if (r && r.ok) { pinned = !!r.on; paint(); } } catch {}
+    });
+  })();
+  // 右键关闭星图子面板（划词时留给复制，不关）。和 lasso / 其他面板的右键返回一致。
+  document.addEventListener('contextmenu', (e) => {
+    // 架构图页里右键交给 iframe 自己的菜单（archify 有主题/导航交互），不当关面板手势。
+    if (document.body.dataset.brainView === 'arch' || document.body.dataset.brainView === 'gallery') return;
+    if (String(window.getSelection?.() || '')) return;
+    e.preventDefault();
+    window.desk?.panelClose?.('brain');
+  });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') window.desk?.panelClose?.('brain'); });
+
+  // 2026-12-04：运行星图 / 架构图 双页签。
+  // 架构图是 archify 生成的单文件 HTML（963K，无外部依赖），用 iframe 本地加载；
+  // 只在第一次切过去时才设 src，别拖慢星图启动。切走时把星图动画挂起省 CPU。
+  const VIEW_KEY = 'brain.view';
+  const GAL_KEY = 'brain.gallery';
+  const archView = document.getElementById('archView');
+  const archFrame = document.getElementById('archFrame');
+  const galleryView = document.getElementById('galleryView');
+  const galleryFrame = document.getElementById('galleryFrame');
+  const galleryNav = document.getElementById('galleryNav');
+  const tabs = Array.from(document.querySelectorAll('#viewTabs .viewTab'));
+  let archLoaded = false;
+  // 10 种 Archify 图，全部是灵溪真实数据（ERD 用文件存储示意）。相对 shell/ui/ 指到 docs/。
+  const GALLE = [
+    ['architecture', '架构'], ['tree', '能力树'], ['lifecycle', '形态'], ['sequence', '语音'],
+    ['dataflow', '数据流'], ['workflow', '消息流'], ['erd', '数据文件'], ['class', '类'],
+    ['waterfall', '耗时'], ['timeline', '里程碑'],
+    // 代码诊断报告里的两个视图，走跳板页自动切换（不是独立图类型）
+    ['atlas-repo', '整仓星图'], ['atlas-3d', 'Atlas3D'],
+  ];
+  let galLoaded = false;
+  let galCurrent = 'architecture';
+  function loadGallery(type) {
+    galCurrent = type;
+    if (!galleryFrame) return;
+    // 整仓星图 / Atlas3D 是诊断视图跳板，放在图库根目录；其余 10 张是 lingxi/ 下的真实图。
+    const atlasJump = type === 'atlas-repo' || type === 'atlas-3d';
+    galleryFrame.src = encodeURI(`../../docs/archify-gallery/${atlasJump ? '' : 'lingxi/'}${type}.html`);
+    for (const b of galleryNav?.querySelectorAll('.galBtn') || []) {
+      const on = b.dataset.gal === type;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    }
+    try { localStorage.setItem(GAL_KEY, type); } catch { /* 忽略 */ }
+  }
+  if (galleryNav) {
+    for (const [type, label] of GALLE) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'galBtn'; b.dataset.gal = type;
+      b.textContent = label; b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', (e) => { e.stopPropagation(); loadGallery(type); });
+      galleryNav.appendChild(b);
+    }
+  }
+  function setBrainView(view) {
+    const arch = view === 'arch';
+    const gal = view === 'gallery';
+    if (arch && !archLoaded) {
+      // file:// 相对路径从 shell/ui/brain.html 指到 docs/。用 encodeURI 处理中文文件名。
+      archFrame.src = encodeURI('../../docs/架构-桌面灵溪-运行时-2026-12-04.html');
+      archLoaded = true;
+    }
+    if (gal && !galLoaded) {
+      let saved = 'architecture';
+      try { const v = localStorage.getItem(GAL_KEY); if (GALLE.some(([t]) => t === v)) saved = v; } catch {}
+      loadGallery(saved);
+      galLoaded = true;
+    }
+    document.body.dataset.brainView = gal ? 'gallery' : (arch ? 'arch' : 'live');
+    if (archView) archView.hidden = !arch;
+    if (galleryView) galleryView.hidden = !gal;
+    for (const t of tabs) {
+      const on = t.dataset.view === view;
+      t.classList.toggle('on', on);
+      t.setAttribute('aria-pressed', String(on));
+    }
+    if (!arch && !gal) { resize(); fit(); }   // 切回星图时画布尺寸可能变过，重算一次
+    try { localStorage.setItem(VIEW_KEY, view); } catch { /* 存储不可用时忽略 */ }
+  }
+  for (const t of tabs) t.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setBrainView(t.dataset.view);
+  });
+  // 诊断报告 70M，浏览器另开：主进程只认白名单文件名，不接受任意路径。
+  const diagBtn = document.getElementById('archDiagBtn');
+  // 报告是开发期生成的可选文档、未随仓库分发（70M）。启动时查一次，缺失就置灰并说明，
+  // 不让人点了没反应。检查失败就保持原样，不因桥没就绪影响按钮。
+  Promise.resolve(window.desk?.checkArchDiagnosis?.())
+    .then((st) => {
+      if (st && st.exists === false) {
+        diagBtn.disabled = true;
+        diagBtn.title = '架构诊断报告未随项目提供（开发期文档），可忽略';
+        diagBtn.textContent = '架构诊断 · 未生成';
+      }
+    })
+    .catch(() => { /* 检查失败就保持原样 */ });
+  diagBtn?.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    const btn = e.currentTarget;
+    const old = btn.textContent;
+    const flash = (text) => { btn.textContent = text; setTimeout(() => { btn.textContent = old; }, 2600); };
+    try {
+      const r = await window.desk?.openArchDiagnosis?.();
+      // 打不开时主进程会 showItemInFolder 兜底，这里给个可见反馈，不再静默吞掉。
+      if (r && r.ok === false) { console.warn('[arch:open-diagnosis]', r.reason); flash('打开失败 · 已定位文件'); }
+    } catch (err) {
+      console.warn('[arch:open-diagnosis]', err);
+      flash('打开失败');
+    }
+  });
+  let savedView = 'live';
+  try {
+    const v = localStorage.getItem(VIEW_KEY);
+    savedView = v === 'arch' || v === 'gallery' ? v : 'live';
+  } catch {}
+  setBrainView(savedView);
+  // 倍率数值不限制（2026-11-30 20:40 用户要求）：速度与画面缩放只要求有限正数，
+  // 不限上下限。滑块仍保留常用量程，键入超出时自动扩量程跟上读数。
+  function isMul(v) { return Number.isFinite(v) && v > 0; }
+  function fmtMul(v) { return isMul(v) ? String(Number(v.toPrecision(8))) : '1'; }
+  function syncMulRange(rangeEl, n, lo0, hi0) {
+    if (!rangeEl) return;
+    const lo = Math.min(lo0, n / 2), hi = Math.max(hi0, n * 2);
+    if (rangeEl.min !== String(lo)) rangeEl.min = String(lo);
+    if (rangeEl.max !== String(hi)) rangeEl.max = String(hi);
+    rangeEl.value = String(Math.min(hi, Math.max(lo, n)));
+  }
+  // 速度控制：任意正数倍率，滑块拖动或直接键入数值都即时生效，记忆上次选择。
+  const speedRange = $('#speedRange'), speedValue = $('#speedValue');
+  function applySpeed(mul) {
+    flowSpeedMul = mul;
+    if (speedValue.value !== fmtMul(mul)) speedValue.value = fmtMul(mul); // 键入中不覆盖用户的输入
+    syncMulRange(speedRange, mul, 0.25, 3);
+    try { localStorage.setItem('brain.flowSpeed', String(mul)); } catch { /* 存储不可用时忽略 */ }
+  }
+  speedRange?.addEventListener('input', () => applySpeed(Number(speedRange.value)));
+  // 键入数值：合法正数即应用；留空/非法时失焦钳回当前值，不让界面坏掉。
+  function commitSpeedText() {
+    const v = Number(speedValue.value);
+    if (speedValue.value === '' || !isMul(v)) { applySpeed(flowSpeedMul); return; }
+    applySpeed(v);
+  }
+  speedValue?.addEventListener('input', () => {
+    const v = Number(speedValue.value);
+    if (speedValue.value !== '' && isMul(v)) applySpeed(v);
+  });
+  speedValue?.addEventListener('change', commitSpeedText);
+  speedValue?.addEventListener('blur', commitSpeedText);
+  try {
+    const raw = localStorage.getItem('brain.flowSpeed');
+    const saved = Number(raw);
+    if (raw != null && isMul(saved)) applySpeed(saved);
+  } catch { /* 存储不可用时用默认 1× */ }
+  // 画面缩放：任意正数倍率，滑块拖动或直接键入都即时生效、记忆上次选择。
+  const zoomRange = $('#zoomRange'), zoomValue = $('#zoomValue');
+  function applyZoom(mul) {
+    zoomMul = mul;
+    if (zoomValue.value !== fmtMul(mul)) zoomValue.value = fmtMul(mul);
+    syncMulRange(zoomRange, mul, 0.5, 2);
+    fit();
+    try { localStorage.setItem('brain.zoom', String(mul)); } catch { /* 存储不可用时忽略 */ }
+  }
+  zoomRange?.addEventListener('input', () => applyZoom(Number(zoomRange.value)));
+  function commitZoomText() {
+    const v = Number(zoomValue.value);
+    if (zoomValue.value === '' || !isMul(v)) { applyZoom(zoomMul); return; }
+    applyZoom(v);
+  }
+  zoomValue?.addEventListener('input', () => {
+    const v = Number(zoomValue.value);
+    if (zoomValue.value !== '' && isMul(v)) applyZoom(v);
+  });
+  zoomValue?.addEventListener('change', commitZoomText);
+  zoomValue?.addEventListener('blur', commitZoomText);
+  try {
+    const raw = localStorage.getItem('brain.zoom');
+    const saved = Number(raw);
+    if (raw != null && isMul(saved)) applyZoom(saved);
+  } catch { /* 存储不可用时用默认 1× */ }
+  // 三条轨道各自偏转（2026-11-30）：-90°~90°，拖动即时改变对应轨道角度并记忆。
+  // 轨道绘制与行星位置每帧都读 ORBIT_TILTS[oi]，改数组即可，无需重建路径。
+  const tiltRanges = [$('#tiltRange0'), $('#tiltRange1'), $('#tiltRange2'), $('#tiltRange3')];
+  const tiltValues = [$('#tiltValue0'), $('#tiltValue1'), $('#tiltValue2'), $('#tiltValue3')];
+  function applyTilt(i, deg) {
+    if (!Number.isFinite(deg) || deg < -90 || deg > 90) return;
+    ORBIT_TILTS[i] = deg;
+    if (tiltValues[i].value !== String(deg)) tiltValues[i].value = String(deg); // 键入中不覆盖
+    try { localStorage.setItem('brain.orbitTilts', JSON.stringify(ORBIT_TILTS)); } catch { /* 存储不可用时忽略 */ }
+  }
+  tiltRanges.forEach((range, i) => range?.addEventListener('input', () => applyTilt(i, Number(range.value))));
+  // 键入角度：合法即应用并同步滑块；留空/越界在失焦时钳回当前角度。
+  function commitTiltText(i) {
+    const v = Number(tiltValues[i].value);
+    if (tiltValues[i].value === '' || !Number.isFinite(v)) { applyTilt(i, ORBIT_TILTS[i]); return; }
+    applyTilt(i, Math.min(90, Math.max(-90, v)));
+  }
+  tiltValues.forEach((box, i) => {
+    box?.addEventListener('input', () => {
+      const v = Number(box.value);
+      if (box.value !== '' && Number.isFinite(v) && v >= -90 && v <= 90) {
+        if (tiltRanges[i]) tiltRanges[i].value = String(v);
+        applyTilt(i, v);
+      }
+    });
+    box?.addEventListener('change', () => commitTiltText(i));
+    box?.addEventListener('blur', () => commitTiltText(i));
+  });
+  try {
+    let saved = null;
+    const raw = localStorage.getItem('brain.orbitTilts');
+    if (raw != null) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr) && arr.length >= 3 && arr.every((d) => Number.isFinite(d) && d >= -90 && d <= 90)) saved = arr;
+    }
+    // 兼容旧版单滑块 / 旧三条存档：不足第 4 轨的用最后一条角度补齐。
+    if (!saved) {
+      const oldRaw = localStorage.getItem('brain.orbitTilt');
+      const old = Number(oldRaw);
+      if (oldRaw != null && Number.isFinite(old) && old >= -90 && old <= 90) saved = [old, old, old, old];
+    }
+    if (saved) {
+      if (saved.length < 4) saved = saved.concat(new Array(4 - saved.length).fill(saved[saved.length - 1]));
+      saved.forEach((deg, i) => { if (tiltRanges[i]) tiltRanges[i].value = String(deg); applyTilt(i, deg); });
+    }
+  } catch { /* 存储不可用时用默认 -16° */ }
+  // 九步星环整体旋转（-180°~180°）：拖滑块或键入即时生效，记忆上次选择。
+  // ringXY 每帧读 ringTilt，所有步骤节点/绿虚线路径/语义光束/命中都跟着转，无需重建。
+  const ringRange = $('#ringTiltRange'), ringValue = $('#ringTiltValue');
+  function applyRingTilt(deg) {
+    if (!Number.isFinite(deg) || deg < -180 || deg > 180) return;
+    ringTilt = deg;
+    if (ringValue.value !== String(deg)) ringValue.value = String(deg);
+    try { localStorage.setItem('brain.ringTilt', String(deg)); } catch { /* 存储不可用时忽略 */ }
+  }
+  ringRange?.addEventListener('input', () => applyRingTilt(Number(ringRange.value)));
+  // 双击星环滑块归零：避免一次误拖到 ±90° 让九星环被压成一条斜线。
+  ringRange?.addEventListener('dblclick', () => { ringRange.value = '0'; applyRingTilt(0); });
+  function commitRingText() {
+    const v = Number(ringValue.value);
+    if (ringValue.value === '' || !Number.isFinite(v)) { applyRingTilt(ringTilt); return; }
+    applyRingTilt(Math.min(180, Math.max(-180, v)));
+  }
+  ringValue?.addEventListener('input', () => {
+    const v = Number(ringValue.value);
+    if (ringValue.value !== '' && Number.isFinite(v) && v >= -180 && v <= 180) {
+      if (ringRange) ringRange.value = String(v);
+      applyRingTilt(v);
+    }
+  });
+  ringValue?.addEventListener('change', commitRingText);
+  ringValue?.addEventListener('blur', commitRingText);
+  try {
+    const raw = localStorage.getItem('brain.ringTilt');
+    const saved = Number(raw);
+    if (raw != null && Number.isFinite(saved) && saved >= -180 && saved <= 180) {
+      ringRange.value = String(saved); applyRingTilt(saved);
+    }
+  } catch { /* 存储不可用时用默认 0° */ }
+  // 面板内滚轮步进（2026-11-30 用户要求）：数字框/滑块都能用滚轮微调，
+  // 元素大小仍按倍率乘除、不设上下限；其余参数按自身 step 增减并钳在量程内。
+  function stepPanelInput(el, dir) {
+    if (el.id === 'selSizeValue') {
+      const cur = normSize(el.value || 1);
+      const next = dir > 0 ? cur * 1.1 : cur / 1.1;
+      el.value = fmtSize(next);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
+    const step = Number(el.step) || 1;
+    const min = el.min === '' ? -Infinity : Number(el.min);
+    const max = el.max === '' ? Infinity : Number(el.max);
+    let v = Number(el.value);
+    if (!Number.isFinite(v)) v = Number.isFinite(min) ? min : 0;
+    v = Math.round((v + dir * step) / step) * step;
+    v = Math.min(max, Math.max(min, v));
+    const text = String(Math.round(v * 1000) / 1000);
+    if (el.value !== text) { el.value = text; el.dispatchEvent(new Event('input', { bubbles: true })); }
+  }
+  speedBarEl?.addEventListener('wheel', (e) => {
+    const el = e.target.closest?.('input[type="number"], input[type="range"]');
+    if (!el || el.disabled) return;
+    e.preventDefault(); e.stopPropagation();
+    stepPanelInput(el, e.deltaY < 0 ? 1 : -1);
+  }, { passive: false });
+  // 暂停/继续动画：冻结统一动画时钟，恢复时从原相位继续，不跳帧。
+  const pauseBtn = $('#pauseBtn');
+  function setAnimPaused(v) {
+    animPaused = !!v;
+    if (pauseBtn) {
+      pauseBtn.textContent = animPaused ? '继续动画' : '暂停动画';
+      pauseBtn.setAttribute('aria-label', animPaused ? '继续动画' : '暂停动画');
+    }
+  }
+  pauseBtn?.addEventListener('click', () => setAnimPaused(!animPaused));
+  // 保存当前设置（2026-11-30 用户要求）：显式落盘一份完整快照并给出按钮反馈。
+  // 各项本来就在改动时即时持久化，这个按钮把速度/缩放/角度/元素/面板状态汇总存档，
+  // 方便外部读取或以后恢复；重置会一并清除，不会留下旧快照。
+  const SETTINGS_SNAPSHOT_KEY = 'brain.settingsSnapshot';
+  let saveBtnTimer = null;
+  function saveCurrentSettings() {
+    const snapshot = {
+      speed: flowSpeedMul,
+      zoom: zoomMul,
+      orbitTilts: ORBIT_TILTS.slice(),
+      ringTilt,
+      elementSizes: JSON.parse(JSON.stringify(elemSize)),
+      progressPos: { x: progressPos.x, y: progressPos.y },
+      panel: { scale: panelScale, dock: panelDock },
+      paused: animPaused,
+      savedAt: Date.now(),
+    };
+    try {
+      localStorage.setItem(SETTINGS_SNAPSHOT_KEY, JSON.stringify(snapshot));
+      saveElemCustom();
+      savePanelPos();
+    } catch { /* 存储不可用时只保留当前界面的即时状态 */ }
+    const btn = $('#saveBtn');
+    if (btn) {
+      if (saveBtnTimer) clearTimeout(saveBtnTimer);
+      btn.textContent = '已保存';
+      saveBtnTimer = setTimeout(() => { btn.textContent = '保存当前设置'; }, 1200);
+    }
+  }
+  $('#saveBtn')?.addEventListener('click', saveCurrentSettings);
+  // 重置按钮（2026-11-30 用户要求）：一键恢复全部参数默认值。
+  // 先用 apply* 把界面/状态写回默认，再删掉 localStorage 里对应的持久化键，
+  // 这样当前面板立即复位，下次重新打开也回到默认，不留上一次的自定义值。
+  const RESET_KEYS = ['brain.flowSpeed', 'brain.zoom', 'brain.orbitTilts', 'brain.orbitTilt', 'brain.ringTilt', ELEMENT_SIZES_KEY, PROGRESS_POS_KEY, PANEL_POS_KEY, SETTINGS_SNAPSHOT_KEY];
+  $('#resetBtn')?.addEventListener('click', () => {
+    if (speedRange) speedRange.value = '1';
+    applySpeed(1);
+    if (zoomRange) zoomRange.value = '1';
+    applyZoom(1);
+    ORBIT_TILTS.forEach((_, i) => {
+      if (tiltRanges[i]) tiltRanges[i].value = '-16';
+      applyTilt(i, -16);
+    });
+    if (ringRange) ringRange.value = '0';
+    applyRingTilt(0);
+    setAnimPaused(false);
+    focusStepId = null; pinned = false; sel = null; dragProgress = null; canvasPan = null; hoverAdapter = null; updateSelUI();
+    // 无限画布与元素尺寸/进度条位置复位
+    view.dx = 0; view.dy = 0; fit();
+    elemSize.sun = 1; elemSize.ring = 1; elemSize.progress = 1;
+    for (const k of Object.keys(elemSize.steps)) elemSize.steps[k] = 1;
+    for (const k of Object.keys(elemSize.regions)) elemSize.regions[k] = 1;
+    for (const k of Object.keys(elemSize.adapters)) elemSize.adapters[k] = 1;
+    elemSize.orbits.fill(1);
+    progressPos.x = (W - PROGRESS_W) / 2; progressPos.y = PROGRESS_Y;
+    resetPanelPos();
+    for (const key of RESET_KEYS) { try { localStorage.removeItem(key); } catch { /* 忽略 */ } }
+  });
+  loadElemCustom();
+  loadPanelPos();
+  updateSelUI();
+  resize(); fit();
+  requestAnimationFrame(frame);
+  tick();
+  setInterval(tick, 1000);
+  // 记忆流星数据源：开页拉一次，之后中枢每次记忆列表回包都刷新池子。
+  try {
+    window.desk?.onMemory?.((items) => setMemoryPool(items));
+    window.desk?.memoryList?.().catch(() => {});
+  } catch { /* 中枢没接上时先空着，不影响其余星图动画 */ }
+  setInterval(() => { try { window.desk?.memoryList?.(); } catch {} }, 15000);
+})();
+</script>
+</body>
+</html>

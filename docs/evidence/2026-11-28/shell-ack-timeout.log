@@ -1,0 +1,41 @@
+
+(electron) 'console-message' arguments are deprecated and will be removed. Please use Event<WebContentsConsoleMessageEventParams> object instead.
+[selection] reader started
+[f3] f3 reader started
+[ui] [gapless] engine ready (Web Audio 无缝播放)
+[renderer] [gapless] engine ready (Web Audio 无缝播放)
+[hub] connecting · 连 ws://127.0.0.1:8790
+[hub] connecting · ws 出错：connect ECONNREFUSED 127.0.0.1:8790
+[hub] offline · 断开 code=1006
+[selection] stderr: #< CLIXML
+
+[selection] ready
+[f3] stderr: #< CLIXML
+
+[hub] offline · 复用已在跑的中枢 pid=18560
+[hub] connecting · 连 ws://127.0.0.1:8790
+[hub] online · 快照：7 个适配器
+[snapshot] menuItems= 17 petals= 6
+[snapshot] petalsIds= qq: | voice: | ability: | memory: | desktop: | fix:
+[snapshot] itemPetals= voice,game,qq,ability,memory,fix,desktop
+[snapshot] petalsJson= [{"id":"qq","label":"QQ","order":20},{"id":"voice","label":"声音","order":30},{"id":"ability","label":"她的能力","order":40},{"id":"memory","label":"记忆与账","order":50},{"id":"desktop","label":"桌面","order":60},{"id":"fix","label":"设置与修复","order":70}]
+[snapshot] counts= {"voice":4,"game":2,"qq":5,"ability":2,"memory":1,"fix":2,"desktop":1}
+[f3] ready
+[ui] snapshot applied: 38 metrics, 0 sessions
+[renderer] snapshot applied: 38 metrics, 0 sessions
+[ui] [menu-items] 17 ["voice","game","qq","ability","qq","ability","qq","game","memory","qq","qq","fix","desktop","voice","fix","voice","voice"]
+[renderer] [menu-items] 17 ["voice","game","qq","ability","qq","ability","qq","game","memory","qq","qq","fix","desktop","voice","fix","voice","voice"]
+[ui] [menu-items] 17 ["voice","game","qq","ability","qq","ability","qq","game","memory","qq","qq","fix","desktop","voice","fix","voice","voice"]
+[renderer] [menu-items] 17 ["voice","game","qq","ability","qq","ability","qq","game","memory","qq","qq","fix","desktop","voice","fix","voice","voice"]
+[ui] [menu-items] 17 ["voice","game","qq","ability","qq","ability","qq","game","memory","qq","qq","fix","desktop","voice","fix","voice","voice"]
+[renderer] [menu-items] 17 ["voice","game","qq","ability","qq","ability","qq","game","memory","qq","qq","fix","desktop","voice","fix","voice","voice"]
+[hub] online · 中枢无响应（5 秒没确认）
+[hub] 控制消息没收到 ack： memory:list
+[ackprobe] result= {"ok":true,"acked":false,"rid":"ITAQQgUACFvA"}
+[ui] [menu-items] 17 ["voice","game","qq","ability","qq","ability","qq","game","memory","qq","qq","fix","desktop","voice","fix","voice","voice"]
+[renderer] [menu-items] 17 ["voice","game","qq","ability","qq","ability","qq","game","memory","qq","qq","fix","desktop","voice","fix","voice","voice"]
+[ackprobe] 界面提示 = "中枢没响应（5 秒没确认）"
+[test] 到点自动退出
+[bye] 中枢 ack = true
+[hub] offline · 断开 code=1001
+[bye] 等中枢退出用时 322 ms

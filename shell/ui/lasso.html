@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>圈选</title>
+<link rel="stylesheet" href="float-theme.css">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:transparent;cursor:crosshair;user-select:none}
+  #hint{position:fixed;left:50%;top:6%;transform:translateX(-50%);color:var(--float-ink);background:var(--float-bg-soft);border:1px solid var(--float-line);border-radius:8px;padding:8px 14px;font:13px/1.5 "Microsoft YaHei",sans-serif;pointer-events:none}
+  #sel{position:fixed;display:none;border:2px solid var(--float-accent);background:transparent;box-shadow:0 0 0 9999px var(--float-scrim);}
+  /* 画完框留 8 个手柄二次修边，和面板手柄共用 geometry.js 的同一套锚点算法 */
+  #sel .rh{position:absolute;display:none;background:var(--float-accent);border:1px solid var(--float-bg);border-radius:2px;box-shadow:0 0 6px var(--float-accent)}
+  #sel.editable .rh{display:block}
+  #sel .rh:hover{background:var(--float-ink-soft)}
+  .rh-n,.rh-s{left:50%;width:18px;height:8px;margin-left:-9px;cursor:ns-resize}
+  .rh-n{top:-5px}.rh-s{bottom:-5px}
+  .rh-w,.rh-e{top:50%;width:8px;height:18px;margin-top:-9px;cursor:ew-resize}
+  .rh-w{left:-5px}.rh-e{right:-5px}
+  .rh-nw,.rh-ne,.rh-sw,.rh-se{width:12px;height:12px}
+  .rh-nw{left:-7px;top:-7px;cursor:nwse-resize}
+  .rh-ne{right:-7px;top:-7px;cursor:nesw-resize}
+  .rh-sw{left:-7px;bottom:-7px;cursor:nesw-resize}
+  .rh-se{right:-7px;bottom:-7px;cursor:nwse-resize}
+  #bar{position:fixed;display:none;gap:8px;align-items:center;background:var(--float-bg);border:1px solid var(--float-line);border-radius:8px;padding:6px;font:13px "Microsoft YaHei",sans-serif;z-index:10}
+  #bar button{background:var(--float-field);color:var(--float-ink);border:1px solid var(--float-line);border-radius:6px;padding:5px 12px;cursor:default}
+  #bar button.ok{background:var(--float-primary);border-color:var(--float-primary-line);color:var(--float-primary-ink)}
+  #bar button:hover{border-color:var(--float-accent)}
+  #quit{position:fixed;left:8px;top:8px;z-index:11;background:var(--float-bg);color:var(--float-ink);border:1px solid var(--float-line);border-radius:6px;padding:4px 10px;font:12px "Microsoft YaHei",sans-serif;cursor:default}
+</style>
+</head>
+<body>
+<div id="hint">拖一个框，松手后拖四角/四边修边；右键 / Esc 或左上角退出</div>
+<button id="quit">退出</button>
+<div id="sel">
+  <i class="rh rh-n" data-dir="n"></i><i class="rh rh-s" data-dir="s"></i>
+  <i class="rh rh-w" data-dir="w"></i><i class="rh rh-e" data-dir="e"></i>
+  <i class="rh rh-nw" data-dir="nw"></i><i class="rh rh-ne" data-dir="ne"></i>
+  <i class="rh rh-sw" data-dir="sw"></i><i class="rh rh-se" data-dir="se"></i>
+</div>
+<div id="bar"><button class="ok" id="ok">发送给灵溪</button><button id="trans">翻译</button><button id="cancel">取消</button></div>
+<script src="geometry.js"></script>
+<script>
+const FLOAT_THEMES = ['cyber', 'mist', 'mint', 'slate', 'blush'];
+function applyFloatTheme(t) {
+  document.documentElement.dataset.theme = FLOAT_THEMES.includes(t) ? t : 'cyber';
+}
+applyFloatTheme(new URLSearchParams(location.search).get('theme'));
+window.lassoApi?.onTheme?.(applyFloatTheme);
+
+const G = window.LingxiGeometry;
+const sel = document.getElementById('sel');
+const bar = document.getElementById('bar');
+let sx = 0, sy = 0, dragging = false, resizing = false;
+let rect = null, base = null, dir = null, lastX = 0, lastY = 0;
+
+function paint(r, editable) {
+  if (!r) { sel.style.display = 'none'; bar.style.display = 'none'; return; }
+  sel.style.display = 'block';
+  sel.classList.toggle('editable', !!editable);
+  sel.style.left = r.x + 'px'; sel.style.top = r.y + 'px';
+  sel.style.width = r.w + 'px'; sel.style.height = r.h + 'px';
+  bar.style.display = 'flex';
+  const bw = 190, bh = 40;
+  bar.style.left = Math.min(window.innerWidth - bw - 8, Math.max(8, r.x + r.w - bw)) + 'px';
+  bar.style.top = Math.min(window.innerHeight - bh - 8, Math.max(8, r.y + r.h + 8)) + 'px';
+}
+
+addEventListener('mousedown', (e) => {
+  // 点工具条/退出不能被当成「重新开始拖」（复核抓过的必现 bug）
+  if (e.target.closest && e.target.closest('#bar')) return;
+  if (e.target.closest && e.target.closest('#quit')) return;
+  if (e.button !== 0) return;
+  const handle = e.target.closest && e.target.closest('.rh');
+  if (handle && rect) {
+    resizing = true;
+    dir = handle.dataset.dir;
+    base = { ...rect };
+    lastX = e.clientX; lastY = e.clientY;
+    e.preventDefault();
+    return;
+  }
+  dragging = true; sx = e.clientX; sy = e.clientY; rect = null;
+  paint(null);
+});
+
+addEventListener('mousemove', (e) => {
+  if (resizing) {
+    rect = G.resizeRect(base, dir, e.clientX - lastX, e.clientY - lastY, {
+      minW: 24, minH: 24,
+      bounds: { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight },
+    });
+    lastX = e.clientX; lastY = e.clientY;
+    paint(rect, true);
+    return;
+  }
+  if (!dragging) return;
+  const r = G.rectFromPoints(sx, sy, e.clientX, e.clientY, 6, 6);
+  if (r.w < 6 || r.h < 6) return;
+  rect = r;
+  paint(rect, false);
+});
+
+addEventListener('mouseup', () => {
+  dragging = false; resizing = false;
+  paint(rect, !!rect);
+});
+document.getElementById('cancel').onclick = () => { window.lassoApi?.cancel(); };
+document.getElementById('quit').onclick = () => { window.lassoApi?.cancel(); };
+document.getElementById('ok').onclick = () => { if (rect) window.lassoApi?.send(rect, 'image'); };
+document.getElementById('trans').onclick = () => { if (rect) window.lassoApi?.send(rect, 'translate'); };
+// 2026-12-02：右键 = 取消圈选退回信息卡（跟项目里其他面板的右键返回一致）。
+// 必须 preventDefault 压掉浏览器默认右键菜单；画框中途也能退，退之前先清掉拖拽态。
+addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  dragging = false; resizing = false; rect = null;
+  window.lassoApi?.cancel();
+});
+addEventListener('keydown', (e) => { if (e.key === 'Escape') window.lassoApi?.cancel(); });
+</script>
+</body>
+</html>

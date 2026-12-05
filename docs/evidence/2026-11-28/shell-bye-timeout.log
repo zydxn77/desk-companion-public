@@ -1,0 +1,34 @@
+
+(electron) 'console-message' arguments are deprecated and will be removed. Please use Event<WebContentsConsoleMessageEventParams> object instead.
+[selection] reader started
+[f3] f3 reader started
+[ui] [gapless] engine ready (Web Audio 无缝播放)
+[renderer] [gapless] engine ready (Web Audio 无缝播放)
+[selection] stderr: #< CLIXML
+
+[selection] ready
+[f3] stderr: #< CLIXML
+
+[f3] ready
+[hub] connecting · 连 ws://127.0.0.1:8790
+[hub] online · 快照：7 个适配器
+[snapshot] menuItems= 16 petals= 6
+[snapshot] petalsIds= qq: | voice: | ability: | memory: | desktop: | fix:
+[snapshot] itemPetals= voice,game,qq,ability,fix,desktop
+[snapshot] petalsJson= [{"id":"qq","label":"QQ","order":20},{"id":"voice","label":"声音","order":30},{"id":"ability","label":"她的能力","order":40},{"id":"memory","label":"记忆与账","order":50},{"id":"desktop","label":"桌面","order":60},{"id":"fix","label":"设置与修复","order":70}]
+[snapshot] counts= {"voice":4,"game":2,"qq":5,"ability":2,"fix":2,"desktop":1}
+[ui] snapshot applied: 22 metrics, 0 sessions
+[renderer] snapshot applied: 22 metrics, 0 sessions
+[ui] [menu-items] 17 ["voice","game","qq","ability","qq","ability","qq","game","memory","qq","qq","fix","desktop","voice","fix","voice","voice"]
+[renderer] [menu-items] 17 ["voice","game","qq","ability","qq","ability","qq","game","memory","qq","qq","fix","desktop","voice","fix","voice","voice"]
+[ui] [menu-items] 17 ["voice","game","qq","ability","qq","ability","qq","game","memory","qq","qq","fix","desktop","voice","fix","voice","voice"]
+[renderer] [menu-items] 17 ["voice","game","qq","ability","qq","ability","qq","game","memory","qq","qq","fix","desktop","voice","fix","voice","voice"]
+[ui] [menu-items] 17 ["voice","game","qq","ability","qq","ability","qq","game","memory","qq","qq","fix","desktop","voice","fix","voice","voice"]
+[renderer] [menu-items] 17 ["voice","game","qq","ability","qq","ability","qq","game","memory","qq","qq","fix","desktop","voice","fix","voice","voice"]
+[test] 到点自动退出
+[f3] f3 reader gone
+[ui] [menu-items] 17 ["voice","game","qq","ability","qq","ability","qq","game","memory","qq","qq","fix","desktop","voice","fix","voice","voice"]
+[renderer] [menu-items] 17 ["voice","game","qq","ability","qq","ability","qq","game","memory","qq","qq","fix","desktop","voice","fix","voice","voice"]
+[bye] 中枢 ack = false
+[bye] 3 秒没确认，强制回收中枢
+[hub] offline · 断开 code=1006

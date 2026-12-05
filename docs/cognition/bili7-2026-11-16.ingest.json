@@ -1,0 +1,55 @@
+{
+  "package": "bili7-2026-11-16",
+  "note": "7 篇 B 站总结（UP：内部看美国）的手工整理包。观点归属 UP 主，不是灵溪的立场；数字来自各期简介。",
+  "sources": [
+    { "id": "s-cf", "kind": "video", "ref": "BV1DVHA62EpB", "title": "中国反腐风暴，凭什么持续十四年", "author": "内部看美国", "publishedAt": "2026-10-24", "trustLevel": "low", "meta": { "play": 333923, "like": 23788 } },
+    { "id": "s-trust", "kind": "video", "ref": "BV1xNMk6EELX", "title": "离岸信托避税时代，彻底终结", "author": "内部看美国", "publishedAt": "2026-08-05", "trustLevel": "low", "meta": { "play": 369430, "like": 23251 } },
+    { "id": "s-flex", "kind": "video", "ref": "BV12EhL6PEsy", "title": "灵活就业是福利？为什么中国服务业工资涨不上去？", "author": "内部看美国", "publishedAt": "2026-08-26", "trustLevel": "low", "meta": { "play": 207699, "like": 13951 } },
+    { "id": "s-ai-stu", "kind": "video", "ref": "BV1z1YV6REDU", "title": "AI的副作用，把学生变成末人", "author": "内部看美国", "publishedAt": "2026-09-11", "trustLevel": "low", "meta": { "play": 264674, "like": 11515 } },
+    { "id": "s-ss", "kind": "video", "ref": "BV1DTWw6UE1y", "title": "中美社保对比，有哪些不同？", "author": "内部看美国", "publishedAt": "2026-10-13", "trustLevel": "low", "meta": { "play": 414722, "like": 25253 } },
+    { "id": "s-fr", "kind": "video", "ref": "BV1GTnK6sE4Y", "title": "为什么福利这么好，法国依然动荡不断？", "author": "内部看美国", "publishedAt": "2026-10-21", "trustLevel": "low", "meta": { "play": 655451, "like": 32700 } },
+    { "id": "s-anthropic", "kind": "video", "ref": "BV1bqa164E5G", "title": "Anthropic上市文件泄露，2万亿估值怎么算？", "author": "内部看美国", "publishedAt": "2026-10-02", "trustLevel": "low", "meta": { "play": 261562, "like": 11490 } }
+  ],
+  "claims": [
+    { "id": "c-cf-1", "text": "反腐能持续十四年，答案在资源配置与经济发展，不在运动式整治。", "source": { "kind": "web", "ref": "BV1DVHA62EpB" }, "sourceRefs": ["s-cf"], "attribution": { "kind": "source", "ref": "s-cf" }, "stance": "asserts", "scope": "中国·反腐", "confidence": 0.85 },
+    { "id": "c-cf-2", "text": "AI 降低了监督门槛，但真问题是谁在使用工具、人民怎样监督权力。", "source": { "kind": "web", "ref": "BV1DVHA62EpB" }, "sourceRefs": ["s-cf"], "attribution": { "kind": "source", "ref": "s-cf" }, "stance": "asserts", "scope": "AI·治理", "confidence": 0.85 },
+    { "id": "c-trust-1", "text": "财产装进离岸信托视同转让、按 20% 缴税；这不是打土豪，是征管能力到位的补课。", "source": { "kind": "web", "ref": "BV1xNMk6EELX" }, "sourceRefs": ["s-trust"], "attribution": { "kind": "source", "ref": "s-trust" }, "stance": "asserts", "scope": "中国·税制", "confidence": 0.85 },
+    { "id": "c-trust-2", "text": "税制要从累退走向累进，资本利得才是贫富差距的关键。", "source": { "kind": "web", "ref": "BV1xNMk6EELX" }, "sourceRefs": ["s-trust"], "attribution": { "kind": "source", "ref": "s-trust" }, "stance": "asserts", "scope": "分配·税制", "confidence": 0.85 },
+    { "id": "c-flex-1", "text": "先分清自由的灵活与被迫的灵活；两亿多人是一张账单：谁拿红利、谁担风险。", "source": { "kind": "web", "ref": "BV12EhL6PEsy" }, "sourceRefs": ["s-flex"], "attribution": { "kind": "source", "ref": "s-flex" }, "stance": "asserts", "scope": "中国·就业", "confidence": 0.85 },
+    { "id": "c-flex-2", "text": "「灵活本身就是福利」引起反感，是因为它把风险说成了红利。", "source": { "kind": "web", "ref": "BV12EhL6PEsy" }, "sourceRefs": ["s-flex"], "attribution": { "kind": "source", "ref": "s-flex" }, "stance": "asserts", "scope": "分配·就业", "confidence": 0.8 },
+    { "id": "c-ai-1", "text": "AI 的副作用不在机器犯错，而在把思考的哪一部分交给了它。", "source": { "kind": "web", "ref": "BV1z1YV6REDU" }, "sourceRefs": ["s-ai-stu"], "attribution": { "kind": "source", "ref": "s-ai-stu" }, "stance": "asserts", "scope": "AI·教育", "confidence": 0.85 },
+    { "id": "c-ai-2", "text": "PISA 里不用生成式 AI 的学生科学 509 分、每天用的 481 分；国内 26,811 人追踪显示作业涨 18%、闭卷月考掉 20%。", "source": { "kind": "web", "ref": "BV1z1YV6REDU" }, "sourceRefs": ["s-ai-stu"], "attribution": { "kind": "source", "ref": "s-ai-stu" }, "stance": "asserts", "scope": "AI·教育", "confidence": 0.85 },
+    { "id": "c-ss-1", "text": "灵活就业者不愿参保，要放回强制参保、缴费基数与体制内外保障三面去比，再回到分配。", "source": { "kind": "web", "ref": "BV1DTWw6UE1y" }, "sourceRefs": ["s-ss"], "attribution": { "kind": "source", "ref": "s-ss" }, "stance": "asserts", "scope": "中美·社保", "confidence": 0.85 },
+    { "id": "c-ss-2", "text": "每月 600 元对不同收入的人意味着什么；同样月薪 5000 美元、62 岁退休，企业员工与联邦雇员的退休收入不同。", "source": { "kind": "web", "ref": "BV1DTWw6UE1y" }, "sourceRefs": ["s-ss"], "attribution": { "kind": "source", "ref": "s-ss" }, "stance": "asserts", "scope": "中美·社保", "confidence": 0.85 },
+    { "id": "c-fr-1", "text": "福利好仍动荡，因为不满不只在生活保障，还在对生产、投资与自身未来的决定权。", "source": { "kind": "web", "ref": "BV1GTnK6sE4Y" }, "sourceRefs": ["s-fr"], "attribution": { "kind": "source", "ref": "s-fr" }, "stance": "asserts", "scope": "法国·福利", "confidence": 0.85 },
+    { "id": "c-fr-2", "text": "从米其林关厂、资产价格与杠杆收购看，资本收益与劳动收入的关系才是主线。", "source": { "kind": "web", "ref": "BV1GTnK6sE4Y" }, "sourceRefs": ["s-fr"], "attribution": { "kind": "source", "ref": "s-fr" }, "stance": "asserts", "scope": "法国·分配", "confidence": 0.85 },
+    { "id": "c-an-1", "text": "两万亿估值买的是「AGI 马上要来」的假设，不是今天的收入。", "source": { "kind": "web", "ref": "BV1bqa164E5G" }, "sourceRefs": ["s-anthropic"], "attribution": { "kind": "source", "ref": "s-anthropic" }, "stance": "asserts", "scope": "AI·资本", "confidence": 0.85 },
+    { "id": "c-an-2", "text": "2025 年收入 45 亿美元、经营亏损超 80 亿；5,180 亿美元算力承诺要靠谁来付。", "source": { "kind": "web", "ref": "BV1bqa164E5G" }, "sourceRefs": ["s-anthropic"], "attribution": { "kind": "source", "ref": "s-anthropic" }, "stance": "asserts", "scope": "AI·资本", "confidence": 0.85 },
+    { "id": "c-lx-1", "text": "这七条是一根主线：增量归谁、风险归谁；AI 是另一条线，每条都收在「工具谁在用」。", "source": { "kind": "model", "ref": "lingxi-synthesis-2026-11-16" }, "attribution": { "kind": "self", "ref": "lingxi" }, "stance": "asserts", "scope": "系列综合", "confidence": 0.7, "contextScope": ["技术分析", "分配"] }
+  ],
+  "evidence": [
+    { "id": "e-cf-1", "claimId": "c-cf-1", "kind": "web", "ref": "BV1DVHA62EpB", "sourceRef": "s-cf", "locator": "简介", "excerpt": "中国的反腐为什么持续深入，又与公共资源配置和经济发展有什么关系？" },
+    { "id": "e-cf-2", "claimId": "c-cf-2", "kind": "web", "ref": "BV1DVHA62EpB", "sourceRef": "s-cf", "locator": "简介", "excerpt": "本期讨论 AI 怎样降低监督门槛……技术之外的关键：谁来使用工具，人民怎样监督权力？" },
+    { "id": "e-trust-1", "claimId": "c-trust-1", "kind": "web", "ref": "BV1xNMk6EELX", "sourceRef": "s-trust", "locator": "简介", "excerpt": "财产装进信托视同转让、按 20% 交税……这不是「打土豪」，而是征管能力到位之后的补课。" },
+    { "id": "e-trust-2", "claimId": "c-trust-2", "kind": "web", "ref": "BV1xNMk6EELX", "sourceRef": "s-trust", "locator": "简介", "excerpt": "税制从累退走向累进、资本利得才是贫富差距关键的深层逻辑。" },
+    { "id": "e-flex-1", "claimId": "c-flex-1", "kind": "web", "ref": "BV12EhL6PEsy", "sourceRef": "s-flex", "locator": "简介", "excerpt": "一张社会总账单：谁拿走生产力提高的红利，谁又在承担失业、养老和工伤的风险？" },
+    { "id": "e-flex-2", "claimId": "c-flex-2", "kind": "web", "ref": "BV12EhL6PEsy", "sourceRef": "s-flex", "locator": "简介", "excerpt": "区分什么是真正的自由，什么又是被迫的灵活。" },
+    { "id": "e-ai-1", "claimId": "c-ai-1", "kind": "web", "ref": "BV1z1YV6REDU", "sourceRef": "s-ai-stu", "locator": "简介", "excerpt": "AI 的副作用，不在于机器会不会犯错，而在于我们把思考的哪一部分交给了它。" },
+    { "id": "e-ai-2", "claimId": "c-ai-2", "kind": "web", "ref": "BV1z1YV6REDU", "sourceRef": "s-ai-stu", "locator": "简介", "excerpt": "不用 AI 的学生 509 分；每天用的 481 分，差 28 分。作业分数涨 18%，闭卷月考掉 20%。" },
+    { "id": "e-ss-1", "claimId": "c-ss-1", "kind": "web", "ref": "BV1DTWw6UE1y", "sourceRef": "s-ss", "locator": "简介", "excerpt": "从强制参保、缴费基数和体制内外退休保障三个方面，对比中美养老制度。" },
+    { "id": "e-ss-2", "claimId": "c-ss-2", "kind": "web", "ref": "BV1DTWw6UE1y", "sourceRef": "s-ss", "locator": "简介", "excerpt": "每月缴 600 元，对不同收入的人意味着什么；月薪 5000 美元、30 年、62 岁退休的不同。" },
+    { "id": "e-fr-1", "claimId": "c-fr-1", "kind": "web", "ref": "BV1GTnK6sE4Y", "sourceRef": "s-fr", "locator": "简介", "excerpt": "人民所要求的，除了生活保障，还有对生产、投资和自身未来的决定权。" },
+    { "id": "e-fr-2", "claimId": "c-fr-2", "kind": "web", "ref": "BV1GTnK6sE4Y", "sourceRef": "s-fr", "locator": "简介", "excerpt": "从米其林关厂、资产价格和杠杆收购谈起，分析资本收益、劳动收入与公共财政之间的关系。" },
+    { "id": "e-an-1", "claimId": "c-an-1", "kind": "web", "ref": "BV1bqa164E5G", "sourceRef": "s-anthropic", "locator": "简介", "excerpt": "这个价格买的不是它今天的收入，而是一个关于 AGI 马上要来的假设。" },
+    { "id": "e-an-2", "claimId": "c-an-2", "kind": "web", "ref": "BV1bqa164E5G", "sourceRef": "s-anthropic", "locator": "简介", "excerpt": "2025 年收入只有 45 亿美元，经营亏损超过 80 亿；5,180 亿美元算力承诺要靠谁来付。" }
+  ],
+  "relations": [
+    { "id": "r-cf-ai", "from": "c-cf-2", "to": "c-ai-1", "type": "SUPPORTS", "scopeNote": "都是「工具谁在用」这条线：一个问监督、一个问思考", "confidence": 0.6 },
+    { "id": "r-trust-flex", "from": "c-trust-2", "to": "c-flex-1", "type": "SUPPORTS", "scopeNote": "同属分配主线：累进 vs 谁拿红利", "confidence": 0.6 },
+    { "id": "r-flex-ss", "from": "c-flex-1", "to": "c-ss-1", "type": "SUPPORTS", "scopeNote": "同一张账单，从就业看到参保", "confidence": 0.6 },
+    { "id": "r-fr-fr", "from": "c-fr-1", "to": "c-fr-2", "type": "SUPPORTS", "scopeNote": "同一条：决定权 ← 资本收益与劳动收入的关系", "confidence": 0.7 },
+    { "id": "r-flex-lx", "from": "c-flex-1", "to": "c-lx-1", "type": "SUPPORTS", "scopeNote": "系列主线的证据之一", "confidence": 0.6 },
+    { "id": "r-an-lx", "from": "c-an-1", "to": "c-lx-1", "type": "SUPPORTS", "scopeNote": "AI 那条线的证据之一", "confidence": 0.6 },
+    { "id": "r-cf-ai-unres", "from": "c-cf-2", "to": "c-ai-2", "type": "CONTRADICTS", "status": "unresolved", "scopeNote": "一个说 AI 降低监督门槛（监督场景），一个说学生用 AI 闭卷变差（学习场景）；场景不同，暂不判定为真冲突", "confidence": 0.4 }
+  ]
+}

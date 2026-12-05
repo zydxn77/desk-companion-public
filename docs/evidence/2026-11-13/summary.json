@@ -1,0 +1,134 @@
+{
+  "ts": "2026-11-13T14:29:58.443Z",
+  "cases": [
+    {
+      "case": "test:contract",
+      "ok": true,
+      "passed": 33,
+      "total": 33,
+      "exit": 0,
+      "log": "docs\\evidence\\2026-11-13\\test-contract.log"
+    },
+    {
+      "case": "test:gate1",
+      "ok": true,
+      "passed": 3,
+      "total": 3,
+      "exit": 0,
+      "log": "docs\\evidence\\2026-11-13\\test-gate1.log"
+    },
+    {
+      "case": "test:tools",
+      "ok": true,
+      "passed": 10,
+      "total": 10,
+      "exit": 0,
+      "log": "docs\\evidence\\2026-11-13\\test-tools.log"
+    },
+    {
+      "case": "test:audit",
+      "ok": true,
+      "passed": 5,
+      "total": 5,
+      "exit": 0,
+      "log": "docs\\evidence\\2026-11-13\\test-audit.log"
+    },
+    {
+      "case": "test:v2",
+      "ok": true,
+      "passed": 4,
+      "total": 4,
+      "exit": 0,
+      "log": "docs\\evidence\\2026-11-13\\test-v2.log"
+    },
+    {
+      "case": "test:crash",
+      "ok": true,
+      "passed": 3,
+      "total": 3,
+      "exit": 0,
+      "log": "docs\\evidence\\2026-11-13\\test-crash.log"
+    },
+    {
+      "case": "test:qq",
+      "ok": true,
+      "passed": 9,
+      "total": 9,
+      "exit": 0,
+      "log": "docs\\evidence\\2026-11-13\\test-qq.log"
+    },
+    {
+      "case": "test:ack",
+      "ok": true,
+      "passed": 4,
+      "total": 4,
+      "exit": 0,
+      "log": "docs\\evidence\\2026-11-13\\test-ack.log"
+    },
+    {
+      "case": "test:lifecycle",
+      "ok": true,
+      "passed": 3,
+      "total": 3,
+      "exit": 0,
+      "log": "docs\\evidence\\2026-11-13\\test-lifecycle.log"
+    },
+    {
+      "case": "test:diag",
+      "ok": true,
+      "passed": 2,
+      "total": 2,
+      "exit": 0,
+      "log": "docs\\evidence\\2026-11-13\\test-diag.log"
+    },
+    {
+      "case": "test:history",
+      "ok": true,
+      "passed": 4,
+      "total": 4,
+      "exit": 0,
+      "log": "docs\\evidence\\2026-11-13\\test-history.log"
+    },
+    {
+      "case": "test:openai",
+      "ok": true,
+      "passed": 13,
+      "total": 13,
+      "exit": 0,
+      "log": "docs\\evidence\\2026-11-13\\test-openai.log"
+    },
+    {
+      "case": "test:resend",
+      "ok": true,
+      "passed": 5,
+      "total": 5,
+      "exit": 0,
+      "log": "docs\\evidence\\2026-11-13\\test-resend.log"
+    },
+    {
+      "case": "test:fuse",
+      "ok": true,
+      "passed": 3,
+      "total": 3,
+      "exit": 0,
+      "log": "docs\\evidence\\2026-11-13\\test-fuse.log"
+    },
+    {
+      "case": "test:dual",
+      "ok": true,
+      "passed": 3,
+      "total": 3,
+      "exit": 0,
+      "log": "docs\\evidence\\2026-11-13\\test-dual.log"
+    },
+    {
+      "case": "test:toolpolicy",
+      "ok": true,
+      "passed": 4,
+      "total": 4,
+      "exit": 0,
+      "log": "docs\\evidence\\2026-11-13\\test-toolpolicy.log"
+    }
+  ],
+  "ok": true
+}

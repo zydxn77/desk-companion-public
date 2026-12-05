@@ -1,0 +1,6 @@
+✅ 有 {argN} 占位符但没 argPattern → 该工具被禁用
+✅ 显式 allowAnyArgs 的工具保留（这是唯一豁免口）
+✅ 不带占位符的工具不需要 argPattern
+✅ 参数不匹配 argPattern → 执行被拒（不落命令）
+
+4/4 通过

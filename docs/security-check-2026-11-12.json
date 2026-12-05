@@ -1,0 +1,36 @@
+{
+  "ts": "2026-11-12T11:32:55.278Z",
+  "binds": {
+    "6099": "127.0.0.1",
+    "6185": "127.0.0.1",
+    "6199": "127.0.0.1",
+    "8790": "127.0.0.1",
+    "8791": "127.0.0.1",
+    "8792": "127.0.0.1"
+  },
+  "missingPorts": [],
+  "loopbackOnly": [],
+  "data": {
+    "workspaceData": "I:\\desk-companion\\data",
+    "inOneDrive": false,
+    "shellUserData": "C:\\Users\\<用户名>\\AppData\\Roaming\\desk-companion",
+    "shellUserDataExists": true
+  },
+  "redact": {
+    "diagHasUsername": false,
+    "diagHasOpenaiToken": false,
+    "diagHasQqToken": false,
+    "diagHasConfigSecrets": false
+  },
+  "auth": {
+    "openaiNoAuthStatus": 401,
+    "openaiRequiresBearer": true,
+    "qqRejectsNoToken": true,
+    "hubRejectsBadToken": true
+  },
+  "configTokensInPlain": {
+    "openai": null,
+    "qq": null
+  },
+  "ok": true
+}
