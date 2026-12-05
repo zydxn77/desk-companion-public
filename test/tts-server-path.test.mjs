@@ -39,4 +39,12 @@ assert.match(srv, /MODELS_DIR = os\.path\.join\(ROOT, "vendor", "gsvlite-models"
 assert.match(srv, /WARM_REF = os\.path\.join\(ROOT, "assets", "voices", "chun", "calm\.wav"\)/,
   '参考音路径还写死盘符，装机后 relocate 跳过 vendor 会坏');
 
-console.log('tts-server-path 10/10 OK');
+// 2026-12-05：device 自动检测。让对方自己 pip 装轮子时可能是 CPU 版 torch，
+// 写死 device="cuda" 会直接崩；dtype 也要跟着切，float16 在 CPU 上不支持。
+assert.match(srv, /torch\.cuda\.is_available\(\)/, '服务端没做 cuda 可用性检测');
+assert.match(srv, /_device = "cuda" if _use_cuda else "cpu"/, 'device 没回退到 cpu');
+assert.match(srv, /_dtype = "float16" if _use_cuda else "float32"/, 'dtype 没跟设备切换');
+assert.doesNotMatch(srv, /TTS\(models_dir=MODELS_DIR, use_bert=True, device="cuda", dtype="float16"\)/,
+  '服务端又写死了 cuda+float16');
+
+console.log('tts-server-path 14/14 OK');

@@ -253,16 +253,25 @@ class Engine:
     def __init__(self):
         import torch
         from gsv_tts import TTS
-        # Windows wheel 无 flash；cuDNN 不支持 decode seq_len=1；实测 EFFICIENT 可用。
-        import gsv_tts.Config as _cfg
-        import gsv_tts.GPT_SoVITS.GPT.t2s_model as _t2s
-        from torch.nn.attention import SDPBackend as _SB
-        _cfg.SDPBACKEND = _SB.EFFICIENT_ATTENTION
-        _t2s.SDPBACKEND = _SB.EFFICIENT_ATTENTION
 
         self.torch = torch
         t0 = time.perf_counter()
-        self.tts = TTS(models_dir=MODELS_DIR, use_bert=True, device="cuda", dtype="float16")
+        # 2026-12-05：device 自动检测。有 N 卡走 cuda+float16（原行为）；没有则回退 cpu。
+        # TTS.__init__ 见 device 是 cpu 时会自己强制 float32 并清掉 CUDA graph 缓存，
+        # 所以这里 dtype 也要跟着切，不能继续传 float16（CPU 上会报错）。
+        _use_cuda = bool(torch.cuda.is_available())
+        _device = "cuda" if _use_cuda else "cpu"
+        _dtype = "float16" if _use_cuda else "float32"
+        # EFFICIENT_ATTENTION 是 Windows CUDA wheel 的实测可用后端；CPU 下该后端不可用，
+        # 交给库自己的 choose_attention_backend() 选 MATH，别强行覆盖。
+        if _use_cuda:
+            import gsv_tts.Config as _cfg
+            import gsv_tts.GPT_SoVITS.GPT.t2s_model as _t2s
+            from torch.nn.attention import SDPBackend as _SB
+            _cfg.SDPBACKEND = _SB.EFFICIENT_ATTENTION
+            _t2s.SDPBACKEND = _SB.EFFICIENT_ATTENTION
+        log.info("推理设备：%s / dtype=%s（cuda 检测=%s）", _device, _dtype, _use_cuda)
+        self.tts = TTS(models_dir=MODELS_DIR, use_bert=True, device=_device, dtype=_dtype)
         # 2026-12-05：只预载默认音色一套，其余按需加载（见文件头注释）。
         # infer_stream 用 gpt_model/sovits_model 路径 key 选；没加载时库里会自动 load。
         self.gpt_paths = set()
