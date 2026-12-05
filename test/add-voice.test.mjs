@@ -15,7 +15,7 @@ const hub = readFileSync(path.resolve('hub/index.js'), 'utf8');
 const actions = readFileSync(path.resolve('hub/actions.js'), 'utf8');
 const gsvi = readFileSync(path.resolve('hub/tts-gsvi.js'), 'utf8');
 const router = readFileSync(path.resolve('hub/tts-router.js'), 'utf8');
-const server = readFileSync(path.resolve('vendor/gsv-lite-server.py'), 'utf8');
+const server = readFileSync(path.resolve('hub/tts-server/gsv-lite-server.py'), 'utf8');
 const main = readFileSync(path.resolve('shell/main.js'), 'utf8');
 const preload = readFileSync(path.resolve('shell/preload.cjs'), 'utf8');
 const app = readAppSource();
@@ -67,16 +67,18 @@ await check('GSVI reloadVoices：重读清单并原地更新 ids/参考音', () 
   ok(/voiceRefs\[(voiceMode|voiceId)\]/.test(pickRef), 'pickRef 没优先用音色自带参考音');
 });
 
-await check('服务端：mtime 检测 + 锁内先加载权重再切清单', () => {
+await check('服务端：mtime 检测 + 锁内切清单，权重按需加载', () => {
   ok(/def maybe_reload_voices\(\):/.test(server), '没 mtime 检测函数');
   ok(/os\.stat\(VOICES_FILE\)\.st_mtime_ns/.test(server), '没比对 mtime');
   ok(/_VOICES_MTIME = mtime/.test(server), '没更新 mtime 游标');
   ok(/return None/.test(server) && /return fresh/.test(server), '没遵循「返回新清单但不立即生效」约定');
-  ok(/def _ensure_voices_loaded\(self\)/.test(server), '没按需加载新权重的函数');
+  ok(/def _ensure_voices_loaded\(self\)/.test(server), '没热重载清单的函数');
   const fn = server.slice(server.indexOf('def _ensure_voices_loaded'), server.indexOf('def _clips'));
-  ok(/with self\.lock:/.test(fn), '加载权重与切换清单没在锁内');
-  ok(fn.indexOf('self.tts.load_gpt_model') < fn.indexOf('VOICES = fresh'), '没先加载权重再切清单');
-  ok(/self\.tts\.load_sovits_model/.test(fn), '没加载 SoVITS 权重');
+  ok(/with self\.lock:/.test(fn), '切换清单没在锁内');
+  ok(/VOICES = fresh/.test(fn), '没把新清单生效');
+  // 2026-12-05 起改按需加载：热重载只切清单，权重交给 _ensure_voice，避免 2.27GB 常驻
+  ok(/def _ensure_voice\(self/.test(server), '缺按需加载入口');
+  ok(/self\.tts\.load_sovits_model\(sp\)/.test(server), '没加载 SoVITS 权重');
   const clips = server.slice(server.indexOf('def _clips'), server.indexOf('def _phrase_hit'));
   ok(/self\._ensure_voices_loaded\(\)/.test(clips), '合成路径没触发热加载');
 });

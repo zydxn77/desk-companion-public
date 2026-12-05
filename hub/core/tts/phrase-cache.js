@@ -1,12 +1,12 @@
 // 常用语音缓存的写入端（2026-11-26）。
-// 服务端 vendor/gsv-lite-server.py 按 vendor/gsv-lite-phrases.json 预生成短句，
+// 服务端 hub/tts-server/gsv-lite-server.py 按 hub/tts-server/gsv-lite-phrases.json 预生成短句，
 // 命中 /stream 直接放缓存音频（接近 0ms 开口）。这里让模型一句话就能往里加句子，
 // 写完通知服务端热重载；服务端也会自己按 mtime 兜底重载，所以通知失败不算失败。
 import { readFile, writeFile, rename } from 'node:fs/promises';
 import path from 'node:path';
 import { drain } from '../http-drain.js';
 
-export const PHRASE_REL = path.join('vendor', 'gsv-lite-phrases.json');
+export const PHRASE_REL = path.join('hub', 'tts-server', 'gsv-lite-phrases.json');
 // 50 条约 10MB 内存；服务端启动时每条预生成 1~3s，故 config.gsvi.service.startTimeoutMs 放宽到 300s
 export const MAX_PHRASES = 50;
 export const MAX_CHARS = 60;

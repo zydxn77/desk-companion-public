@@ -17,7 +17,7 @@ const ok = (c, w) => { if (!c) throw new Error(w); };
 const eq = (a, b, w) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${w ?? ''} 期望 ${JSON.stringify(b)}，实际 ${JSON.stringify(a)}`); };
 
 const tmp = await mkdtemp(path.join(tmpdir(), 'save-phrase-'));
-const file = path.join(tmp, 'vendor', 'gsv-lite-phrases.json');
+const file = path.join(tmp, 'hub', 'tts-server', 'gsv-lite-phrases.json');
 await mkdir(path.dirname(file), { recursive: true });
 const base = { root: tmp, baseUrl: 'http://127.0.0.1:9882' };
 const reloads = [];

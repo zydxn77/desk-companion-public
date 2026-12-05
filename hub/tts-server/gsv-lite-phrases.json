@@ -1,0 +1,9 @@
+{
+  "_说明": "常用句预生成缓存。把要提前做好的句子填进 phrases，保存后服务自动热重载（无需重启）。text 必填；mood 填 calm/happy/sad 会自动套用 config/hub.json 里对应语气的参考音；也可以写完整请求体 refer_wav_path/prompt_text/prompt_language。key 含 text+语气+音色+采样参数，命中直接放，接近 0ms 开口。",
+  "phrases": [
+    {
+      "text": "阿锦，我在。",
+      "mood": "calm"
+    }
+  ]
+}

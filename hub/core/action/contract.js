@@ -571,7 +571,7 @@ export const CONTRACTS = Object.freeze({
     cost: 'local',
     note: '用本地 GSVI 合成 wav 存桌面；只出文件不出声，文件名可选且只认安全字符',
   }),
-  // 2026-11-26：把一句话预生成进固定句缓存（改 vendor/gsv-lite-phrases.json + 通知服务热重载）。
+  // 2026-11-26：把一句话预生成进固定句缓存（改 hub/tts-server/gsv-lite-phrases.json + 通知服务热重载）。
   // 首次预生成 1~3s，服务重启后可能要等模型加载，给足超时。danger 由 capabilities 声明。
   tts_save_phrase: contract({
     id: 'tts_save_phrase',

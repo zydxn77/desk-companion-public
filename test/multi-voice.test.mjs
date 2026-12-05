@@ -60,7 +60,7 @@ await check('tts-gsvi：自训音色走 GSV-Lite 参考音路线（不误判成 
 });
 
 await check('服务端：按请求 voice 选权重，两处合成共用 _voice_paths', () => {
-  const srv = readFileSync(path.join(APP, 'vendor/gsv-lite-server.py'), 'utf8');
+  const srv = readFileSync(path.join(APP, 'hub/tts-server/gsv-lite-server.py'), 'utf8');
   ok(/def _voice_paths\(req\)/.test(srv), '服务端缺音色选权重函数');
   ok(/VOICES\.get\(vid\)/.test(srv), '没按 voice id 查权重');
   ok(/gpt_model=gpt_model/.test(srv) && /sovits_model=sovits_model/.test(srv), 'infer_stream 没指定权重');
@@ -73,7 +73,7 @@ await check('服务端：按请求 voice 选权重，两处合成共用 _voice_p
 });
 
 await check('权重 LRU：按权重对淘汰、底模常驻、共享权重不误卸', () => {
-  const srv = readFileSync(path.join(APP, 'vendor/gsv-lite-server.py'), 'utf8');
+  const srv = readFileSync(path.join(APP, 'hub/tts-server/gsv-lite-server.py'), 'utf8');
   ok(/GSVLITE_VOICE_LRU_MAX", "2"/.test(srv), '缺 LRU 上限配置（默认 2）');
   ok(/collections\.OrderedDict\(\)/.test(srv), '缺权重 LRU 结构');
   ok(/self\._pinned_paths/.test(srv), '缺底模常驻路径集合');
@@ -85,14 +85,14 @@ await check('权重 LRU：按权重对淘汰、底模常驻、共享权重不误
 });
 
 await check('听感修复：overlap 默认 5（3 有停顿/句尾回音），hub 拉起服务时显式传 5', () => {
-  const srv = readFileSync(path.join(APP, 'vendor/gsv-lite-server.py'), 'utf8');
+  const srv = readFileSync(path.join(APP, 'hub/tts-server/gsv-lite-server.py'), 'utf8');
   ok(/GSVLITE_OVERLAP_LEN", "5"/.test(srv), '服务端默认 overlap 还是 3');
   const hub = readFileSync(path.join(APP, 'hub/tts-gsvi.js'), 'utf8');
   ok(/refWarmEnv\.GSVLITE_OVERLAP_LEN = String\(cfg\.overlapLen \?\? 5\)/.test(hub), 'hub 没显式传 overlap 默认值 5');
 });
 
 await check('听感修复：长句默认分块 50（25 会切 4 块顿挫），hub 支持 streamChunkTokens 透传', () => {
-  const srv = readFileSync(path.join(APP, 'vendor/gsv-lite-server.py'), 'utf8');
+  const srv = readFileSync(path.join(APP, 'hub/tts-server/gsv-lite-server.py'), 'utf8');
   ok(/stream_chunk = 50/.test(srv), '服务端默认分块没统一到 50');
   ok(!/len\(text\) <= 20/.test(srv), '旧的「短句 12」分块逻辑还在（18 字句会切 6 块顿挫）');
   const hub = readFileSync(path.join(APP, 'hub/tts-gsvi.js'), 'utf8');
@@ -100,7 +100,7 @@ await check('听感修复：长句默认分块 50（25 会切 4 块顿挫），h
 });
 
 await check('两全方案：首块 12 token 快开口 + 后续 50 token 少切块（库补丁）', () => {
-  const srv = readFileSync(path.join(APP, 'vendor/gsv-lite-server.py'), 'utf8');
+  const srv = readFileSync(path.join(APP, 'hub/tts-server/gsv-lite-server.py'), 'utf8');
   ok(/first_chunk_tokens = 12/.test(srv), '服务端首块 token 默认不是 12');
   ok(/first_chunk_tokens=first_chunk_tokens/.test(srv), '服务端没把首块参数传给 infer_stream');
   ok(/firstChunkTokens/.test(srv), '服务端不支持请求体覆盖 firstChunkTokens');

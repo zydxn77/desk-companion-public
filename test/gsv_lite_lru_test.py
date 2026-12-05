@@ -8,7 +8,7 @@ import os
 import threading
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SERVER = os.path.join(ROOT, "vendor", "gsv-lite-server.py")
+SERVER = os.path.join(ROOT, "hub", "tts-server", "gsv-lite-server.py")
 os.environ["GSVLITE_VOICE_LRU_MAX"] = "2"
 
 spec = importlib.util.spec_from_file_location("gsv_lite_server_lru", SERVER)

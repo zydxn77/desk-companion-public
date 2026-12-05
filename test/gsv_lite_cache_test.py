@@ -11,7 +11,7 @@ import threading
 import wave
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SERVER = os.path.join(ROOT, "vendor", "gsv-lite-server.py")
+SERVER = os.path.join(ROOT, "hub", "tts-server", "gsv-lite-server.py")
 CALM = os.path.join(ROOT, "assets", "voices", "chun", "calm.wav")
 SAD = os.path.join(ROOT, "assets", "voices", "chun", "sad.wav")
 assert os.path.isfile(CALM) and os.path.isfile(SAD), "参考音不存在，跳过"

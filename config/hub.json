@@ -736,9 +736,9 @@
     "service": {
       "dir": "I:/desk-companion/vendor",
       "python": "gsvlite-venv/Scripts/python.exe",
-      "script": "gsv-lite-server.py",
+      "script": "../hub/tts-server/gsv-lite-server.py",
       "args": [
-        "gsv-lite-server.py",
+        "../hub/tts-server/gsv-lite-server.py",
         "-a",
         "127.0.0.1",
         "-p",
