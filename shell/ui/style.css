@@ -1173,6 +1173,9 @@ body.has-dotimg #chatLog .line-row.her .line-avatar .avatar-glyph { display: non
 .cell.fixable:hover { background: rgba(var(--accent-rgb), 0.08); }
 .cell.fixable::after { content: "↻"; position: absolute; right: 4px; top: 3px; font-size: calc(9px * var(--panel-font-scale, 1)); color: var(--mute); opacity: 0.7; }
 .cell { position: relative; }
+/* 2026-12-06：模型/音色两格可点切换，只给手型与悬停反馈，显示文字一律不动 */
+.cell[data-k="brain.model"], .cell[data-k="voice.impl"] { cursor: pointer; }
+.cell[data-k="brain.model"]:hover, .cell[data-k="voice.impl"]:hover { background: rgba(var(--accent-rgb), 0.08); }
 #fixbar {
   display: flex; align-items: center; gap: 6px;
   margin-top: 6px; padding: 5px 8px; border-radius: 8px;

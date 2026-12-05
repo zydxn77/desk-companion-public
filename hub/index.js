@@ -40,6 +40,11 @@ import { createOutputFilter } from './core/output-filter.js';
 import { initGameState, setGameOn, gameState, isGameOn } from './game-state.js';
 import { detectForegroundGame, pickGameBoss } from './core/raid/detect.js';
 import { scanCues, ruleStats } from './core/raid/matcher.js';
+import { makeFrameGate } from './core/raid/frame-diff.js';
+import { makeRaidWatchLoop } from './core/raid/watch-loop.js';
+import { buildCommentaryPrompt, parseCommentary, makePlayPacer, DEFAULT_MIN_GAP_MS, DEFAULT_DAILY_CAP } from './core/play/index.js';
+import { makeScreenGrant } from './core/play/screen-grant.js';
+import { makePlayWatcher } from './core/play/watch.js';
 import { decodePng, sampleColor, templateMatch } from './core/raid/pixels.js';
 import { CAPABILITIES, capabilityIds } from './capabilities.js';
 import { makeSelfStatus } from './selfstatus.js';
@@ -537,6 +542,17 @@ function mediaBlock() {
   // 2026-11-25：信息面板「副本陪玩」开关的控制器。
   // 开：读前台游戏 → 匹配已录档案（没有就以进程名建档）→ 开看图；关：停看图。
   // 只读屏幕 + 说话（TTS 播报），不碰键鼠、不碰游戏，和 raid_watch 同一条安全线。
+  let playCompanion = null;   // 2026-12-05 基础陪玩（解说型），定义见下方；与副本陪玩互斥
+  let playRuntime = { pacer: null, watcher: null };   // 循环段构造后回填，指标/状态从这里读
+
+  // 2026-12-06：陪玩看屏授权。截图是 high 敏感能力，之前没授权导致两个陪玩开关
+  // 每轮都被 PermissionPolicy 拒掉（日志可见）。这里把授权绑在开关上：
+  // 点开 = 用户授权看屏 30 分钟，关掉即撤；每轮截图前 ensure 会自动续期/重授。
+  const screenGrant = makeScreenGrant({
+    permissions,
+    log: (level, tag, msg) => { try { (log[level] ?? log.info).call(log, tag, msg); } catch { /* 忽略 */ } },
+  });
+
   const emitRaidCompanion = (state) => {
     bus.emitFromHub({
       type: 'metric',
@@ -559,6 +575,7 @@ function mediaBlock() {
 
         if (!want) {
           const state = await raider.setActive({ watching: false });
+          await screenGrant.release();     // 关掉即撤看屏授权，不留长期权限
           emitRaidCompanion({ ...state, bossName: rt.bossId });
           bus.emitFromHub({ type: 'notice', payload: { title: '副本陪玩', text: '关了，不盯屏幕了。', level: 'info', channel: 'desktop' } });
           log.info('raid', '陪玩开关：关');
@@ -575,6 +592,14 @@ function mediaBlock() {
         if (!pick) {
           bus.emitFromHub({ type: 'notice', payload: { title: '副本陪玩', text: '认不出当前游戏，开不了。', level: 'warn', channel: 'desktop' } });
           return { ok: false, error: '认不出当前游戏' };
+        }
+        // 与「基础陪玩」互斥：同一个屏幕不下两套解说，避免抢着说话
+        try { await playCompanion?.off?.(); } catch { /* 忽略 */ }
+        // 点开关 = 用户授权看屏：没授权截图会被拒，整套看图链路空转
+        const auth = await screenGrant.acquire();
+        if (!auth.ok) {
+          bus.emitFromHub({ type: 'notice', payload: { title: '副本陪玩', text: `看屏授权没办下来：${auth.error}`, level: 'warn', channel: 'desktop' } });
+          return { ok: false, error: `看屏授权失败：${auth.error}` };
         }
         const state = await raider.setActive({ boss: pick.boss, watching: true });
         emitRaidCompanion({ ...state, bossName: pick.name });
@@ -593,6 +618,78 @@ function mediaBlock() {
     },
   };
   emitRaidCompanion(raider.runtime);   // 启动时先报一次状态（恢复上次开关）
+
+  // 2026-12-05 基础陪玩（解说型）：开箱即用、不录档案，画面变化时说一句短评。
+  // 只读屏幕 + 说话，不碰键鼠；默认关、不落盘（重启就关，不擅自盯屏）。
+  // 与「副本陪玩」互斥：开这个会关掉那个，避免两套系统抢着播报。
+  const playState = { watching: false, game: '' };
+  const emitPlayCompanion = (state = playState) => {
+    const pacerState = playRuntime.pacer?.state?.() ?? { count: 0, cap: DEFAULT_DAILY_CAP };
+    bus.emitFromHub({
+      type: 'metric',
+      payload: {
+        id: 'play.companion', label: '解说陪玩',
+        value: state.watching ? `开·${pacerState.count}/${pacerState.cap}` : '关',
+        level: state.watching ? 'ok' : 'off',
+      },
+    });
+  };
+  playCompanion = {
+    state: () => ({ ...playState, pacer: playRuntime.pacer?.state?.() ?? null, stats: playRuntime.watcher?.stats ?? null }),
+    off: async () => {
+      if (!playState.watching) return { ok: true, watching: false };
+      playState.watching = false;
+      playState.game = '';
+      await screenGrant.release();     // 关掉即撤看屏授权
+      emitPlayCompanion();
+      log.info('play', '陪玩开关：关');
+      return { ok: true, watching: false };
+    },
+    toggle: async (payload = {}) => {
+      try {
+        const want = /^(off|0|false|关|stop)$/i.test(String(payload.mode ?? '')) ? false
+          : /^(on|1|true|开|start)$/i.test(String(payload.mode ?? '')) ? true
+            : !playState.watching;
+        if (!want) return playCompanion.off();
+
+        // 关掉团本指挥（互斥），不读它的前台档案；同时释放它可能持有的看屏授权
+        try {
+          await raider.setActive({ watching: false });
+          await screenGrant.release();
+          emitRaidCompanion(raider.runtime);
+        } catch { /* 忽略 */ }
+        // 点开关 = 用户授权看屏 30 分钟（只给截图，不给键鼠）
+        const auth = await screenGrant.acquire();
+        if (!auth.ok) {
+          bus.emitFromHub({ type: 'notice', payload: { title: '解说陪玩', text: `看屏授权没办下来：${auth.error}`, level: 'warn', channel: 'desktop' } });
+          return { ok: false, error: `看屏授权失败：${auth.error}` };
+        }
+
+        const fg = await detectForegroundGame();
+        playState.game = String(fg?.process ?? fg?.name ?? '').trim().slice(0, 40);
+        playState.watching = true;
+        playRuntime.watcher?.reset();  // 新开一轮：清掉旧帧和旧额度
+        emitPlayCompanion();
+        bus.emitFromHub({
+          type: 'notice', payload: {
+            title: '解说陪玩',
+            text: playState.game
+              ? `开了：偶尔说一句陪你玩（当前前台「${playState.game}」）。画面没变就闭嘴。`
+              : '开了：偶尔说一句陪你玩。画面没变就闭嘴。',
+            level: 'info', channel: 'desktop',
+          },
+        });
+        log.info('play', `陪玩开关：开（${playState.game || '未读到前台'}）`);
+        return { ok: true, watching: true, game: playState.game };
+      } catch (err) {
+        const msg = String(err?.message ?? err);
+        log.warn('play', `陪玩开关失败：${msg}`);
+        bus.emitFromHub({ type: 'notice', payload: { title: '解说陪玩', text: `开不了：${msg}`, level: 'warn', channel: 'desktop' } });
+        return { ok: false, error: msg };
+      }
+    },
+  };
+  emitPlayCompanion();   // 启动时先报一次（默认关）
 
   // 提议落到哪个工具、带什么参数：来源决定，模型不参与（防提示注入把提议导向危险工具）。
   // 2026-11-25 复核 B4 更正：旧版 auto 恒为 false 的真正原因是 minConfidence 0.78 比最硬来源的
@@ -1181,6 +1278,19 @@ function mediaBlock() {
             emitRaidCompanion({ ...state, bossName: state.bossId });
             return { ok: true, state };
           } catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
+        }
+        // 2026-12-05 基础陪玩（解说型）：独立开关，不录档案，画面变化才说一句
+        case 'play_watch': {
+          try {
+            const word = s(0).trim();
+            const mode = /^(on|1|true|开|start)$/i.test(word) ? 'on'
+              : /^(off|0|false|关|stop)$/i.test(word) ? 'off' : undefined;
+            return await playCompanion.toggle({ mode: mode ?? (playState.watching ? 'off' : 'on') });
+          } catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
+        }
+        case 'play_view': {
+          try { return { ok: true, ...playCompanion.state() }; }
+          catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
         }
         case 'raid_call': {
           try {
@@ -1930,6 +2040,7 @@ const selfStatus = makeSelfStatus({ dataDir, log, emit: (e) => bus.emitFromAdapt
     filesMode: filesModeCtl,
     capabilityPolicy: capabilityPolicyCtl,
     raidCompanion,
+    playCompanion,
     fullAccess: isFullAccess,
     // V2 T3：观察治理交给 ActionManager —— 授权/撤销/接受候选都由动作走，才有审计
     governance: {
@@ -2490,57 +2601,70 @@ const selfStatus = makeSelfStatus({ dataDir, log, emit: (e) => bus.emitFromAdapt
   // 2026-11-25 团本指挥看图循环：默认关着，只有他显式 raid_watch on 才跑。
   // 串行 + 重入锁：截图/模型调用没回来之前不叠下一轮；间隔改动即时生效（tick 1s，靠时间戳判断）。
   // 只读屏幕 + 说话：desktop.screenshot() 与 registry.askBrain()，绝不调用任何键鼠动作 —— 不碰游戏。
+  // 2026-12-05 帧差门控：画面没变就跳过整轮判定（省 OCR/取色/模型 token）。
+  // 默认开；config.raid.frameDiff.enabled=false 可退回「每轮都判定」的老行为。
+  // 门控本身失败会在 watch-loop 里退回原流程，不会挡住团本指挥。
   const raidCfgLoop = config.raid ?? {};
   if (raidCfgLoop.enabled !== false) {
-    let lastRaidTick = 0;
-    const raidLoop = setInterval(async () => {
-      const rt = raider.runtime;
-      if (!rt.watching || !rt.bossId) return;
-      const t = Date.now();
-      if (t - lastRaidTick < rt.intervalMs) return;
-      if (!raider.beginTick()) return;
-      lastRaidTick = t;
-      try {
-        const shot = await desktop.screenshot();
-        if (!shot?.path) return;
-        const ocr = String(shot.text ?? '');
-        const archive = await raider.load(rt.bossId);
-        const cues = archive?.cues ?? [];
-
-        // ① DBM 式确定性检测：OCR 关键词 → 取色 → 模板。命中就喊，零 token、毫秒级。
-        const hit = await scanCues({ cues, ocr, probe: makeRaidProbe(shot.path), now: t });
-        if (hit) {
-          const cue = raider.commitCue(hit.cue);   // 同一条冷却内不重复喊
-          if (cue) {
-            log.info('raid', `规则命中[${hit.layer}]：${cue.name} → ${cue.say}`);
-            speakAloud(cue.say, { stream: true });
-          }
-          return;
-        }
-
-        // ② 规则都没中，才退回模型看一眼（只有还留着 hint 的机制需要它）。
-        const needsModel = cues.some((c) => c.enabled !== false && !(c.match ?? []).length && !c.color && !c.image);
-        if (!needsModel) return;   // 全是规则型：没命中就是没命中，不必花钱问模型
-        const prompt = await raider.prompt({ ocr });
-        if (!prompt) return;
-        const answer = await registry.askBrain(prompt, {
-          images: [shot.path],
-          channel: 'raid',
-          session: 'raid:watch',
-          routeMode: 'chat_only',   // 只做选择题，不让模型顺手调工具
-        });
-        const cue = await raider.decide({ answer, ocr });
-        if (cue) {
-          log.info('raid', `模型命中：${cue.name} → ${cue.say}`);
-          speakAloud(cue.say, { stream: true });
-        }
-      } catch (err) {
-        log.warn('raid', `看图一轮失败：${String(err?.message ?? err)}`);
-      } finally {
-        raider.endTick();
-      }
-    }, 1000);
+    const fd = raidCfgLoop.frameDiff ?? {};
+    const raidGate = fd.enabled === false ? null : makeFrameGate({
+      suddenThreshold: fd.suddenThreshold ?? 40,
+      minDiff: fd.minDiff ?? 6,
+      accumulateThreshold: fd.accumulateThreshold ?? 120,
+      cooldownMs: fd.cooldownMs ?? 8000,
+    });
+    const raidWatcher = makeRaidWatchLoop({
+      raider,
+      // 每轮截图前确认看屏授权还在（快到期自动续、被手动撤了自动重授）
+      screenshot: async () => { await screenGrant.ensure(); return desktop.screenshot(); },
+      makeProbe: makeRaidProbe,
+      scan: scanCues,
+      askBrain: (prompt, opts) => registry.askBrain(prompt, opts),
+      speak: (text, opts) => speakAloud(text, opts),
+      gate: raidGate,
+      enabled: !!raidGate,
+      now: () => Date.now(),
+      log: (level, tag, msg) => { try { (log[level] ?? log.info).call(log, tag, msg); } catch { /* 忽略 */ } },
+    });
+    const raidLoop = setInterval(() => { void raidWatcher.tick(); }, 1000);
     raidLoop.unref?.();
+  }
+
+  // 2026-12-05 基础陪玩（解说型）看图循环：默认关，play_watch on 才跑。
+  // 复用帧差门控，但独立频控（30 秒间隔 + 每天 20 次）和解说提示词；与团本指挥互斥。
+  const playCfg = config.play ?? {};
+  if (playCfg.enabled !== false) {
+    const pfd = playCfg.frameDiff ?? raidCfgLoop.frameDiff ?? {};
+    const playGate = pfd.enabled === false ? null : makeFrameGate({
+      suddenThreshold: pfd.suddenThreshold ?? 40,
+      minDiff: pfd.minDiff ?? 6,
+      accumulateThreshold: pfd.accumulateThreshold ?? 120,
+      cooldownMs: pfd.cooldownMs ?? 8000,
+    });
+    const playPacer = makePlayPacer({
+      minGapMs: Number(playCfg.minGapSec ?? 30) * 1000 || DEFAULT_MIN_GAP_MS,
+      dailyCap: Number(playCfg.dailyCap ?? DEFAULT_DAILY_CAP) || DEFAULT_DAILY_CAP,
+      now: () => Date.now(),
+      log: (level, tag, msg) => { try { (log[level] ?? log.info).call(log, tag, msg); } catch { /* 忽略 */ } },
+    });
+    const playWatcher = makePlayWatcher({
+      runtime: playState,
+      // 每轮截图前确认看屏授权还在（快到期自动续、被手动撤了自动重授）
+      screenshot: async () => { await screenGrant.ensure(); return desktop.screenshot(); },
+      readPng: (p) => readFile(p),
+      gate: playGate,
+      pacer: playPacer,
+      askBrain: (prompt, opts) => registry.askBrain(prompt, opts),
+      speak: (text, opts) => speakAloud(text, opts),
+      buildPrompt: buildCommentaryPrompt,
+      parse: parseCommentary,
+      intervalMs: Number(playCfg.intervalSec ?? 5) * 1000 || 5000,
+      now: () => Date.now(),
+      log: (level, tag, msg) => { try { (log[level] ?? log.info).call(log, tag, msg); } catch { /* 忽略 */ } },
+    });
+    playRuntime = { pacer: playPacer, watcher: playWatcher };
+    const playLoop = setInterval(() => { void playWatcher.tick(); }, 1000);
+    playLoop.unref?.();
   }
 
   await life.start();
@@ -2940,6 +3064,7 @@ const selfStatus = makeSelfStatus({ dataDir, log, emit: (e) => bus.emitFromAdapt
     filesMode: filesModeCtl,
     capabilityPolicy: capabilityPolicyCtl,
     raidCompanion,
+    playCompanion,
     watcher,
     localEnv,
     // 2026-11-21：任务信箱（排查/测试用）

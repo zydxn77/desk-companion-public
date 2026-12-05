@@ -25,13 +25,24 @@ await check('HTML：状态网格只留 6 项，桌面权限/今日会话不再�
   }
 });
 
-await check('HTML：输入框下方三个切换按钮（播放/陪玩/大脑模型）', () => {
+await check('HTML：输入框下方四个切换按钮（播放/陪玩/解说/权限），大脑模型按钮已删', () => {
   ok(/id="cardToggles"/.test(html), '缺切换按钮容器');
   const block = html.slice(html.indexOf('id="cardToggles"'), html.indexOf('<!-- 设置行'));
-  for (const id of ['mediaBtn', 'raidCompanionBtn', 'brainPresetBtn']) {
+  for (const id of ['mediaBtn', 'raidCompanionBtn', 'playCompanionBtn', 'fullAccessBtn']) {
     ok(new RegExp(`id="${id}"[^>]*class="tgl"`).test(block), `${id} 不是 .tgl 切换按钮`);
   }
+  ok(!/id="brainPresetBtn"/.test(html), '大脑模型按钮还在（应移到信息卡格子里点）');
   ok(html.indexOf('id="cardChatRow"') < html.indexOf('id="cardToggles"'), '切换按钮不在输入框下方');
+});
+
+await check('2026-12-06：模型/音色两格可点切换，显示内容不动', () => {
+  // 显示文案仍是 brain.model / voice.impl 的指标渲染，不在此处改写
+  ok(/data-k="brain.model"/.test(html) && /data-k="voice.impl"/.test(html), '两格 HTML 不在');
+  ok(/\.cell\[data-k="brain\.model"\], \.cell\[data-k="voice\.impl"\] \{ cursor: pointer; \}/.test(css), '两格没给可点手型');
+  const seg = app.slice(app.indexOf('cardGrid?.addEventListener'), app.indexOf('const cell = e.target.closest(\'.cell.fixable\')'));
+  ok(/dataset\.k === 'brain\.model'/.test(seg) && /dataset\.k === 'voice\.impl'/.test(seg), '点击委托没认两格');
+  ok(/openSetOpt\('brain', '大脑模型'\)/.test(seg) && /openSetOpt\('voiceTone', '音色'\)/.test(seg), '两格没映射到对应列表');
+  ok(!/setTextIfChanged\([^)]*brain.model/.test(app), '渲染里不应改写 brain.model 格子');
 });
 
 await check('HTML：设置区两行（队友音量 + 其他），字号/行高收进「其他」清单', () => {
@@ -59,11 +70,12 @@ await check('CSS：切换按钮排 + 跟她说居中', () => {
   ok(/#card \.chat-fab \{ left: 50%; right: auto; transform: translateX\(-50%\)/.test(fab), '跟她说按钮没居中');
 });
 
-await check('接线：播放/陪玩点一下切换，大脑模型点开小列表', () => {
+await check('接线：播放/陪玩/解说点一下切换（大脑模型已移到信息卡格子）', () => {
   const seg = app.slice(app.indexOf("getElementById('mediaBtn')"), app.indexOf('—— 语音输入'));
   ok(/mediaPanelOpen = !mediaPanelOpen/.test(seg), '播放按钮没做切换');
   ok(/getElementById\('raidCompanionBtn'\)/.test(seg) && /sendRaidMode\(on \? 'off' : 'on'\)/.test(seg), '陪玩按钮没做切换');
-  ok(/getElementById\('brainPresetBtn'\)/.test(seg) && /openSetOpt\('brain'/.test(seg), '大脑模型没点开列表');
+  ok(/getElementById\('playCompanionBtn'\)/.test(seg) && /sendPlayMode\(on \? 'off' : 'on'\)/.test(seg), '解说按钮没做切换');
+  ok(!/brainPresetBtn.*addEventListener/.test(seg), '大脑模型按钮监听还在');
 });
 
 await check('其他浮层：六项定义齐全，四项可选两项纯展示', () => {

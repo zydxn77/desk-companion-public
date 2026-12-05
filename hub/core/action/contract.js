@@ -481,6 +481,22 @@ export const CONTRACTS = Object.freeze({
     cost: 'local',
     note: '开关自动看图指挥（on/off）。只读屏幕+说话，绝不碰游戏输入；默认关',
   }),
+  play_watch: contract({
+    id: 'play_watch',
+    params: [{ name: 'mode', required: false, maxLength: 8 }],
+    output: { type: 'object', properties: { ok: { type: 'boolean' }, watching: { type: 'boolean' } } },
+    timeoutMs: 10_000,
+    cost: 'local',
+    note: '开关基础陪玩（解说型，on/off）。画面变化才说一句短评；只读屏幕+说话，默认关',
+  }),
+  play_view: contract({
+    id: 'play_view',
+    params: [],
+    output: { type: 'object', properties: { ok: { type: 'boolean' } } },
+    timeoutMs: 10_000,
+    cost: 'local',
+    note: '看基础陪玩的开关、频控和统计；只读',
+  }),
   raid_call: contract({
     id: 'raid_call',
     params: [{ name: 'cue', required: true, maxLength: 60 }],

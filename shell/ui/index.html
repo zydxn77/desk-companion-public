@@ -109,11 +109,11 @@
           <button id="gameModeBtn" type="button" aria-pressed="true" data-state="held" title="当前：语音占着显存。点一下让出显存（VRM清理）">VRM清理</button>
         </div>
 
-        <!-- 第二排四个常用切换（播放 / 陪玩 / 大脑模型 / 权限） -->
+        <!-- 第二排常用切换（播放 / 副本陪玩 / 解说陪玩 / 大脑模型 / 权限） -->
         <div id="cardToggles" aria-label="快捷切换">
           <button id="mediaBtn" type="button" class="tgl" title="显示 / 收起播放面板">▶ 播放</button>
           <button id="raidCompanionBtn" type="button" class="tgl" title="副本陪玩：开时读当前游戏、自动看图喊机制（只读屏幕+说话，不碰键鼠）">陪玩·关</button>
-          <button id="brainPresetBtn" type="button" class="tgl" title="大脑模型：点开选预设">大脑·—</button>
+          <button id="playCompanionBtn" type="button" class="tgl" title="解说陪玩：开箱即用、不录档案，画面明显变化时说一句短评（30 秒间隔、每天 20 次上限；只读屏幕+说话）">解说·关</button>
           <button id="fullAccessBtn" type="button" class="tgl" title="完全权限：开时不再逐次确认、不再要求观察授权；硬规则仍生效，动作全程留痕">权限·严</button>
         </div>
       </section>
@@ -460,6 +460,8 @@
   <script src="team-mode.js"></script>
   <script src="audio-source.js"></script>
   <script src="pcm-wav.js"></script>
+  <script src="vad.js"></script>
+  <script src="wake-word.js"></script>
   <script src="geometry.js"></script>
   <script src="scale-controller.js"></script>
   <script src="app.js"></script>

@@ -1,6 +1,15 @@
 {
   "voice": {
-    "enabled": true
+    "enabled": true,
+    "wakeWord": {
+      "enabled": false,
+      "words": ["灵溪", "灵犀", "零溪", "lingxi"],
+      "confirmMs": 300,
+      "cooldownMs": 3000,
+      "listenMs": 30000,
+      "maxWaitMs": 6000,
+      "silenceRms": 120
+    }
   },
   "tts": {
     "provider": "gsvi"
@@ -1004,6 +1013,26 @@
   "raid": {
     "enabled": true,
     "intervalSec": 5,
-    "minGapSec": 6
+    "minGapSec": 6,
+    "frameDiff": {
+      "enabled": true,
+      "suddenThreshold": 40,
+      "minDiff": 6,
+      "accumulateThreshold": 120,
+      "cooldownMs": 8000
+    }
+  },
+  "play": {
+    "enabled": true,
+    "intervalSec": 5,
+    "minGapSec": 30,
+    "dailyCap": 20,
+    "frameDiff": {
+      "enabled": true,
+      "suddenThreshold": 40,
+      "minDiff": 6,
+      "accumulateThreshold": 120,
+      "cooldownMs": 8000
+    }
   }
 }

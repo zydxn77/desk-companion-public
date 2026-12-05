@@ -2631,6 +2631,29 @@ ipcMain.on('passthrough', (event, ignore) => {
   win.setIgnoreMouseEvents(!!ignore, ignore ? { forward: true } : undefined);
 });
 
+// —— 唤醒词配置（2026-12-05）——
+// 渲染层只读这一份，来自 config/hub.json 的 voice.wakeWord。
+// 默认 enabled=false：不常驻偷录，用户明确打开才开麦。改配置后下次启动生效。
+ipcMain.handle('wake:config', (event) => {
+  if (!fromAnyUi(event)) return { ok: false, enabled: false, reason: '不是本窗口' };
+  try {
+    const cfg = JSON.parse(readFileSync(path.join(repoRoot, 'config', 'hub.json'), 'utf8'));
+    const w = cfg?.voice?.wakeWord ?? {};
+    return {
+      ok: true,
+      enabled: w.enabled === true,
+      words: Array.isArray(w.words) && w.words.length ? w.words : ['灵溪'],
+      confirmMs: Math.max(150, Number(w.confirmMs) || 300),
+      cooldownMs: Math.max(1000, Number(w.cooldownMs) || 3000),
+      listenMs: Math.max(5000, Number(w.listenMs) || 30000),
+      maxWaitMs: Math.max(500, Number(w.maxWaitMs) || 6000),
+      silenceRms: Math.max(0, Number(w.silenceRms) || 120),
+    };
+  } catch (err) {
+    return { ok: false, enabled: false, reason: String(err?.message ?? err) };
+  }
+});
+
 // —— 光标轮询（穿透的兜底）——
 // forward:true 只转发「鼠标移动」，不转发按键。于是光标停在圆标上没动时
 // （启动后、右键关盘后、拖完停住），窗口还是穿透态，那一下右键直接落到下层窗口，

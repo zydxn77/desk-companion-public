@@ -76,10 +76,11 @@ export class ActionManager {
   #filesMode = null;
   #capabilityPolicy = null;  // 能力级 allow/ask/deny 策略（hub/capabilityPolicy 用）     // 文件权限两档（hub/filesMode 用）
   #raidCompanion = null;     // 2026-11-25：信息面板「副本陪玩」开关
+  #playCompanion = null;     // 2026-12-05：信息面板「解说陪玩」开关
   #fullAccess = null;        // 2026-11-27：完全权限（只跳逐次确认；不改 listTools().danger）
   #file = null;
 
-  constructor({ bus, registry, log, actionsFile, qq, life, settings, config, switchBrain, brainPresets, switchQqRoute, switchVoice, switchTtsProvider, addVoice, deleteVoice, allowQqGroup, speaker, governance, codeSession, filesMode, capabilityPolicy, raidCompanion, fullAccess }) {
+  constructor({ bus, registry, log, actionsFile, qq, life, settings, config, switchBrain, brainPresets, switchQqRoute, switchVoice, switchTtsProvider, addVoice, deleteVoice, allowQqGroup, speaker, governance, codeSession, filesMode, capabilityPolicy, raidCompanion, playCompanion, fullAccess }) {
     this.#bus = bus;
     this.#registry = registry;
     this.#log = log;
@@ -102,6 +103,7 @@ export class ActionManager {
     this.#filesMode = filesMode ?? null;
     this.#capabilityPolicy = capabilityPolicy ?? null;
     this.#raidCompanion = raidCompanion ?? null;
+    this.#playCompanion = playCompanion ?? null;
     this.#fullAccess = typeof fullAccess === 'function' ? fullAccess : (() => false);
   }
 
@@ -848,6 +850,16 @@ export class ActionManager {
         label: '开关副本陪玩',
         danger: false,
         handler: async (payload) => this.#raidCompanion.toggle(payload ?? {}),
+      };
+    }
+    // 2026-12-05：信息面板「解说陪玩」开关。只读屏幕 + 说话，不碰键鼠，danger:false。
+    if (id === 'hub/playCompanion') {
+      if (!this.#playCompanion) throw new Error('解说陪玩没接上（中枢没给 playCompanion）');
+      return {
+        target: 'hub',
+        label: '开关解说陪玩',
+        danger: false,
+        handler: async (payload) => this.#playCompanion.toggle(payload ?? {}),
       };
     }
     // 2026-11-27：信息面板「完全权限」开关。只由壳按钮触发（QQ 发指令开不了）。

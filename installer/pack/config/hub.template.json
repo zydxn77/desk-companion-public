@@ -980,6 +980,26 @@
   "raid": {
     "enabled": true,
     "intervalSec": 5,
-    "minGapSec": 6
+    "minGapSec": 6,
+    "frameDiff": {
+      "enabled": true,
+      "suddenThreshold": 40,
+      "minDiff": 6,
+      "accumulateThreshold": 120,
+      "cooldownMs": 8000
+    }
+  },
+  "play": {
+    "enabled": true,
+    "intervalSec": 5,
+    "minGapSec": 30,
+    "dailyCap": 20,
+    "frameDiff": {
+      "enabled": true,
+      "suddenThreshold": 40,
+      "minDiff": 6,
+      "accumulateThreshold": 120,
+      "cooldownMs": 8000
+    }
   }
 }

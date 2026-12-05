@@ -72,6 +72,9 @@ contextBridge.exposeInMainWorld('desk', {
   // 语音转文字：把采到的 PCM 编成 WAV(base64) 送主进程本机转写，不进中枢动作状态机。
   transcribeAudio: (audio, ext) => ipcRenderer.invoke('asr:transcribe', { audio, ext }),
 
+  // 唤醒词（2026-12-05）：配置只读；命中由渲染层 WakeWord 模块判定，不在这里常驻采音。
+  getWakeConfig: () => ipcRenderer.invoke('wake:config'),
+
   // 中枢状态（连接态、快照、事件、菜单）
   getStatus: () => ipcRenderer.invoke('hub:status'),
   reportCardHeight: (h) => ipcRenderer.send('shell:card-height', h),

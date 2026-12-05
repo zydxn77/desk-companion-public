@@ -83,6 +83,9 @@ export const CAPABILITIES = Object.freeze([
   { id: 'raid_view', label: '看当前副本机制', desc: '看当前副本的全部机制、开关与冷却状态，参数：无', danger: false, group: '看', impl: 'raid.view' },
   { id: 'raid_watch', label: '开关看图指挥', desc: '开/关自动看图喊机制。参数 副本|on或off|间隔秒；默认关，不擅自盯屏幕', danger: false, group: '做', impl: 'raid.setActive' },
   { id: 'raid_call', label: '手动喊一条机制', desc: '立刻喊出一条已录的指挥语（流式播报），参数：机制名或id', danger: false, group: '做', impl: 'raid.call' },
+  // 2026-12-05 基础陪玩（解说型）：不用录档案，画面变化才说一句，和团本指挥互斥
+  { id: 'play_watch', label: '开关解说陪玩', desc: '开/关基础陪玩（解说型）。参数 on或off；画面变化才说一句，默认关，只读屏幕+说话', danger: false, group: '做', impl: 'play.toggle' },
+  { id: 'play_view', label: '看解说陪玩状态', desc: '看基础陪玩的开关、今日次数和统计，参数：无', danger: false, group: '看', impl: 'play.view' },
   { id: 'dsh_task', label: '交给 DSH', desc: '参数：任务描述，可选 urgent=1、可选期限；写进信箱，等 DSH 那边执行', danger: false, group: '做', impl: 'mailbox.send' },
   { id: 'web_ask', label: '问网页版', desc: '参数：问题；也可写成（网址, 问题）。只开网页并把问题放剪贴板，回车由人按', danger: false, group: '做', impl: 'web.ask' },
   // 2026-11-24：多步任务的进度表。step 状态只有模型能改，finish 是「提议完成」——

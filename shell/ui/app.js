@@ -597,9 +597,13 @@ function initTheme() {
     const on = raw && !['关', 'off', '0', 'false'].includes(raw);
     sendRaidMode(on ? 'off' : 'on');
   });
-  document.getElementById('brainPresetBtn')?.addEventListener('click', (e) => {
-    e.stopPropagation(); closeOther(); openSetOpt('brain', '大脑模型');
+  document.getElementById('playCompanionBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const raw = String(view.metrics.get('play.companion')?.value ?? '').trim();
+    const on = raw && !['关', 'off', '0', 'false'].includes(raw);
+    sendPlayMode(on ? 'off' : 'on');
   });
+  // 2026-12-06：大脑模型按钮已删，切换入口移到信息卡「大脑 / 模型」格（见 cardGrid 点击委托）。
   // 2026-11-27：完全权限开关。开要确认一次（中枢动作 danger:!on），关不用。
   document.getElementById('fullAccessBtn')?.addEventListener('click', (e) => {
     e.stopPropagation(); toggleFullAccess();
@@ -842,6 +846,12 @@ function initTheme() {
     api.sendAction?.('hub/raidCompanion', { mode }, cid)
       .then((r) => { if (!r?.ok) flash(`陪玩开关没成：${r?.reason ?? r?.error ?? '中枢没连上'}`, 'bad'); })
       .catch(() => flash('陪玩开关发不出去', 'bad'));
+  }
+  function sendPlayMode(mode) {
+    const cid = crypto.randomUUID?.() ?? `play-${Date.now()}`;
+    api.sendAction?.('hub/playCompanion', { mode }, cid)
+      .then((r) => { if (!r?.ok) flash(`解说陪玩没成：${r?.reason ?? r?.error ?? '中枢没连上'}`, 'bad'); })
+      .catch(() => flash('解说陪玩发不出去', 'bad'));
   }
   // 2026-11-25 复核修：danger 动作必须登记 pendingAction。
   // applyActionEvent 只认登记过的 cid —— 不登记的话中枢虽然进了 confirming，
@@ -1117,6 +1127,155 @@ function initTheme() {
   }
   micBtn?.addEventListener('click', (e) => { e.stopPropagation(); toggleSpeakToLingxi(); });
   stopMicOnPanelClose = () => { if (micRecording && !micBusy) cancelMicRecording(); };
+
+  // —— 唤醒词（2026-12-05）——
+  // 喊一声「灵溪」→ 停播 + 亮起 + 自动开麦进倾听态 → VAD 断句 → 转文字填框（不自动发送）。
+  // 默认关闭（config.voice.wakeWord.enabled），明确打开才常驻采麦；配置改了下次启动生效。
+  // 常驻期只做本地判定：静音不攒帧、有声才送本机 asr:transcribe，音频不落盘不上传。
+  // 不碰 F3（硬停）和 asrBtn/micBtn 的原语义 —— 它们是显式按钮，唤醒只是多一个入口。
+  const WK = window.WakeWord;
+  const VAD = window.Vad;
+  const PW = window.PcmWav;
+  let wakeCfg = null;
+  let wakeDetector = null;
+  let wakeSource = null;        // 独立麦克风会话（不占 LingxiAudio 的 audioInput）
+  let wakeFrameOff = null;
+  let wakeFrames = [];
+  let wakeLastVoiceAt = 0;
+  let wakeBusy = false;         // 正在送转写，别叠第二份
+  let wakeVad = null;           // 倾听态断句
+  let wakeVadOff = null;
+  let wakeListenTimer = null;   // 倾听态超时兜底
+  let wakeResumeTimer = null;   // 收尾后恢复唤醒监听
+  let wakeArmed = true;
+  const WAKE_FRAME_MS = 256;    // 16k / 4096 samples 一帧
+
+  function wakeLog(msg) { try { console.log('[wake]', msg); } catch {} }
+
+  // 攒的一段有声 PCM → 本机转写 → 喂判定器（feedOnce 用时长当二次确认）
+  async function wakeFlushSegment() {
+    if (wakeBusy || !wakeFrames.length) return;
+    const frames = wakeFrames; wakeFrames = [];
+    const durationMs = frames.length * WAKE_FRAME_MS;
+    if (durationMs < 600) return;   // 太短（咳嗽/按键）不值得送
+    wakeBusy = true;
+    try {
+      if (!PW) throw new Error('PcmWav 没加载');
+      const audio = PW.toBase64(PW.encodeWav(frames));
+      const r = await api.transcribeAudio?.(audio, 'wav');
+      const text = r?.ok ? String(r.text || '') : '';
+      wakeLog(`识别="${text}" 时长=${durationMs}ms`);
+      if (text && wakeDetector) wakeDetector.feedOnce(text, durationMs);
+    } catch (err) {
+      wakeLog('转写失败 ' + (err?.message ?? err));
+    } finally {
+      wakeBusy = false;
+    }
+  }
+
+  // 倾听态：VAD 断句 → 自动结束录音（复用转文字链路，结果填框不自动发）
+  function disarmWakeVad() {
+    wakeVadOff?.(); wakeVadOff = null;
+    try { wakeVad?.end?.(); } catch {}
+    wakeVad = null;
+  }
+  function armWakeVad() {
+    disarmWakeVad();
+    if (!VAD) return;
+    wakeVad = VAD.createVad({
+      silenceMs: 700,
+      minSpeechMs: 250,
+      onUtterance: () => {
+        wakeLog('VAD 断句，收尾转写');
+        disarmWakeVad();
+        clearTimeout(wakeListenTimer);
+        if (asrRecording) void toggleVoiceToText();   // 停录音 → 转写填框
+        scheduleWakeResume(900);
+      },
+    });
+    wakeVadOff = LingxiAudio.onPCM((frame) => { if (wakeVad) wakeVad.feed(frame.pcm); });
+  }
+
+  // 唤醒命中：停播（F3 同款硬停）+ 亮起 + 自动开麦 + 超时兜底
+  async function wakeOnHit(e) {
+    wakeLog('命中 ' + e.word);
+    stopSpeaking();                                  // 她正在说的话立刻停
+    try { api.setPassthrough?.(false); } catch {}     // 取消穿透，让她能点
+    flash('灵溪在听，你说…', 'ok');
+    wakeDetector?.setArmed(false);                   // 倾听期不再检测唤醒词
+    await stopWakeListening();                       // 先真正让出麦克风，再开倾听会话
+    if (!asrRecording && !asrBusy && !micRecording && !micBusy) void toggleVoiceToText();
+    armWakeVad();
+    clearTimeout(wakeListenTimer);
+    wakeListenTimer = setTimeout(() => {
+      wakeLog('倾听超时，退回待机');
+      disarmWakeVad();
+      if (asrRecording) void toggleVoiceToText();
+      scheduleWakeResume(900);
+    }, wakeCfg?.listenMs || 30000);
+  }
+
+  async function stopWakeListening() {
+    wakeFrameOff?.(); wakeFrameOff = null;
+    const s = wakeSource; wakeSource = null;
+    wakeFrames = [];
+    try { await s?.stop?.(); } catch {}
+  }
+  function scheduleWakeResume(delay = 900) {
+    clearTimeout(wakeResumeTimer);
+    wakeResumeTimer = setTimeout(() => {
+      wakeDetector?.reset();       // 清冷却，允许下一次唤醒
+      wakeDetector?.setArmed(true);
+      void startWakeListening();
+    }, delay);
+  }
+  async function startWakeListening() {
+    if (!wakeCfg?.enabled || !wakeArmed || !wakeDetector || wakeSource) return false;
+    if (!window.AudioSource?.createMicrophoneSource) { wakeLog('AudioSource 没加载'); return false; }
+    wakeFrames = []; wakeLastVoiceAt = Date.now();
+    wakeSource = window.AudioSource.createMicrophoneSource({
+      onError: (msg) => wakeLog('采集：' + msg),
+    });
+    const ok = await wakeSource.start();
+    if (!ok) { wakeSource = null; flash('唤醒词开麦失败，检查麦克风权限', 'warn'); return false; }
+    wakeFrameOff = wakeSource.onPCM((frame) => {
+      if (wakeBusy || !wakeDetector?.armed) return;
+      const rms = VAD?.rms?.(frame.pcm) ?? 0;
+      const t = Date.now();
+      if (rms >= (wakeCfg.silenceRms || 120)) {
+        if (!wakeFrames.length) wakeLastVoiceAt = t;
+        wakeFrames.push(frame.pcm);
+        if (wakeFrames.length * WAKE_FRAME_MS >= (wakeCfg.maxWaitMs || 6000)) void wakeFlushSegment();
+      } else if (wakeFrames.length && t - wakeLastVoiceAt >= 500) {
+        void wakeFlushSegment();   // 静音 500ms = 一句说完，送检
+      }
+    });
+    wakeLog('唤醒监听已开（词=' + (wakeCfg.words || []).join('/') + '）');
+    return true;
+  }
+
+  // 启动：配置打开才常驻采麦；关面板时收尾，避免关了还在听
+  (async () => {
+    try {
+      const cfg = await api.getWakeConfig?.();
+      if (!cfg?.ok || !cfg.enabled) { wakeLog('未启用（voice.wakeWord.enabled=false）'); return; }
+      wakeCfg = cfg;
+      wakeDetector = WK?.createWakeWord?.({
+        words: cfg.words,
+        confirmMs: cfg.confirmMs,
+        cooldownMs: cfg.cooldownMs,
+        onWake: wakeOnHit,
+      });
+      if (!wakeDetector) { wakeLog('WakeWord 模块没加载'); return; }
+      await startWakeListening();
+    } catch (err) { wakeLog('启动失败 ' + (err?.message ?? err)); }
+  })();
+  const prevStopAsr = stopAsrOnPanelClose;
+  stopAsrOnPanelClose = () => {
+    try { prevStopAsr?.(); } catch {}
+    if (!wakeSource) return;   // 只在「唤醒监听态」收尾；倾听态由 VAD/超时负责
+    void stopWakeListening();
+  };
 }
 
 const R = 32;
@@ -1520,7 +1679,8 @@ function commitName() {
 }
 document.getElementById('nameSave')?.addEventListener('click', (e) => { e.stopPropagation(); commitName(); });
 document.getElementById('nameInput')?.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') { e.preventDefault(); commitName(); }
+  // IME 安全：中文/日文拼音选字时 Enter 不提交（keyCode 229 兼容 Safari 事件顺序问题）
+  if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); commitName(); }
   else if (e.key === 'Escape') { e.stopPropagation(); closeNameEditor(); }
 });
 document.getElementById('nameEditorClose')?.addEventListener('click', (e) => {
@@ -2336,6 +2496,20 @@ function updateRaidCompanionBtn() {
     ? `副本陪玩中：${raw}（点一下关掉）`
     : '开关副本陪玩：开时读当前游戏、自动看图喊机制（只读屏幕+说话，不碰键鼠）');
 }
+
+// 2026-12-05：信息面板「解说陪玩」按钮 —— 状态从 play.companion 指标读（中枢广播）。
+function updatePlayCompanionBtn() {
+  const btn = document.getElementById('playCompanionBtn');
+  if (!btn) return;
+  const m = view.metrics.get('play.companion');
+  const raw = String(m?.value ?? '').trim();
+  const on = raw && !['关', 'off', '0', 'false'].includes(raw);
+  setTextIfChanged(btn, on ? `解说·${raw}` : '解说·关');
+  btn.classList.toggle('on', !!on);
+  setAttrIfChanged(btn, 'title', on
+    ? `解说陪玩中：${raw}（点一下关掉）`
+    : '开关解说陪玩：开箱即用、不录档案，画面明显变化时说一句短评（30 秒间隔、每天 20 次上限；只读屏幕+说话）');
+}
 // 2026-11-27：信息面板「完全权限」按钮。状态从 fullAccess 指标读（中枢广播）。
 function updateFullAccessBtn() {
   const btn = document.getElementById('fullAccessBtn');
@@ -2366,18 +2540,10 @@ function toggleFullAccess() {
   flash(`已发出：${label}`);
 }
 
-// 2026-11-25 重排：大脑模型切换按钮 + 「其他」浮层六项，当前值都跟指标刷新
+// 2026-11-25 重排：切换按钮 + 「其他」浮层六项，当前值都跟指标刷新
+// 2026-12-06：大脑模型入口改到信息卡「大脑 / 模型」格，按钮与 brainPresetLabel 已删。
 let mediaPanelOpen = false;   // 播放面板开合状态（IPC 没有回读，按钮自己记）
-function brainPresetLabel() {
-  let presets = [];
-  try { presets = JSON.parse(String(view.metrics.get('brain.presets')?.value ?? '[]')); } catch { presets = []; }
-  const cur = String(view.metrics.get('brain.preset')?.value ?? '').trim();
-  const meta = Array.isArray(presets) ? presets.find((p) => p.id === cur) : null;
-  return meta?.label ?? String(view.metrics.get('brain.model')?.value ?? '—').slice(0, 12);
-}
 function updateToggleRow() {
-  const b = document.getElementById('brainPresetBtn');
-  setTextIfChanged(b, '大脑·' + brainPresetLabel());
   const media = document.getElementById('mediaBtn');
   if (media) {
     setTextIfChanged(media, mediaPanelOpen ? '▶ 播放中' : '▶ 播放');
@@ -2750,6 +2916,7 @@ function updateOtherEditor() {
 
 function renderCard() {
   updateRaidCompanionBtn();
+  updatePlayCompanionBtn();
   updateFullAccessBtn();
   updateToggleRow();
   for (const id of CELLS) {
@@ -2954,7 +3121,18 @@ document.getElementById('cardActions')?.addEventListener('click', (e) => {
   runFix(b.dataset.fix, b.dataset.label ?? '修一下');
 });
 
+// 2026-12-06：两格就地切换入口（显示内容一律不动，只接点击）：
+//   「大脑 / 模型」→ 选预设；「语音」（在线·GSV-Lite v2）→ 选音色。
+// 放在 fixable 分支之前：这两格点一下总是先开列表（与原先红灯修复不同）。
 cardGrid?.addEventListener('click', (e) => {
+  const clickCell = e.target.closest('.cell[data-k]');
+  if (clickCell && (clickCell.dataset.k === 'brain.model' || clickCell.dataset.k === 'voice.impl')) {
+    e.stopPropagation();
+    closeOther();
+    if (clickCell.dataset.k === 'brain.model') openSetOpt('brain', '大脑模型');
+    else openSetOpt('voiceTone', '音色');
+    return;
+  }
   const cell = e.target.closest('.cell.fixable');
   if (!cell?.dataset.fix) return;
   const id = cell.dataset.k;
@@ -3075,7 +3253,8 @@ memoAdd?.addEventListener('click', addMemoFromInput);
 // 2026-12-02：提醒面板的「+ 条件」按钮已撤掉（用户要求）。#条件 语法仍可在输入里直接写，
 // 由中枢 hub/memos.js 解析，不需要单独按钮。
 memoInput?.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') { e.preventDefault(); addMemoFromInput(); }
+  // IME 安全：选字中的 Enter 不当作提交
+  if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); addMemoFromInput(); }
   if (e.key === 'Escape') { e.stopPropagation(); closeMemoEditor(); }
 });
 
@@ -5008,7 +5187,8 @@ api.onSelectionDone?.((d) => {
   deliverToChat(`（选中：${t}）`);
 });
 document.getElementById('cardChatInput')?.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') { e.preventDefault(); sendCardChat(); }
+  // IME 安全：拼音选字中的 Enter 不发送
+  if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); sendCardChat(); }
   if (e.key === 'Escape') { e.stopPropagation(); }
 });
 
@@ -5075,7 +5255,8 @@ document.addEventListener('keydown', (e) => {
 
 // 信息卡里的输入框：回车就发，跟对话面板一致
 document.getElementById('cardChatInput')?.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendCardChat(); }
+  // IME 安全：拼音选字中的 Enter 不发送
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); sendCardChat(); }
 });
 async function appendImageToChat(file) {
   if (!file) return;
@@ -5155,7 +5336,8 @@ chatEl?.addEventListener('drop', (e) => {
 chatInput?.addEventListener('input', () => { inputAutoGrow(); updateChatSendState(); });
 chatSend?.addEventListener('click', sendChat);
 chatInput?.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') { e.preventDefault(); sendChat(); }
+  // IME 安全：拼音选字中的 Enter 不发送（keyCode 229 兼容 Safari 事件顺序）
+  if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); sendChat(); }
   if (e.key === 'Escape') { e.stopPropagation(); closeChat(); }
 });
 updateChatSendState();
