@@ -22,6 +22,7 @@
     "archify:regen": "node tools/regenerate-archify.mjs",
     "test:audio": "node test/smtc.test.mjs",
     "test:tts": "node test/tts.test.mjs",
+    "test:tts-speech-text": "node test/tts-speech-text.test.mjs",
     "test:brain": "node test/brain.test.mjs",
     "test:openai": "node test/openai.test.mjs",
     "test:memory": "node test/memory.test.mjs",

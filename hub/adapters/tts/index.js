@@ -16,6 +16,7 @@
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { splitSentences } from '../../core/tts/split.js';
+import { normalizeForSpeech } from '../../core/tts/speech-text.js';
 import { isGameOn, setGameOn } from '../../game-state.js';
 
 // 从 WAV 头读时长（GSVI 只给文件，不给时长）
@@ -211,24 +212,12 @@ export default {
         action = { ...action, payload: { ...action.payload, text: speakText } };
       }
     } catch { /* 过滤器坏了照常念 */ }
-    // 2026-11-29：GSVI 只认中日英韩文字，纯数字/纯标点会被拒（HTTP 400:
-    // "Text processing produced no valid segments"）。圆标上的"〇"也在模型字符集外。
-    // 混合文本（含文字）不动，模型自己能处理；纯数字逐位转中文读法。
-    const text = (() => {
-      const s = String(action.payload?.text ?? '').trim().replace(/\u3007/g, '零');
-      if (!s) return '';
-      if (/[A-Za-z\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/.test(s)) return s;
-      // 只把用户打的「停顿符号」当分隔（逗号、顿号、句号、分号、叹号、问号）；
-      // 空格不算标点 → 忽略连读（没有标点就不停顿）。每组数字逐位转中文，
-      // 组内超过 6 位才补逗号（实测服务端 6 位内可合成、7 位起 400）。
-      const segs = s.split(/[，,、。；;！!？?]+/).map((x) => x.replace(/[^\d]/g, '')).filter(Boolean);
-      if (!segs.length) return '';
-      return segs.map((digits) => {
-        const cn = digits.split('').map((d) => '零一二三四五六七八九'[Number(d)]).join('');
-        return cn.replace(/(.{6})(?=.)/g, '$1，');
-      }).join('，');
-    })();
-    if (!text) throw new Error('没有要说的字');
+    // 2026-12-06：数字/英文统一归一化到「中文音色念得出来」的文本。
+    // 只改送去合成的文字，气泡/历史仍显示原始输入（displayText 那份）。
+    // 旧实现只处理纯数字；混合文本原样丢给 GSV-Lite，英文和数字会跳过或念成字母。
+    const displayText = String(speakText ?? '').trim();
+    const text = normalizeForSpeech(displayText);
+    if (!displayText || !text) throw new Error('没有要说的字');
 
     // 2026-11-26：话轮标记。同一次 speak 切出的所有句子带同一个 turnId，
     // 让壳端在「按住 F3 静音待命」时分清：原话后续句（同 turn，存断点不播）vs
@@ -252,8 +241,10 @@ export default {
     // 首句合成完就开口，不等整段合成完；GSVI 的 busy 锁决定合成必须串行，
     // 但播放交给渲染端队列，所以后面几句在后台合成时首句已经在响了。
     if (action.payload?.stream === true) {
+      // 按原文切句给气泡，按归一化文本切句给合成；两者只要求句数一致。
+      const displayParts = splitSentences(displayText, { maxLen: Number(ctx.config.streamChunkChars) || 40 });
       const parts = splitSentences(text, { maxLen: Number(ctx.config.streamChunkChars) || 40 });
-      if (!parts.length) throw new Error('没有要念的字');
+      if (!parts.length || !displayParts.length) throw new Error('没有要念的字');
       const isShell = ctx.config?.playback === 'shell';
       // 2026-11-26：接入 provider 的逐块回调（GSV-Lite /stream）。每块 wav 一到就发
       // 一条 notice 给壳播放队列，首块 ~0.2s 起播；没开回调的引擎（或旧服务）走原来的
@@ -261,7 +252,9 @@ export default {
       const streamPlayback = isShell && ctx.config?.streamPlayback !== false;
       let sent = 0;
       let totalMs = 0;
-      for (const part of parts) {
+      for (let i = 0; i < parts.length; i += 1) {
+        const part = parts[i];
+        const displayPart = displayParts[i] ?? part;
         let chunk;
         let streamed = 0;
         try {
@@ -281,11 +274,11 @@ export default {
                   payload: {
                     title: '灵溪',
                     // 文字只在首块带一次，避免同一个句子在对话面板刷屏
-                    text: c.first ? part : '',
+                    text: c.first ? displayPart : '',
                     // 气泡只认带文字的首块（后续块 text 为空不重画），所以首块必须报整段时长。
                     // c.ms 只是单块约 0.2~0.8s，用它倒计时会让气泡在语音播完前就淡出。
                     level: 'info', voice: true,
-                    durationMs: c.first ? Math.max(900, part.length * 190) : (Number(c.ms) || 0),
+                    durationMs: c.first ? Math.max(900, displayPart.length * 190) : (Number(c.ms) || 0),
                     ...(mood ? { mood } : {}),
                     playAudio: c.file,
                     stream: true,
@@ -308,12 +301,12 @@ export default {
         sent += 1;
         let bytes = Buffer.alloc(0);
         try { bytes = await readFile(chunk.abs); } catch { /* 拿不到按字数估时长 */ }
-        const ms = readWavMs(bytes) || Math.max(900, part.length * 190);
+        const ms = readWavMs(bytes) || Math.max(900, displayPart.length * 190);
         totalMs += ms;
         ctx.emit({
           type: 'notice',
           payload: {
-            title: '灵溪', text: part, level: 'info', voice: true, durationMs: ms,
+            title: '灵溪', text: displayPart, level: 'info', voice: true, durationMs: ms,
             ...(mood ? { mood } : {}),
             ...(isShell ? { playAudio: chunk.file } : {}),
             stream: true,   // 渲染端据此走播放队列（不是打断式）
@@ -364,10 +357,10 @@ export default {
               payload: {
                 title: '灵溪',
                 // 文字只在首块带一次，后面几块别在面板刷屏
-                text: streamed === 1 ? text : '',
+                text: streamed === 1 ? displayText : '',
                 // 同上：气泡按首块时长倒计时，这里要报整段估算值，别让它提前退场
                 level: 'info', voice: true,
-                durationMs: streamed === 1 ? Math.max(900, text.length * 190) : (Number(c.ms) || 0),
+                durationMs: streamed === 1 ? Math.max(900, displayText.length * 190) : (Number(c.ms) || 0),
                 ...(mood ? { mood } : {}),
                 playAudio: c.file,
                 stream: true,   // 渲染端一律走播放队列，块间不打断
@@ -402,13 +395,13 @@ export default {
 
     let bytes = Buffer.alloc(0);
     try { bytes = await readFile(r.abs); } catch { /* 拿不到就按字数估时长 */ }
-    const ms = readWavMs(bytes) || Math.max(1200, text.length * 190);
+    const ms = readWavMs(bytes) || Math.max(1200, displayText.length * 190);
 
     // 先让气泡亮起来，再出声（不然是先响后显示）
     ctx.emit({
       type: 'notice',
       payload: {
-        title: '灵溪', text, level: 'info', voice: true, durationMs: ms,
+        title: '灵溪', text: displayText, level: 'info', voice: true, durationMs: ms,
         // 2026-11-24：把语气档一起带给壳，Live2D 角色据此切表情（没有就不带）
         ...(mood ? { mood } : {}),
         // shell 模式：把相对路径给壳，由渲染端 Audio 直接放 —— 零子进程、即时起播、不弹窗

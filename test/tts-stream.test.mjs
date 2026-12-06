@@ -2,6 +2,7 @@
 // 用 mock 合成服务，不拉 GSVI（那要几十秒且占显存），不碰真机音频。
 import assert from 'node:assert/strict';
 import ttsAdapter from '../hub/adapters/tts/index.js';
+import { normalizeForSpeech } from '../hub/core/tts/speech-text.js';
 
 let passed = 0;
 function check(name, fn) { try { fn(); console.log('✅', name); passed++; } catch (e) { console.error('❌', name, e.message); process.exitCode = 1; } }
@@ -58,8 +59,10 @@ await checkAsync('stream=true：超长指挥语按气口切成多段，段段送
   const text = '所有人分散到三个角，法师准备冰法，治疗注意群疗，坦克拉住boss！';
   const r = await adapter.onAction({ id: 'tts.speak', payload: { text, stream: true } }, a.ctx);
   assert.ok(r.parts >= 2, `应切成多段，实际 ${r.parts}`);
-  assert.equal(a.synthCalls.join(''), text, '切完拼回来不丢字');
-  assert.equal(a.notices.filter((e) => e.payload?.playAudio).length, r.parts);
+  assert.equal(a.synthCalls.join(''), normalizeForSpeech(text), '合成文本应归一化且不丢字');
+  const audio = a.notices.filter((e) => e.payload?.playAudio);
+  assert.equal(audio.map((e) => e.payload.text).join(''), text, '气泡仍显示原文');
+  assert.equal(audio.length, r.parts);
 });
 
 await checkAsync('stream=false（默认）：shell 下传 onChunk，服务不回调时回退整段一条', async () => {

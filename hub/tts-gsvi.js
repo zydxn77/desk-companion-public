@@ -15,6 +15,7 @@ import { spawn } from 'node:child_process';
 import { isGameOn } from './game-state.js';
 import { drain } from './core/http-drain.js';
 import { pickSceneVoice } from './core/tts/scene-voice.js';
+import { normalizeForSpeech } from './core/tts/speech-text.js';
 
 const KEEP_MAX = 2400;        // 200 条语音 × ~12 块（流式一句拆 ~10 块），总量上限防磁盘涨
 const KEEP_AGE_MS = 24 * 60 * 60 * 1000;  // 与 shell/voice-history.js 的 24 小时回放窗口对齐
@@ -201,7 +202,7 @@ export function createGsvi({ config, appRoot, log }) {
     let s = String(raw ?? '');
     // 显式标记优先：回复里写了【说】…，就只念那一句（不筛、不截）
     const marked = /【(?:口述|说)】\s*([^\n]{2,160})/.exec(s);
-    if (marked) return marked[1].trim();
+    if (marked) return normalizeForSpeech(marked[1].trim());
     s = s.replace(/```[\s\S]*?```/g, ' ');
     s = s.replace(/`[^`]*`/g, ' ');
     s = s.replace(/!?\[[^\]]*\]\([^)]*\)/g, ' ');
@@ -213,15 +214,18 @@ export function createGsvi({ config, appRoot, log }) {
     for (const part of s.split(/(?<=[。！？!?；;])|\n+/)) {
       const t = part.replace(/\s+/g, ' ').trim();
       if (t.length < 4) continue;
-      const cjk = (t.match(/[\u4e00-\u9fff]/g) || []).length;
-      const ratio = cjk / t.length;
-      const hasLatin = /[A-Za-z]{2,}/.test(t);
+      // 2026-12-06：先归一化数字/英文，再判断中文比例。
+      // 否则「HP 还有 30%，BOSS 要放大招了」会因为中文比例不够被整句丢掉。
+      const spoken = normalizeForSpeech(t);
+      const cjk = (spoken.match(/[\u4e00-\u9fff]/g) || []).length;
+      const ratio = cjk / Math.max(1, spoken.length);
+      const hasLatin = /[A-Za-z]{2,}/.test(spoken);
       const need = hasLatin ? 0.62 : 0.5;
       if (ratio < need) continue;                    // 英文/代码为主，跳过
-      if (/[\\/{}<>=\[\]|_^~#$]/.test(t)) continue;  // 路径、命令、变量、表格
+      if (/[\\/{}<>=\[\]|_^~#$]/.test(t)) continue;  // 路径、命令、变量、表格（按原文判断）
       if (/[A-Za-z]{4,}\.[A-Za-z]{2,}/.test(t)) continue; // 文件名
       if (/https?:/.test(t)) continue;
-      keep.push(t);
+      keep.push(spoken);
     }
     const spoken = keep.join('');
     if (spoken.length < 8) return '';
@@ -246,7 +250,7 @@ export function createGsvi({ config, appRoot, log }) {
     }
     const limit = Number(opts.maxChars) || maxChars;
     const clean = opts.raw
-      ? String(text ?? '').trim().slice(0, limit)
+      ? normalizeForSpeech(String(text ?? '').trim()).slice(0, limit)
       : speakable(text);
     if (!clean) {
       const why = opts.raw ? '没有要念的字' : '没有可念的正文（speakable 筛掉了）';

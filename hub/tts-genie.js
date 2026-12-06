@@ -12,6 +12,7 @@ import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import { normalizeForSpeech } from './core/tts/speech-text.js';
 
 // 2026-12-04：与 ↑↓ 回放历史对齐（200 条 / 24 小时）。Genie 是整句 wav，
 // 比 GSVI 的流式块大，上限按 200 条留余量；时间到的先清。
@@ -92,7 +93,7 @@ export function createGenie({ config, appRoot, log } = {}) {
   function speakable(raw) {
     let s = String(raw ?? '');
     const marked = /【(?:口述|说)】\s*([^\n]{2,160})/.exec(s);
-    if (marked) return marked[1].trim();
+    if (marked) return normalizeForSpeech(marked[1].trim());
     s = s.replace(/```[\s\S]*?```/g, ' ');
     s = s.replace(/`[^`]*`/g, ' ');
     s = s.replace(/!?\[[^\]]*\]\([^)]*\)/g, ' ');
@@ -104,13 +105,15 @@ export function createGenie({ config, appRoot, log } = {}) {
     for (const part of s.split(/(?<=[。！？!?；;])|\n+/)) {
       const t = part.replace(/\s+/g, ' ').trim();
       if (t.length < 4) continue;
-      const cjk = (t.match(/[\u4e00-\u9fff]/g) || []).length;
-      const hasLatin = /[A-Za-z]{2,}/.test(t);
-      if (cjk / t.length < (hasLatin ? 0.62 : 0.5)) continue;
+      // 与 GSVI 一致：数字/英文先转成可念中文，再判断中文比例
+      const spoken = normalizeForSpeech(t);
+      const cjk = (spoken.match(/[\u4e00-\u9fff]/g) || []).length;
+      const hasLatin = /[A-Za-z]{2,}/.test(spoken);
+      if (cjk / Math.max(1, spoken.length) < (hasLatin ? 0.62 : 0.5)) continue;
       if (/[\\/{}<>=\[\]|_^~#$]/.test(t)) continue;
       if (/[A-Za-z]{4,}\.[A-Za-z]{2,}/.test(t)) continue;
       if (/https?:/.test(t)) continue;
-      keep.push(t);
+      keep.push(spoken);
     }
     const spoken = keep.join('');
     if (spoken.length < 8 || spoken.length > skipOverChars) return '';
@@ -125,7 +128,9 @@ export function createGenie({ config, appRoot, log } = {}) {
   async function synth(text, opts = {}) {
     if (!enabled) return { ok: false, error: '未启用' };
     const limit = Number(opts.maxChars) || maxChars;
-    const clean = opts.raw ? String(text ?? '').trim().slice(0, limit) : speakable(text);
+    const clean = opts.raw
+      ? normalizeForSpeech(String(text ?? '').trim()).slice(0, limit)
+      : speakable(text);
     if (!clean) return { ok: false, error: opts.raw ? '没有要念的字' : '没有可念的正文（speakable 筛掉了）' };
     if (busy) {
       const waitMs = Number(opts.waitMs) || 0;
